@@ -23,7 +23,7 @@ header h1{font-size:19px;margin:0;line-height:1.35}
 header p{margin:4px 0 0;color:var(--mute);font-size:13px}
 .upd{display:inline-block;margin-top:8px;font-size:12px;background:var(--chip);border-radius:12px;padding:1px 10px}
 .tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-.tabs button{font:inherit;font-size:13.5px;border:0;background:none;color:var(--mute);padding:9px 10px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+@media (max-width:760px){.tabs button{flex:none}}.tabs button{font:inherit;font-size:13.5px;border:0;background:none;color:var(--mute);padding:9px 10px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
 .pane{padding:12px 16px 24px}
 .pane[hidden]{display:none}
@@ -106,17 +106,17 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 #load{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:#c9ccd6;font-size:14px;padding:16px;text-align:center;line-height:1.6;pointer-events:none}
 #load.err{color:var(--warn)}
 #bar{width:min(240px,70%);height:4px;border-radius:2px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
-#card{position:absolute;left:12px;bottom:12px;width:min(320px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
-#card[hidden]{display:none}
-#card h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-#card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
-#card dt{color:var(--mute)}#card dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-all}
+#card{font-size:13.5px}#card[hidden]{display:none}#noprop[hidden]{display:none}
+#card h4{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+#card dl{display:grid;grid-template-columns:minmax(76px,auto) 1fr;margin:0;border-top:1px solid var(--line)}
+#card dt,#card dd{padding:5px 0;border-bottom:1px solid var(--line)}#card dt{color:var(--mute);padding-right:14px}#card dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tabs button.has::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:4px;vertical-align:middle}.tabs button.has[aria-selected="true"]::after{display:none}
 #card .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1;padding:0 2px}
 #card dd b{color:inherit}.scmode{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;margin:4px 0 6px;padding:6px 8px;background:var(--chip);border-radius:8px}.scmode label{display:flex;gap:4px;align-items:center;cursor:pointer;min-height:28px}
-@media (max-width:760px){#scnav{left:8px;right:52px;bottom:8px;transform:none;max-width:none;padding:5px 8px;gap:4px;font-size:12px}#scnav .t{flex:1 1 100%}#scnav .t small{display:none}#scnav button{padding:5px 8px;font-size:12px}#card:not([hidden])~#scnav .t{display:none}}
+@media (max-width:760px){#scnav{left:8px;right:52px;bottom:8px;transform:none;max-width:none;padding:5px 8px;gap:4px;font-size:12px}#scnav .t{flex:1 1 100%}#scnav .t small{display:none}#scnav button{padding:5px 8px;font-size:12px}}
 #hovtip{position:absolute;z-index:4;pointer-events:none;background:rgba(20,20,20,.88);color:#fff;font-size:13px;line-height:1.4;padding:5px 9px;border-radius:6px;max-width:340px;box-shadow:0 2px 8px rgba(0,0,0,.25)}#hovtip[hidden]{display:none}#hovtip small{display:block;color:#bfe9cf;font-size:11.5px}
 #card .warnline{color:var(--todo);font-size:12px;margin-top:6px}
-@media (max-width:760px){.app{flex-direction:column;height:auto}main{height:50vh;height:50dvh;order:-1;flex:none;position:sticky;top:0;z-index:3;background:#141518}aside{width:100%;border-right:0;overflow:visible}.hint{right:8px;bottom:8px;font-size:11px}#card{bottom:auto;top:48px;font-size:12.5px;max-height:calc(100% - 96px);overflow:auto}td,th{padding:6px 4px}.hide-s{display:none}}
+@media (max-width:760px){.app{flex-direction:column;height:auto}main{height:50vh;height:50dvh;order:-1;flex:none;position:sticky;top:0;z-index:3;background:#141518}aside{width:100%;border-right:0;overflow:visible}.hint{right:8px;bottom:8px;font-size:11px}#card .hide-s{display:block}td,th{padding:6px 4px}.hide-s{display:none}}
 @media print{html,body{height:auto;background:#fff;color:#000;font-size:12px}.app{display:block;height:auto}main,.tabs{display:none!important}aside{width:auto;overflow:visible;border:0}.box{border:1px solid #bbb;background:none;break-inside:avoid}.b{border:1px solid currentColor;background:none!important}.muted,.tbd{color:#444}a{color:#000;text-decoration:none}.hide-s{display:table-cell!important}}
 .btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
 select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
@@ -141,10 +141,10 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 /* ==== 3D HTML 技能對齊（2026-12-25）：工具列、中鍵輪盤、剖切 ==== */
 .top{right:112px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;z-index:2}.top::-webkit-scrollbar{display:none}
 .top button{white-space:nowrap;flex:none}.top button.needsel:disabled{color:var(--mute);background:var(--chip);cursor:default}
-/* 提示列變長：電腦版換行，不可蓋住左下資料卡的按鈕 */
+/* 提示列變長：電腦版換行，避免太長 */
 #hint{pointer-events:none}#hint{max-width:calc(100% - 356px)}#hint .s{display:none}
-/* 3D 區窄（視窗縮小、並排視窗）：提示只留一句，開資料卡時收起 */
-main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{display:none}@media (min-width:761px){main.narrow .top{gap:4px}main.narrow .top button{padding:5px 7px;font-size:12px}}main.narrow #hint .s{display:inline}main.narrow #card:not([hidden])~#hint,main.narrow #scnav:not([hidden])~#hint{display:none}
+/* 3D 區窄（視窗縮小、並排視窗）：提示只留一句 */
+main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{display:none}@media (min-width:761px){main.narrow .top{gap:4px}main.narrow .top button{padding:5px 7px;font-size:12px}}main.narrow #hint .s{display:inline}main.narrow #scnav:not([hidden])~#hint{display:none}
 @media (pointer:fine){.top{scrollbar-width:thin;padding-bottom:2px}.top::-webkit-scrollbar{display:block;height:5px}}
 #mzoom{display:none}
 @media (min-width:761px){#layers{right:128px;width:min(340px,calc(100% - 140px))}}
@@ -157,7 +157,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 .hzb{flex:none;font:inherit;font-size:11.5px;line-height:1.5;margin-top:3px;padding:1px 7px;border:1px solid var(--accent);border-radius:5px;background:transparent;color:var(--accent);cursor:pointer;white-space:nowrap}.hzb:hover{background:var(--sel)}
 #hwnav{position:absolute;right:72px;bottom:12px;background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:6px 10px;font-size:13px;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100% - 84px)}#hwnav .bt{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
 #hwnav button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;cursor:pointer;color:var(--ink)}#hwnav:not([hidden])~#hint,#hwnav:not([hidden])~#mzoom{display:none!important}
-@media (max-width:760px){.hzb{padding:5px 8px;font-size:12px}#hwnav{left:8px;right:60px;bottom:8px;max-width:none;padding:5px 8px}#hwnav button{padding:4px 7px;font-size:12.5px}}@media (max-width:760px){#card:not([hidden])~#mzoom{display:block;position:absolute;left:8px;bottom:8px;z-index:3;min-height:34px}#scnav:not([hidden])~#mzoom{display:none}}
+@media (max-width:760px){.hzb{padding:5px 8px;font-size:12px}#hwnav{left:8px;right:60px;bottom:8px;max-width:none;padding:5px 8px}#hwnav button{padding:4px 7px;font-size:12.5px}}@media (max-width:760px){main.hascard #hint{display:none}main.hascard #mzoom{display:block;position:absolute;left:8px;bottom:8px;z-index:3;min-height:34px}#scnav:not([hidden])~#mzoom{display:none}}
 .top .tsep{flex:none;width:1px;background:rgba(255,255,255,.25);margin:2px 2px}
 #tSec.on{background:#e4572e;color:#fff;border-color:#e4572e}
 #selN{flex:none;align-self:center;font-size:12px;color:#fff;background:#c8641e;border-radius:10px;padding:1px 8px;white-space:nowrap}
@@ -188,6 +188,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="layers" aria-selected="true">圖層</button>
+  <button role="tab" data-tab="props" aria-selected="false">屬性</button>
   <button role="tab" data-tab="setout" aria-selected="false">放樣</button>
   <button role="tab" data-tab="parts" aria-selected="false">構件</button>
   <button role="tab" data-tab="load" aria-selected="false">裝載計畫</button>
@@ -204,6 +205,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   </div>
   <div id="groups"></div>
 </div>
+<div class="pane" id="pane-props" role="tabpanel" hidden><p class="muted" id="noprop">尚未選取。點 3D 上的構件、五金或螺絲，這裡會顯示它的資料。</p><div id="card" hidden></div></div>
 <div class="pane" id="pane-setout" role="tabpanel" hidden><div id="sopane"></div><h3>下載（放樣板與鋼構預埋圖檔）</h3><div id="dl"></div><p class="muted" id="dlmsg"></p></div>
 <div class="pane" id="pane-load" role="tabpanel" hidden>
   <p class="sub">原廠裝載資料（貨櫃、包裝、安裝順序）整理中，尚未併入本頁。</p>
@@ -215,7 +217,6 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <div class="top"><button id="reset" title="取消隱藏、半透明與只顯示所選">全部顯示</button><button id="xray" title="整棟半透明">半透明</button><button id="bso" aria-pressed="false">放樣模式</button><button id="blayer" aria-pressed="false">圖層</button><span class="tsep"></span><button id="tHide" class="needsel" title="把所選構件藏起來">隱藏所選</button><button id="tGhost" class="needsel" title="所選構件變半透明">所選半透明</button><button id="tIso" class="needsel" title="其他構件全部藏起">只顯示所選</button><button id="tClr" class="needsel" title="取消目前選取">清除選取</button><button id="tZoom" title="鏡頭移到所選構件或螺絲區並放大，視角方向不變（快捷鍵 Z）">縮放至所選</button><button id="tHome" title="鏡頭回到整棟全景">全景</button><button id="tSec" aria-pressed="false" title="X／Y／Z 剖切">剖切</button><span id="selN" hidden></span></div><div id="say" hidden></div><div id="secp" hidden></div><div id="ring"></div>
   <div id="layers" hidden></div>
   <div id="labels"></div>
-  <div id="card" hidden></div>
   <div id="vc" title="視角方塊：點「上」看平面、點方位字看該側立面（北＝模型 +Y，待確認）"><div class="ring" id="vcring"><b data-v="N" style="left:50%;top:0">北</b><b data-v="E" style="left:100%;top:50%">東</b><b data-v="S" style="left:50%;top:100%">南</b><b data-v="W" style="left:0;top:50%">西</b></div><div class="face" id="vcface" data-v="T">上</div></div>
   <div id="msnap" hidden><div class="t">吸附</div><label><input type="checkbox" data-s="end" checked>端點</label><label><input type="checkbox" data-s="mid" checked>中點</label><label><input type="checkbox" data-s="perp" checked>垂足（對第一點）</label><label><input type="checkbox" data-s="near" checked>最近點（表面）</label></div>
   <div id="mres" hidden></div><div id="scnav" hidden></div><div id="hwnav" hidden></div><div id="mlay"></div><button class="btn" id="mzoom">縮放至所選</button>
@@ -468,10 +469,21 @@ function syncEyes(){document.querySelectorAll('.eye').forEach(e=>{const g=G[e.da
 
 
 // ==== 分頁 ====
-function showTab(t){if(window.__soReady)setSetout(t==='setout');if(t==='layers'&&typeof layerPanel==='function')layerPanel($('lypane'));document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t?'true':'false'));
-  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+t)}
+const TABSCR={};   // 各分頁捲動位置，切回來時停在原處
+function tabScroll(v){const a=document.querySelector('aside'),m=getComputedStyle(a).overflowY==='visible',e=m?document.scrollingElement:a;if(v!==undefined)e.scrollTop=v;return e.scrollTop}
+function showTab(t){const cur=document.querySelector('.tabs [aria-selected="true"]').dataset.tab;if(cur!==t)TABSCR[cur]=tabScroll();
+  if(window.__soReady&&t!=='props')setSetout(t==='setout');   // 看屬性時不離開放樣模式
+  if(t==='layers'&&typeof layerPanel==='function')layerPanel($('lypane'));document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t?'true':'false'));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+t);
+  if(cur!==t)tabScroll(t==='props'||TABSCR[t]===undefined?Math.min(tabScroll(),document.querySelector('header').offsetHeight):TABSCR[t])}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);try{history.replaceState(null,'','#'+b.dataset.tab)}catch(e){}});
-{const h=(location.hash||'').slice(1);if(['layers','setout','parts','load'].includes(h))showTab(h)}
+{const h=(location.hash||'').slice(1);if(['layers','props','setout','parts','load'].includes(h))showTab(h)}
+
+// ==== 屬性分頁（2026-12-25）：資料卡放在左側，不擋 3D。在 3D 上點到東西才自動切過來；從清單定位時停在原分頁，只在「屬性」旁亮點 ====
+{let tap=-1e9;const c=$('card'),tb=document.querySelector('.tabs [data-tab="props"]');
+  canvas.addEventListener('pointerup',()=>{tap=performance.now()},true);
+  new MutationObserver(()=>{const on=!c.hidden;$('noprop').hidden=on;main.classList.toggle('hascard',on);tb.classList.toggle('has',on);
+    if(on&&performance.now()-tap<800){tap=-1e9;if($('pane-props').hidden)showTab('props')}}).observe(c,{attributes:true,attributeFilter:['hidden'],childList:true})}
 
 // ==== 逐件木構（點選、上色、篩選）====
 const LPI={}, LPN={};
@@ -682,7 +694,7 @@ function layerSync(){[$('layers'),$('lypane')].forEach(box=>{if(!box||box.hidden
   box.querySelectorAll('input[data-frame]').forEach(c=>{c.checked=!window.__frameOff});
   box.querySelectorAll('input[data-hsub]').forEach(c=>{const g=G[c.dataset.hk];c.checked=!!(g.vis&&!(g.subOff&&g.subOff.has(c.dataset.hsub)))});
   box.querySelectorAll('.lyr').forEach(r=>{const c=r.querySelector('input');if(!c.dataset.sall&&!c.dataset.sl&&!c.dataset.sk)r.classList.toggle('off',!c.checked&&!c.indeterminate)});
-  const n=hiddenCount(),f=box.querySelector('.lyhid');if(f)f.innerHTML=n?`已隱藏單件 ${n} 件　<button class="btn lyun">全部取消隱藏</button>`:'點 3D 上的物件，可在資料卡「隱藏此物件」。';
+  const n=hiddenCount(),f=box.querySelector('.lyhid');if(f)f.innerHTML=n?`已隱藏單件 ${n} 件　<button class="btn lyun">全部取消隱藏</button>`:'點 3D 上的物件，可在「屬性」分頁按「隱藏此物件」。';
   const u=box.querySelector('.lyun');if(u)u.onclick=unhideAll})}
 // 五金與鋼板：同一類有多種產品時各列一行（可單獨開關），每行右邊有「縮放至此物件」
 const HWSUB={'角托架':['TTF200','TTS240'],'牆面鋼板':['WHTPT600','WHTPT720'],'抗拉五金 Hold Down':['HD01','HD02','HD03']};
@@ -1231,7 +1243,6 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   function fitBox(b){if(!ready3d)return;const V=THREE.Vector3,c=b.getCenter(new V()),d=cam.position.clone().sub(ctl.target).normalize(),tv=Math.tan(cam.fov*Math.PI/360)*.8,th=tv*cam.aspect,
     x=new V().crossVectors(cam.up,d).normalize(),y=new V().crossVectors(d,x);let L=0;
     for(let i=0;i<8;i++){const q=new V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).sub(c);L=Math.max(L,q.dot(d)+Math.max(Math.abs(q.dot(x))/th,Math.abs(q.dot(y))/tv))}
-    {const c=$('card');if(main.clientWidth<560&&c.offsetHeight>main.clientHeight*.55)c.hidden=true}   // 手機或小視窗，資料卡會蓋住大半 3D，先收起；選取保留，再點構件就出現
     const to=c.clone().addScaledVector(d,Math.max(L,60));if(reduce){cam.position.copy(to);ctl.target.copy(c);requestRender();return}
     fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,s:performance.now()};requestRender()}
   let sayT=0;function say(t){const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>e.hidden=true,2000)}
