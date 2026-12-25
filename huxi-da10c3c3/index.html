@@ -1167,7 +1167,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   // 依 3D 區實際寬度切換窄版（視窗寬但左欄佔掉大半時，media query 判斷不到）
   const fit=()=>{const w=main.clientWidth;main.classList.toggle('narrow',w<900)};fit();addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(main);
   document.querySelector('.top').addEventListener('wheel',e=>{const t=e.currentTarget;if(t.scrollWidth>t.clientWidth){e.preventDefault();t.scrollLeft+=e.deltaY||e.deltaX}},{passive:false});
-  function selUI(){const n=selList().length;document.querySelectorAll('.top .needsel').forEach(b=>b.disabled=!n);
+  function selUI(){const n=selList().length;document.querySelectorAll('.needsel').forEach(b=>b.disabled=!n);
     const el=$('selN');el.hidden=n<2;el.textContent='已選 '+n+' 件';if(ready3d)apply()}
   const _pick=pick;pick=function(k,p,fly){if(hw&&!hw.busy)hwClose();_pick(k,p,fly);if(overlay)cleanSel(overlay);selUI()};
   const _clear=clearPick;clearPick=function(){if(hw&&!hw.busy)hwClose();extras.forEach(e=>drop(e.mesh));extras=[];_clear();selUI()};
@@ -1589,6 +1589,46 @@ vec3 woodTone(){
   const f0=window.frameInit;window.frameInit=function(){if(f0)f0.apply(this,arguments);if(!WD.done){WD.done=true;setup()}};
   if(window.ready3d||(typeof ready3d!=='undefined'&&ready3d)){WD.done=true;setup()}
   sync();
+})();
+</script>
+<script>
+// ==== 顯示分頁（2026-12-25）：3D 上方工具列與右側導覽列的按鈕，整合到左側「顯示」分頁 ====
+// 直接把原本的按鈕搬過來（id、事件、亮起狀態都不變），3D 畫面上不再放按鈕；中鍵輪盤與快捷鍵照舊。
+(function viewTab(){
+  const css=document.createElement('style');css.textContent=`
+main .top,#nav{display:none!important}
+#pane-view .vg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+#pane-view .vg button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+#pane-view .vg button:hover{border-color:var(--ink)}
+#pane-view .vg button.on{background:#e4572e;color:#fff;border-color:#e4572e}
+#pane-view .vg button.needsel:disabled{color:var(--mute);background:var(--chip);cursor:default;border-color:var(--line)}
+#pane-view .vg button .ic{font-size:15px;line-height:1;min-width:16px;text-align:center}
+#pane-view .vnote{font-size:12.5px;color:var(--mute);margin:2px 0 0}
+#pane-view #selN{font-size:12.5px;color:var(--mute);align-self:center}`;
+  document.head.appendChild(css);
+  const tabs=document.querySelector('.tabs'),lt=tabs.querySelector('[data-tab="layers"]');
+  const tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.tab='view';tb.setAttribute('aria-selected','false');tb.textContent='顯示';lt.after(tb);
+  tb.onclick=()=>{showTab('view');try{history.replaceState(null,'','#view')}catch(e){}};
+  const pane=document.createElement('div');pane.className='pane';pane.id='pane-view';pane.setAttribute('role','tabpanel');pane.hidden=true;
+  $('pane-layers').after(pane);
+  // [標題, [[id, 圖示, 文字（空白＝保留原字）]…], 註記]
+  const NAV={nvorbit:'環轉',nvpan:'平移',nvin:'放大',nvout:'縮小',nvfit:'縮放到全部',nvmeas:'兩點量距',nvsnap:'吸附設定',nviso:'等角視圖',nvbot:'仰視'};
+  const SEC=[
+    ['檢視',['reset','xray','tWood','tHome','nvfit','nviso','nvbot','nvin','nvout'],''],
+    ['左鍵拖曳',['nvorbit','nvpan'],'選「平移」時左鍵拖曳變成平移；右鍵拖曳一律是平移。'],
+    ['選取的構件',['tZoom','tHide','tGhost','tIso','tClr','selN'],'在 3D 上點構件選取，Ctrl／Shift＋點可加選。快捷鍵：Z 縮放至所選。'],
+    ['工具',['tWalk','tSec','bso','blayer','nvmeas','nvsnap'],'步行：第一人稱走進建物。剖切：X／Y／Z 方向切開。📏 量距：點兩下量距離，Esc 結束。']];
+  const used=new Set();
+  pane.innerHTML='<p class="vnote" style="margin:0 0 4px">3D 畫面的操作按鈕都在這裡。中鍵點一下 3D 畫面也能叫出快捷選單。</p>';
+  SEC.forEach(([t,ids,note])=>{const h=document.createElement('h3');h.textContent=t;const g=document.createElement('div');g.className='vg';
+    ids.forEach(id=>{const b=$(id);if(!b)return;used.add(id);
+      if(NAV[id]){const ic=b.textContent;b.innerHTML='<span class="ic">'+ic+'</span>'+NAV[id]}
+      g.appendChild(b)});
+    pane.append(h,g);if(note){const p=document.createElement('p');p.className='vnote';p.textContent=note;pane.appendChild(p)}});
+  // 沒有列到的按鈕（之後新加的）放到「其他」，不會不見
+  const rest=[...document.querySelectorAll('main .top button, #nav button')].filter(b=>!used.has(b.id));
+  if(rest.length){const h=document.createElement('h3');h.textContent='其他';const g=document.createElement('div');g.className='vg';rest.forEach(b=>g.appendChild(b));pane.append(h,g)}
+  if((location.hash||'').slice(1)==='view')showTab('view');
 })();
 </script>
 <script>
