@@ -121,6 +121,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 #card dt{color:var(--mute)}#card dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-all}
 #card .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1;padding:0 2px}
 #card dd b{color:inherit}.scmode{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;margin:4px 0 6px;padding:6px 8px;background:var(--chip);border-radius:8px}.scmode label{display:flex;gap:4px;align-items:center;cursor:pointer;min-height:28px}
+#hovtip{position:absolute;z-index:4;pointer-events:none;background:rgba(20,20,20,.88);color:#fff;font-size:13px;line-height:1.4;padding:5px 9px;border-radius:6px;max-width:340px;box-shadow:0 2px 8px rgba(0,0,0,.25)}#hovtip[hidden]{display:none}#hovtip small{display:block;color:#bfe9cf;font-size:11.5px}
 #card .warnline{color:var(--todo);font-size:12px;margin-top:6px}
 @media (max-width:760px){.app{flex-direction:column;height:auto}main{height:50vh;height:50dvh;order:-1;flex:none;position:sticky;top:0;z-index:3;background:var(--bg)}aside{width:100%;border-right:0;overflow:visible}.hint{right:8px;bottom:8px;font-size:11px}#card{bottom:auto;top:48px;font-size:12.5px;max-height:calc(100% - 96px);overflow:auto}td,th{padding:6px 4px}.hide-s{display:none}}
 @media print{html,body{height:auto;background:#fff;color:#000;font-size:12px}.app{display:block;height:auto}main,.tabs,#pane-parts,#pane-issues,#pane-load{display:none!important}#pane-info{display:block!important}aside{width:auto;overflow:visible;border:0}.box{border:1px solid #bbb;background:none;break-inside:avoid}.b{border:1px solid currentColor;background:none!important}.muted,.tbd{color:#444}a{color:#000;text-decoration:none}.hide-s{display:table-cell!important}}
@@ -1108,6 +1109,35 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(S.mode==='joint'){const r=region(k,i);if(r)regMesh(r.ids.map(x=>[k,x]))}else regMesh(Array.from({length:t.n},(_,x)=>[k,x]));
     card(t,i);requestRender()}
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2();let down=null;
+  // ---- 滑鼠懸停提示（2026-12-25）：移到可點的東西旁邊就顯示名稱，螺絲先亮起，避免點錯 ----
+  function nearScrew(px,py,w,hh,tol){let best=null;const vv=new THREE.Vector3();
+    for(const t of S.data.types){if(!S.on[t.k])continue;const P=S.data.p[t.k];for(let i=0;i<P.length;i+=6){vv.set(P[i]/10-1718.419,P[i+1]/10-1775.155,P[i+2]/10);const dc=vv.distanceTo(cam.position);vv.project(cam);if(vv.z>1)continue;
+      const d=Math.hypot((vv.x+1)/2*w-px,(1-vv.y)/2*hh-py);if(d<tol&&(!best||d+dc*0.002<best.s))best={k:t.k,i:i/6,s:d+dc*0.002,dc}}}
+    return best}
+  function hitSolid(px,py,w,hh){v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible);
+    const o=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];if(!o)return null;const k=keys.find(x=>G[x].mesh===o.object);return {k,o}}
+  function solidName(k,o){const g=G[k];if(g.visList){const p=pieceAt(g,o.faceIndex);if(p){if(k==='CLT 基礎鐵件')return k+'　'+(p.name||'');const d=(typeof LPI!=='undefined'&&LPI[p.id])||{};return k+(d.no?'　'+d.no:'')}}return k}
+  let tip=null,hov=null,hovT=0,hovE=null;
+  function tipEl(){if(tip)return tip;tip=document.createElement('div');tip.id='hovtip';tip.hidden=true;canvas.parentNode.appendChild(tip);return tip}
+  function hovClear(){if(hov){scene.remove(hov);hov.geometry.dispose();hov=null;requestRender()}if(tip)tip.hidden=true;canvas.style.cursor=''}
+  function hovRun(){hovT=0;const e=hovE;if(!e||!ready3d)return;
+    if((typeof measOn!=='undefined'&&measOn)||e.buttons){hovClear();return}
+    const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,w=r.width,hh=r.height;
+    let html=null,sc=null;
+    if(S.data){sc=nearScrew(px,py,w,hh,14);if(sc){const h=hitSolid(px,py,w,hh);if(h&&h.o.distance<sc.dc-25&&!xray)sc=null}}
+    if(hov){scene.remove(hov);hov.geometry.dispose();hov=null}
+    if(sc){const t=typ(sc.k),rg=S.mode==='joint'?region(sc.k,sc.i):null;
+      let sp='';if(rg&&rg.ids.length>1){const m=(SPEC[sc.k]||[]).filter(([n,v,f])=>v&&Math.abs((f==='ts'?v*2:v)-rg.gap)<=8);sp=`　@${rg.gap}${m.length?'（'+m.map(x=>x[0]).join('／')+'）':''}　本區 ${rg.ids.length} 支`}
+      html=`<b>螺絲</b> ${esc(t.eu?('Eurotec '+t.spec):t.k)}${sp}<small>點一下：${S.mode==='joint'?'選這一區（結合部）':'選整個規格'}</small>`;
+      const P=S.data.p[sc.k],i=sc.i;hov=new THREE.Mesh(new THREE.SphereGeometry(Math.max(t.L/20,2),12,8),new THREE.MeshBasicMaterial({color:'#00e07a',transparent:true,opacity:.6,depthTest:false}));
+      hov.position.set(P[i*6]/10-1718.419,P[i*6+1]/10-1775.155,P[i*6+2]/10);hov.renderOrder=13;scene.add(hov)}
+    else{const h=hitSolid(px,py,w,hh);if(h)html=`<b>${esc(solidName(h.k,h.o))}</b><small>點一下：選這個構件</small>`}
+    const el=tipEl();if(!html){el.hidden=true;canvas.style.cursor='';requestRender();return}
+    el.innerHTML=html;el.hidden=false;canvas.style.cursor='pointer';
+    const ex=px+16,ey=py+18;el.style.left=Math.min(ex,w-el.offsetWidth-6)+'px';el.style.top=(ey+el.offsetHeight>hh-6?py-el.offsetHeight-10:ey)+'px';requestRender()}
+  canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;hovE=e;if(!hovT)hovT=requestAnimationFrame(hovRun)});
+  canvas.addEventListener('pointerleave',hovClear);canvas.addEventListener('pointerdown',()=>{if(tip)tip.hidden=true});
+
   canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
   canvas.addEventListener('pointerup',e=>{if(!down||!S.data)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;const touch=e.pointerType!=='mouse';if(mv>(touch?14:6)||dt>(touch?900:700))return;
     // 螺絲很細，改用螢幕距離挑最近的一支（滑鼠 14 px、手指 30 px 內）
