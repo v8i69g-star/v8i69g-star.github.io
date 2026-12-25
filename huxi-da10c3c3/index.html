@@ -410,7 +410,7 @@ function apply(){
     const hit=sel.has(k);
     g.mesh.visible=g.vis&&!(lpActive()&&!TIMBER.includes(k));   // 裝載篩選時只顯示木構板件
     const m=g.mesh.material;
-    m.transparent=xray||(any&&!hit)||b1113; m.opacity=b1113?0.1:(any&&!hit?0.12:(xray?0.35:1)); m.depthWrite=!m.transparent;
+    m.transparent=xray||b1113; m.opacity=b1113?0.1:(xray?0.35:1); m.depthWrite=!m.transparent;
     if(m.vertexColors){m.color.set('#ffffff');m.emissive.set(any&&hit?'#7a2a12':'#000000')}else m.color.set(any&&hit?'#e4572e':COLOR[k]);
     m.needsUpdate=true;
   }
@@ -566,6 +566,7 @@ function cardHtml(k,p){if(p.comp)return compCard(k,p);if(k==='CLT 基礎鐵件')
   return h}
 function showCard(k,p){const c=$('card');c.innerHTML=cardHtml(k,p)+'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="hideone">隱藏此物件</button><button class="btn" id="hidegrp">隱藏整個「'+esc(k)+'」</button></div>';c.hidden=false;c.querySelector('.x').onclick=clearPick;
   $('hideone').onclick=hideSelected;$('hidegrp').onclick=()=>{G[k].vis=false;clearPick();syncEyes();apply()}}
+function seeThru(m){const e=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({color:'#ff6a3d',transparent:true,opacity:.5,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));e.renderOrder=9;e.raycast=()=>{};m.add(e)}
 function clearPick(){selPiece=null;$('card').hidden=true;if(overlay){scene.remove(overlay);overlay.geometry.dispose();overlay=null}requestRender()}
 function pick(k,p,fly){selPiece={k,p};if(overlay){scene.remove(overlay);overlay.geometry.dispose()}
   const g=G[k],geo=new THREE.BufferGeometry();geo.setAttribute('position',g.mesh.geometry.attributes.position);
@@ -573,6 +574,7 @@ function pick(k,p,fly){selPiece={k,p};if(overlay){scene.remove(overlay);overlay.
   overlay=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:'#e4572e',flatShading:true,side:THREE.DoubleSide,shininess:0,specular:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   scene.add(overlay);showCard(k,p);
   if(!fly)pivotTo(p.bmin,p.bmax);
+  if(fly)seeThru(overlay);
   if(fly)frame(new THREE.Vector3(...p.bmin).addScalar(-60),new THREE.Vector3(...p.bmax).addScalar(60));requestRender()}
 
 // ==== 選取物件為旋轉中心、視角方塊、導覽列（2026-11-18）====
@@ -1113,7 +1115,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
 <script>
 // ==== 3D HTML 技能對齊（2026-12-25）====
 // 多選（Ctrl／Shift＋點）、工具列與中鍵輪盤（隱藏／半透明／只顯示所選／全部恢復／全景／清除選取）、
-// X／Y／Z 剖切、鋼構與五金藍色線框、選取時其他構件淡化。原有功能不改，只在外面包一層。
+// X／Y／Z 剖切、鋼構與五金藍色線框、選取時其他構件維持原樣（不淡化）。原有功能不改，只在外面包一層。
 (function tools3d(){
   const selMat=()=>new THREE.MeshPhongMaterial({color:'#e4572e',flatShading:true,side:THREE.DoubleSide,shininess:0,specular:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   // ---- 平面分區：模型頂點有約 0.6 mm 量化誤差，孔間的細長三角面法向會歪，直接取邊會畫出假的斜線 ----
@@ -1225,12 +1227,12 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(hw.id&&g.subOff&&g.subOff.delete(hw.id))ch=true;
     x.forEach(({p})=>{if(p._hid){p._hid=false;ch=true}if(p.comp&&HID[k]&&HID[k].has(p.tris[0])){const H=HID[k],n=H._n;p.tris.forEach(t=>H.delete(t));H._n=Math.max(0,(n||1)-1);if(!H.size)delete HID[k];ch=true}});
     if(ch){rebuildGroup(k);syncEyes();apply()}}
-  function hwGo(i){const L=hw.L;hw.i=(i+L.length)%L.length;hwAllOff();hwShow([L[hw.i]]);hw.busy=true;pick(hw.k,L[hw.i].p,false);hw.busy=false;ACT.zoom();hwBar()}
+  function hwGo(i){const L=hw.L;hw.i=(i+L.length)%L.length;hwAllOff();hwShow([L[hw.i]]);hw.busy=true;pick(hw.k,L[hw.i].p,false);seeThru(overlay);hw.busy=false;ACT.zoom();hwBar()}
   function hwBar(){const b=$('hwnav'),p=hw.L[hw.i].p;b.innerHTML=`<div><b>${esc(hw.nm)}</b>　${hw.all?'全部 '+hw.L.length+' 件':'第 <b>'+(hw.i+1)+'</b>／'+hw.L.length+' 件'}${!hw.all&&p.name?'　'+esc(p.name):''}</div><div class="bt"><button data-h="-1">◀ 上一件</button><button data-h="1">下一件 ▶</button><button data-h="all">看全部</button><button data-h="x" aria-label="關閉">×</button></div>`;b.hidden=false;
     b.querySelectorAll('[data-h]').forEach(q=>q.onclick=()=>{const v=q.dataset.h;if(v==='x')hwClose();else if(v==='all')hwAllGo();else{const st=hw.all?(v==='1'?0:-1):hw.i+ +v;hw.all=false;hwGo(st)}})}
   function hwAllGo(){const {k,L}=hw,g=G[k];hwShow(L);hw.busy=true;clearPick();hw.busy=false;hwAllOff();let n=0;const parts=L.map(({p})=>p.comp?p.idx:g.fullIdx.subarray(p.t0*3,p.t1*3));parts.forEach(a=>n+=a.length);
     const idx=new Uint32Array(n);let o=0;parts.forEach(a=>{idx.set(a,o);o+=a.length});const geo=new THREE.BufferGeometry();geo.setAttribute('position',g.mesh.geometry.attributes.position);geo.setIndex(new THREE.BufferAttribute(idx,1));
-    hwAll=new THREE.Mesh(geo,selMat());hwAll.raycast=()=>{};scene.add(hwAll);hw.all=true;apply();const [a,b]=bboxList(L);fitBox(new THREE.Box3(new THREE.Vector3(...a),new THREE.Vector3(...b)));hwBar()}
+    hwAll=new THREE.Mesh(geo,selMat());hwAll.raycast=()=>{};seeThru(hwAll);scene.add(hwAll);hw.all=true;apply();const [a,b]=bboxList(L);fitBox(new THREE.Box3(new THREE.Vector3(...a),new THREE.Vector3(...b)));hwBar()}
   window.hwLocate=(k,id)=>{if(!ready3d)return;const L=hwList(k).filter(x=>!id||x.id===id);if(!L.length)return;const sx=document.querySelector('#scnav [data-nv="x"]');if(sx&&!$('scnav').hidden)sx.click();
     if(measOn)setMeas(false);sel.clear();curIssue=null;if(k==='CLT 基礎鐵件')setIronLabels(true);
     const d=HWP[id];hw={k,id,L,i:0,all:false,nm:d?hwName(d):k};hwGo(0)};
@@ -1246,12 +1248,9 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!ring&&!(e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select')))ACT.zoom()});
   $('tZoom').onclick=$('mzoom').onclick=()=>ACT.zoom();$('tHide').onclick=ACT.hide;$('tGhost').onclick=ACT.ghost;$('tIso').onclick=ACT.iso;$('tClr').onclick=ACT.clear;$('tHome').onclick=ACT.home;selUI();
 
-  // ---- 選取時其他構件淡化；鋼構、五金藍色線框 ----
+  // ---- 鋼構、五金藍色線框 ----
   const _apply=apply;apply=function(){_apply();if(!ready3d)return;
-    const L=selList(),pk=(L.length>0||!!hwAll)&&!sel.size;
     for(const k in G){const g=G[k],m=g.mesh&&g.mesh.material;if(!m)continue;
-      if(pk){m.transparent=true;m.opacity=Math.min(m.opacity,.1);m.depthWrite=false;m.needsUpdate=true}
-      if(TIMBER.includes(k)&&g.mesh.children[0])g.mesh.children[0].material.opacity=pk?.18:.75;
       const e=g.edge;if(e){e.material.opacity=m.transparent?Math.min(.6,m.opacity*1.5):.6}}
     requestRender()};
   const EDGE=['鋼柱','鋼梁','其他鋼件','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭'];
