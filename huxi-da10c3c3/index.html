@@ -396,7 +396,7 @@ function frame(bmin,bmax,instant){
   if(!ready3d)return;
   const c=new THREE.Vector3().addVectors(bmin,bmax).multiplyScalar(.5);
   const r=Math.max(new THREE.Vector3().subVectors(bmax,bmin).length()/2,150);
-  const d=r/Math.sin(cam.fov*Math.PI/360)*1.05;
+  const vh=cam.fov*Math.PI/360,d=r/Math.sin(Math.min(vh,Math.atan(Math.tan(vh)*cam.aspect)))*1.05;   // 畫面比較窄時改用水平視角算
   const dir=new THREE.Vector3(-0.55,-0.9,0.62).normalize();
   const to=c.clone().addScaledVector(dir,d);
   if(reduce||instant){cam.position.copy(to);ctl.target.copy(c);requestRender();return}
@@ -1306,6 +1306,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
       c.onchange=()=>{s.on=c.checked;show();secApply()};g.oninput=()=>{s.at=+g.value;if(!s.on){s.on=true;c.checked=true}show();secApply()};
       r.querySelector('[data-f]').onclick=()=>{s.flip=!s.flip;if(!s.on){s.on=true;c.checked=true;show()}secApply()}});
     $('secoff').onclick=()=>{SEC.forEach(s=>s.on=false);secPanel();secApply()};$('secx').onclick=()=>{box.hidden=true;secApply()}}
+  window.secClear=()=>{SEC.forEach(s=>s.on=false);$('secp').hidden=true;secApply()};
   $('tSec').onclick=()=>{const box=$('secp');box.hidden=!box.hidden;if(!box.hidden)secPanel();secApply()};
 })();
 </script>
@@ -1827,6 +1828,20 @@ main .top,#nav{display:none!important}
 })();
 </script>
 <script>
+// ==== 房子按鈕（2026-12-26）：視角方塊右下角，全部顯示＋縮放到全部；剖切、整棟半透明、裝載篩選也一起解除 ====
+(function homeBtn(){
+  const css=document.createElement('style');css.textContent=`
+#homeb{position:absolute;right:8px;top:104px;width:38px;height:38px;z-index:3;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
+#homeb:hover{background:rgba(255,255,255,.28)}#homeb:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#homeb svg{width:22px;height:22px;display:block}`;
+  document.head.appendChild(css);
+  const b=document.createElement('button');b.id='homeb';b.title='全部顯示並縮放到整棟';b.setAttribute('aria-label','全部顯示並縮放到整棟');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-6h4v6"/></svg>';
+  main.appendChild(b);
+  b.onclick=()=>{if(!ready3d)return;
+    if(main.classList.contains('walkarm'))$('tWalk').click();if(window.secClear)secClear();if(xray)$('xray').click();
+    if($('fclr')&&fBox)$('fclr').onclick();const q=$('seq');if(q){if($('play').textContent==='暫停')$('play').click();if(+q.value<MOMAX){q.value=MOMAX;q.oninput()}}
+    $('reset').click()};
+})();
 // ==== 功能導覽（2026-12-26）：3D 畫面正上方的半透明方框，逐項說明並框出按鈕位置；隨時可關，導覽時 3D 照常可操作 ====
 (function tour(){
   const css=document.createElement('style');css.textContent=`
@@ -1852,6 +1867,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
   const ST=[
     ['轉動畫面',touch?'單指拖曳：旋轉\n雙指：縮放、平移':'按住左鍵拖曳：旋轉　滾輪：縮放\n按住右鍵拖曳：平移'],
     ['視角方塊','點「上」看平面，點「東、西、南、北」看各向立面。',null,()=>$('vc')],
+    ['回到整棟','按房子按鈕：全部構件恢復顯示，並縮放到看得到整棟。畫面亂掉、找不到建物時按它。',null,()=>$('homeb')],
     ['點構件看資料','在 3D 上點任何構件，它會變成橘紅色，左側「屬性」分頁顯示編號、尺寸和數量。'+(touch?'':'\n按住 Ctrl 或 Shift 再點，可以一次選好幾件。'),'props',()=>tab('props')],
     ['認五金和螺絲','點角片、拉力板、接頭，「屬性」會顯示可旋轉的實物造型。點螺絲則顯示側面圖和頭部圖，用來對照手上的實物。','props',()=>$('card').hidden?$('noprop'):$('card')],
     ['圖層','燈泡：開關顯示。三角形：展開或收合。\n五金依產品分列，可以只看其中一種。','layers',()=>tab('layers')],
