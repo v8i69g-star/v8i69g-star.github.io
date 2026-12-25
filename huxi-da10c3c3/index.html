@@ -225,7 +225,6 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <div id="msnap" hidden><div class="t">吸附</div><label><input type="checkbox" data-s="end" checked>端點</label><label><input type="checkbox" data-s="mid" checked>中點</label><label><input type="checkbox" data-s="perp" checked>垂足（對第一點）</label><label><input type="checkbox" data-s="near" checked>最近點（表面）</label></div>
   <div id="mres" hidden></div><div id="scnav" hidden></div><div id="hwnav" hidden></div><div id="mlay"></div><button class="btn" id="mzoom">縮放至所選</button>
   <div id="nav" aria-label="導覽列"><button id="nvorbit" class="on" title="環轉（左鍵拖曳旋轉）">⟳</button><button id="nvpan" title="平移（左鍵拖曳平移）">✋</button><hr><button id="nvin" title="放大">＋</button><button id="nvout" title="縮小">－</button><button id="nvfit" title="縮放到全部">⤢</button><hr><button id="nvmeas" title="兩點量距（點兩下量距離；Esc 或再按一次結束）">📏</button><button id="nvsnap" title="吸附設定">⌖</button><hr><button id="nviso" title="等角視圖">◩</button><button id="nvbot" title="仰視（從下往上看）">下</button></div>
-  <div class="hint" id="hint"><span class="l">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・Ctrl／Shift＋點＝加選・中鍵點一下＝快捷選單（按住拖曳＝縮放）・Z 縮放至所選・右上視角方塊切換視圖・📏 兩點量距</span><span class="s">拖曳旋轉・滾輪縮放・點構件看資料</span></div>
 </main>
 </div>
 <script>
@@ -281,7 +280,6 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch=matchMedia('(pointer:coarse)').matches;
 const canvas=document.getElementById('c'), main=canvas.parentElement;
 const $=id=>document.getElementById(id);
-if(touch)$('hint').textContent='單指旋轉・雙指縮放／平移・點構件看資料';
 
 // ---- 構件摘要（META）：不需要 WebGL ----
 const G={}; let xray=false, sel=new Set(), curIssue=null;
@@ -1826,6 +1824,68 @@ main .top,#nav{display:none!important}
   async function start(){warn('');try{const D=await get(M.main);KS.forEach(k=>{const m=make(D,k);hwRemesh(k,m.pos,m.idx,m.eu)});if(start.bad){start.bad=0;show(true)}layerSync();window.__hwReady=true}
     catch(e){start.bad=1;show(false);warn('角片、拉力板、接頭的造型下載失敗，先不顯示這三類（'+e.message+'）。')}}
   (function wait(){if(!ready3d||typeof hwRemesh!=='function'){setTimeout(wait,300);return}start()})();
+})();
+</script>
+<script>
+// ==== 功能導覽（2026-12-26）：3D 畫面正上方的半透明方框，逐項說明並框出按鈕位置；隨時可關，導覽時 3D 照常可操作 ====
+(function tour(){
+  const css=document.createElement('style');css.textContent=`
+#tour{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;color:#fff;font-size:14px;line-height:1.6}
+#tour,#tour button{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#tour button{font:inherit;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:4px 14px;min-height:34px;cursor:pointer}
+#tour button:hover{background:rgba(255,255,255,.28)}#tour button:disabled{opacity:.4;cursor:default}
+#tour button:focus-visible{outline:2px solid #ffb300;outline-offset:2px}
+#tour #tgo,#tour .tbox{background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#tour #tgo{display:block;padding:5px 20px;font-weight:600;white-space:nowrap}#tour #tgo:hover{background:rgba(12,14,18,.82)}
+#tour.on{width:min(560px,calc(100% - 236px))}#tour.on #tgo{display:none}
+#tour .tbox{border-radius:10px;padding:10px 14px 12px}
+#tour .th{display:flex;align-items:center;gap:10px}#tour .th b{flex:1;font-size:16px}#tour .th span{font-variant-numeric:tabular-nums;opacity:.85;white-space:nowrap}
+#tour .tt{margin:4px 0 10px;min-height:3.2em;white-space:pre-line}
+#tour .tf{display:flex;gap:8px}#tour .tf .sp{flex:1}
+.tourhl{outline:3px solid #ffb300!important;outline-offset:2px;border-radius:8px;animation:tourp 1.1s ease-in-out 3}
+@keyframes tourp{50%{box-shadow:0 0 0 9px rgba(255,179,0,.4)}}@media (prefers-reduced-motion:reduce){.tourhl{animation:none}}
+main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bottom:64px}#hwerr{top:58px!important}
+@media (max-width:760px){#tour{font-size:13.5px;line-height:1.5}#tour.on{left:8px;right:112px;width:auto;transform:none}#tour .tbox{padding:8px 10px 10px}#tour .th b{font-size:15px}#tour .th{gap:6px}#tour .tt{min-height:0}#tour .tf{gap:6px}#tour .tf button{padding:4px 10px}#tour .tf .sp{display:none}}`;
+  document.head.appendChild(css);
+  const tab=t=>document.querySelector('.tabs [data-tab="'+t+'"]'),grp=id=>()=>{const b=$(id);return b&&(b.closest('.vg')||b)};
+  // [標題, 說明, 要切到的分頁, 要框出的位置]
+  const ST=[
+    ['轉動畫面',touch?'單指拖曳：旋轉\n雙指：縮放、平移':'按住左鍵拖曳：旋轉　滾輪：縮放\n按住右鍵拖曳：平移'],
+    ['視角方塊','點「上」看平面，點「東、西、南、北」看各向立面。',null,()=>$('vc')],
+    ['點構件看資料','在 3D 上點任何構件，它會變成橘紅色，左側「屬性」分頁顯示編號、尺寸和數量。'+(touch?'':'\n按住 Ctrl 或 Shift 再點，可以一次選好幾件。'),'props',()=>tab('props')],
+    ['認五金和螺絲','點角片、拉力板、接頭，「屬性」會顯示可旋轉的實物造型。點螺絲則顯示側面圖和頭部圖，用來對照手上的實物。','props',()=>$('card').hidden?$('noprop'):$('card')],
+    ['圖層','燈泡：開關顯示。三角形：展開或收合。\n五金依產品分列，可以只看其中一種。','layers',()=>tab('layers')],
+    ['找到某一種五金','按「縮放至此物件」，畫面會移到第 1 件，下方可按「上一件、下一件、看全部」。','layers',()=>document.querySelector('#lypane .hzb')],
+    ['找螺絲','圖層最下面是木構螺絲。第一次打開要下載一下。\n按「定位」會放大到第 1 區，可逐區看支數和間距。','layers',()=>document.querySelector('#lypane .lyscrew')],
+    ['顯示方式','「半透明」看穿整棟，「全部顯示」恢復隱藏的東西，「全景」回到整棟。','view',grp('xray')],
+    ['處理選到的構件','選好構件後，可以放大、隱藏、變半透明，或只顯示它。'+(touch?'':'\n也可以在 3D 上按一下滑鼠中鍵，叫出快捷選單；按 Z 鍵直接放大。'),'view',grp('tHide')],
+    ['步行','像走進房子一樣看現場，可以上下樓。按下後先點要站的位置。'+(touch?'用左下角搖桿走，拖曳畫面轉頭。':'用 W、A、S、D 走，按住左鍵拖曳轉頭，Esc 離開。'),'view',()=>$('tWalk')],
+    ['剖切','把建物從 X、Y、Z 方向切開看裡面。拉滑桿移動切面，「反向」看另一側。','view',()=>$('tSec')],
+    ['兩點量距','按下後在 3D 上點兩點，就會顯示距離。「吸附設定」可選端點、中點、垂足、最近點。'+(touch?'\n再按一次結束。':'\n按 Esc 結束。'),'view',()=>$('nvmeas')],
+    ['放樣','只顯示基礎鐵件、錨栓和放樣板，並由上往下看。這一頁也有座標表和放樣圖檔下載。',null,()=>tab('setout')],
+    ['構件','看各類構件的數量，也可以輸入鐵件編號（例如 018A）直接找到位置。','parts',()=>$('q2').closest('.box')],
+    ['裝載計畫','輸入原廠編號找板件，或依貨櫃、包裝、安裝順序上色和篩選。按「播放」可以看安裝順序。','load',()=>tab('load')],
+    ['左側欄位','按這個小按鈕可以收起左側欄位，讓 3D 畫面變大，再按一次打開。\n上方分頁'+(touch?'長按後':'按住')+'左右拖曳，可以換順序。',null,()=>$('sbt')]];
+  const el=document.createElement('div');el.id='tour';
+  el.innerHTML='<button id="tgo">功能導覽</button><div class="tbox" role="region" aria-label="功能導覽" hidden><div class="th"><b></b><span></span><button data-t="x" aria-label="關閉功能導覽">關閉</button></div><div class="tt" aria-live="polite"></div><div class="tf"><button data-t="-1">上一項</button><span class="sp"></span><button data-t="1">下一項</button></div></div>';
+  main.appendChild(el);
+  const box=el.querySelector('.tbox'),q=s=>el.querySelector(s),app=document.querySelector('.app'),mob=matchMedia('(max-width:760px)');let i=-1,hl=null,was=null;
+  const unmark=()=>{if(hl)hl.classList.remove('tourhl');hl=null};
+  const side=open=>{if(app.classList.contains('sbcol')===open)$('sbt').click()};   // 左欄收起時先打開，才看得到要說明的按鈕
+  function mark(n){unmark();if(!n)return;hl=n;n.classList.add('tourhl');if(!n.closest('aside'))return;
+    if(mob.matches){const r=n.getBoundingClientRect(),top=main.getBoundingClientRect().height+64;if(r.top<top||r.bottom>innerHeight-8)scrollBy(0,r.top-top)}
+    else{const a=n.closest('aside'),r=n.getBoundingClientRect(),b=a.getBoundingClientRect();if(!n.closest('.tabs')&&(r.top<b.top+60||r.bottom>b.bottom-8))a.scrollTop+=r.top-b.top-90}}
+  function go(k){i=Math.max(0,Math.min(ST.length-1,k));const [t,d,tb,f]=ST[i];q('.th b').textContent=t;q('.th span').textContent=(i+1)+'／'+ST.length;q('.tt').textContent=d;
+    q('[data-t="-1"]').disabled=i===0;q('[data-t="1"]').textContent=i===ST.length-1?'完成':'下一項';
+    const n0=f&&f();if(tb||(n0&&n0.closest('aside')))side(true);if(tb&&tab(tb).getAttribute('aria-selected')!=='true')showTab(tb);
+    mark(f&&f())}
+  function open(){was={t:document.querySelector('.tabs [aria-selected="true"]').dataset.tab,c:app.classList.contains('sbcol')};box.hidden=false;el.classList.add('on');main.classList.add('touring');go(0);q('[data-t="1"]').focus({preventScroll:true})}
+  function close(){if(box.hidden)return;unmark();box.hidden=true;el.classList.remove('on');main.classList.remove('touring');
+    if(document.querySelector('.tabs [aria-selected="true"]').dataset.tab!==was.t)showTab(was.t);side(!was.c);$('tgo').focus({preventScroll:true})}   // 回到導覽前的分頁和左欄狀態
+  $('tgo').onclick=open;
+  box.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const v=b.dataset.t;if(v==='x'||(v==='1'&&i===ST.length-1))close();else go(i+ +v)};
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden&&!main.classList.contains('walking')&&!measOn&&$('ring').style.display!=='block')close()},true);
+  window.__tour={ST,go,close};
 })();
 </script>
 </body>
