@@ -1489,7 +1489,7 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
   bt.addEventListener('click',()=>{WD.on=!WD.on;sync()});
 
   // ---- 每片板的座標系 ----
-  function frameOf(P,I,p){
+  function frameOf(P,I,p,tgt){
     const cl=[];let tot=0;
     for(let t=p.t0;t<p.t1;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;
       const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
@@ -1499,7 +1499,12 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
     if(!cl.length)return null;
     cl.forEach(q=>{const m=Math.hypot(q.sx,q.sy,q.sz);q.x=q.sx/m;q.y=q.sy/m;q.z=q.sz/m});
     cl.sort((a,b)=>b.a-a.a);
-    const w=cl[0];if(w.a<0.3*tot)return null;           // 最大平面不到總面積三成：不是平板（曲面或碎件），畫素面
+    const ext0=ax=>{let lo=1e9,hi=-1e9;for(let v=p.v0;v<p.v1;v++){const d=P[v*3]*ax[0]+P[v*3+1]*ax[1]+P[v*3+2]*ax[2];if(d<lo)lo=d;if(d>hi)hi=d}return hi-lo};
+    let w=cl[0];
+    // 已知板厚（原廠料號）時：最大平面方向的厚度對不上（差 >3 cm），改找厚度最接近板厚的平面方向當厚度軸
+    // （例：樓梯 CLT 320 L9S 鋸齒形、窄條 CLT 140 寬只有 10.5 cm，最大平面不是板面，會把層線畫在板面上）
+    if(tgt>0&&Math.abs(ext0([w.x,w.y,w.z])-tgt)>3){let best=null,bd=3;for(const q of cl){if(q.a<0.02*tot)continue;const dd=Math.abs(ext0([q.x,q.y,q.z])-tgt);if(dd<bd){bd=dd;best=q}}if(best){w=best;cl.splice(cl.indexOf(w),1);cl.unshift(w)}}
+    else if(w.a<0.3*tot)return null;           // 最大平面不到總面積三成：不是平板（曲面或碎件），畫素面
     const s=cl.find(q=>Math.abs(q.x*w.x+q.y*w.y+q.z*w.z)<0.12);
     let a;if(s){const d=s.x*w.x+s.y*w.y+s.z*w.z;a=[s.x-d*w.x,s.y-d*w.y,s.z-d*w.z]}
     else{a=Math.abs(w.z)<0.9?[-w.y,w.x,0]:[1,0,0]}
@@ -1514,7 +1519,7 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
       const wd=new Float32Array(nv*3),wp=new Float32Array(nv*4);
       g.pieces.forEach((p,pi)=>{const d=LPI[p.id],mat=d&&d.mat||'';
         const mC=/^CLT\s+(\d+).*?L(\d+)S/.exec(mat),glt=/^GL/.test(mat);
-        const f=(mC||glt)?frameOf(P,I,p):null;
+        const f=(mC||glt)?frameOf(P,I,p,mC?(d.T>0?d.T/10:+mC[1]/10):0):null;
         if(!f){st.plain++;return}
         let U,V,Wx,o,T,n,kind,seed=1+(pi*37)%211;
         if(mC){ // CLT：厚度軸＝最大平面法向；主紋＝與原廠 L 最接近的邊
