@@ -15,7 +15,10 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.6}
 .app{display:flex;height:100vh;height:100dvh}
 aside{width:420px;flex:none;overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
-main{flex:1;position:relative;min-width:0;background:#141518}
+main{flex:1;position:relative;min-width:0;background:#141518;overflow:hidden}
+#sbt{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:6;width:18px;height:64px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 8px 8px 0;background:var(--panel);color:var(--ink);cursor:pointer;font-size:12px;line-height:1;opacity:.85}#sbt:hover{opacity:1}
+.app.sbcol aside{display:none}
+@media (max-width:760px){#sbt{top:auto;bottom:0;left:50%;transform:translateX(-50%);width:64px;height:20px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0}.app.sbcol main{height:100vh;height:100dvh}}
 #c{width:100%;height:100%;display:block;touch-action:none}
 a{color:var(--accent)}
 header{padding:16px 16px 8px}
@@ -212,6 +215,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 </div>
 </aside>
 <main>
+  <button id="sbt" title="收合左側欄位" aria-label="收合左側欄位" aria-expanded="true">◀</button>
   <canvas id="c"></canvas>
   <div id="load"><span id="loadt">模型載入中…</span><div id="bar"><i></i></div></div>
   <div class="top"><button id="reset" title="取消隱藏、半透明與只顯示所選">全部顯示</button><button id="xray" title="整棟半透明">半透明</button><button id="bso" aria-pressed="false">放樣模式</button><button id="blayer" aria-pressed="false">圖層</button><span class="tsep"></span><button id="tHide" class="needsel" title="把所選構件藏起來">隱藏所選</button><button id="tGhost" class="needsel" title="所選構件變半透明">所選半透明</button><button id="tIso" class="needsel" title="其他構件全部藏起">只顯示所選</button><button id="tClr" class="needsel" title="取消目前選取">清除選取</button><button id="tZoom" title="鏡頭移到所選構件或螺絲區並放大，視角方向不變（快捷鍵 Z）">縮放至所選</button><button id="tHome" title="鏡頭回到整棟全景">全景</button><button id="tSec" aria-pressed="false" title="X／Y／Z 剖切">剖切</button><span id="selN" hidden></span></div><div id="say" hidden></div><div id="secp" hidden></div><div id="ring"></div>
@@ -1163,7 +1167,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   // 依 3D 區實際寬度切換窄版（視窗寬但左欄佔掉大半時，media query 判斷不到）
   const fit=()=>{const w=main.clientWidth;main.classList.toggle('narrow',w<900)};fit();addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(main);
   document.querySelector('.top').addEventListener('wheel',e=>{const t=e.currentTarget;if(t.scrollWidth>t.clientWidth){e.preventDefault();t.scrollLeft+=e.deltaY||e.deltaX}},{passive:false});
-  function selUI(){const n=selList().length;document.querySelectorAll('.top .needsel').forEach(b=>b.disabled=!n);
+  function selUI(){const n=selList().length;document.querySelectorAll('.needsel').forEach(b=>b.disabled=!n);
     const el=$('selN');el.hidden=n<2;el.textContent='已選 '+n+' 件';if(ready3d)apply()}
   const _pick=pick;pick=function(k,p,fly){if(hw&&!hw.busy)hwClose();_pick(k,p,fly);if(overlay)cleanSel(overlay);selUI()};
   const _clear=clearPick;clearPick=function(){if(hw&&!hw.busy)hwClose();extras.forEach(e=>drop(e.mesh));extras=[];_clear();selUI()};
@@ -1329,15 +1333,20 @@ function setSetout(on){if(on===soOn)return;soOn=on;
 #wcross:before,#wcross:after{content:'';position:absolute;background:rgba(255,255,255,.7)}#wcross:before{left:6px;top:0;width:2px;height:14px}#wcross:after{top:6px;left:0;height:2px;width:14px}
 main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}main.walkarm canvas{cursor:crosshair}
 #wpanel[hidden],#wjoy[hidden],#wcross[hidden]{display:none!important}
-main.narrow #wpanel .wh{display:none}
+#wpanel .wintro{flex-basis:100%;border-bottom:1px solid #444;padding-bottom:6px;margin-bottom:2px}#wpanel .wintro summary{cursor:pointer;font-weight:600;color:#fff;font-size:13px}
+#whelp{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:6px 0 0;max-width:460px;align-items:center}#whelp .k{white-space:nowrap;text-align:right}#whelp kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid #666;border-bottom-width:2px;border-radius:4px;background:#33363c;color:#fff;font:inherit;font-size:11.5px;text-align:center;margin:0 1px}#whelp .d{color:#ddd}
 @media (max-width:760px){#wpanel{left:auto;right:8px;transform:none;bottom:8px;font-size:12px;gap:4px;padding:5px 6px;max-width:calc(100% - 130px)}#wpanel .wt{display:none}#wpanel button{padding:4px 7px;font-size:12px}#wjoy{left:10px;bottom:10px;width:104px;height:104px}#wjoy i{width:44px;height:44px;margin:-22px 0 0 -22px}}`;
   document.head.appendChild(css);
   const tb=$('tSec');const bt=document.createElement('button');bt.id='tWalk';bt.setAttribute('aria-pressed','false');bt.title='第一人稱步行：眼高 160 cm，WASD／方向鍵走、拖曳轉頭（Esc 離開）';bt.textContent='步行';tb.after(bt);
   const pn=document.createElement('div');pn.id='wpanel';pn.hidden=true;
-  pn.innerHTML=`<span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wOut">離開</button><span class="wh">WASD／方向鍵走・Shift 快走・拖曳轉頭・滾輪前後・雙擊地面瞬移・點物件看資料・Esc 離開</span>`;
+  pn.innerHTML=`<details class="wintro" id="wintro"><summary>操作說明</summary><div id="whelp"></div></details><span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wHelp" class="on" title="收起或顯示上方的操作說明">收起說明</button><button id="wOut">離開</button>`;
   const joy=document.createElement('div');joy.id='wjoy';joy.hidden=true;joy.innerHTML='<i></i>';
   const cross=document.createElement('div');cross.id='wcross';cross.hidden=true;
   main.append(pn,joy,cross);
+  {const K=t=>t.split(' ').map(x=>'<kbd>'+x+'</kbd>').join('');
+   const rows=touch?[['左下搖桿','往搖桿方向走（推越遠越快）'],['單指拖曳畫面','轉頭看四周'],['點兩下地面','直接移到那裡'],['點物件','看構件資料'],['上一層／下一層','跳到正上方／正下方的樓板'],['碰撞','關掉可以穿牆'],['離開','回到一般檢視']]
+    :[[K('W')+' '+K('↑'),'往前走'],[K('S')+' '+K('↓'),'往後退'],[K('A')+' '+K('D'),'往左／往右橫移'],[K('←')+' '+K('→'),'原地左轉／右轉'],['按住 '+K('Shift'),'走快一點'],['按住左鍵拖曳','轉頭看四周'],['滾輪','往前／往後一步'],['左鍵點兩下地面','直接移到那裡'],['左鍵點物件','看構件資料'],[K('PgUp')+' '+K('PgDn'),'上一層／下一層樓板'],[K('Esc'),'離開步行']];
+   $('whelp').innerHTML=rows.map(r=>'<span class="k">'+r[0]+'</span><span class="d">'+r[1]+'</span>').join('')}
   const sayW=t=>{const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(W.sayT);W.sayT=setTimeout(()=>e.hidden=true,2600)};
   // ---- 空間格網：XY 每 1 m 一格，記下落在格內的三角面 ----
   function sigNow(){let s='';for(const k in G){const g=G[k];if(g.mesh&&g.mesh.visible&&SOLID(k)){const ix=g.mesh.geometry.index;s+=k+(ix?ix.count:0)+';'}}return s}
@@ -1383,7 +1392,7 @@ main.narrow #wpanel .wh{display:none}
     W.saved={fov:cam.fov,p:cam.position.clone(),t:ctl.target.clone()};
     ctl.enabled=false;cam.fov=70;cam.updateProjectionMatrix();
     const v=new THREE.Vector3().subVectors(hit,cam.position);W.yaw=Math.atan2(v.y,v.x);W.pitch=0;
-    groundOn(true);standAt(hit.x,hit.y,hit.z+STEP);pn.hidden=false;cross.hidden=false;joy.hidden=!touch;bt.classList.add('on');bt.setAttribute('aria-pressed','true');
+    groundOn(true);standAt(hit.x,hit.y,hit.z+STEP);pn.hidden=false;cross.hidden=false;joy.hidden=!touch;$('wintro').open=true;bt.classList.add('on');bt.setAttribute('aria-pressed','true');
     W.t=performance.now();sayW('步行中：'+(touch?'左下搖桿走、拖曳畫面轉頭':'WASD／方向鍵走、拖曳轉頭')+'，Esc 或「離開」回到環轉')}
   function exit(keepView){if(!W.on&&!W.arm)return;const was=W.on;W.on=false;W.arm=false;W.keys.clear();W.joy=null;main.classList.remove('walking','walkarm');
     pn.hidden=true;joy.hidden=true;cross.hidden=true;bt.classList.remove('on');bt.setAttribute('aria-pressed','false');
@@ -1400,6 +1409,7 @@ main.narrow #wpanel .wh{display:none}
   bt.onclick=()=>{if(!ready3d)return;if(W.on||W.arm){exit();return}
     W.arm=true;main.classList.add('walkarm');bt.classList.add('on');sayW('點 3D 上要站的位置（地面、樓板或樓梯）；Esc 取消')};
   $('wOut').onclick=()=>exit();
+  $('wHelp').onclick=()=>{const d=$('wintro');d.open=!d.open};$('wintro').addEventListener('toggle',()=>{const o=$('wintro').open,b=$('wHelp');b.textContent=o?'收起說明':'顯示說明';b.classList.toggle('on',o)});
   $('wCol').onclick=e=>{W.coll=!W.coll;e.target.classList.toggle('on',W.coll);sayW(W.coll?'碰撞開：會被牆擋住':'碰撞關：可以穿牆')};
   function level(up){const p=cam.position,L=vline(p.x,p.y);let z=null;
     if(up){for(let i=L.length-1;i>=0;i--)if(L[i]>W.feet+150){z=L[i];break}}else{for(const v of L)if(v<W.feet-150){z=v;break}if(z==null&&W.feet>GROUND()+150)z=GROUND()}
@@ -1479,7 +1489,7 @@ main.narrow #wpanel .wh{display:none}
   bt.addEventListener('click',()=>{WD.on=!WD.on;sync()});
 
   // ---- 每片板的座標系 ----
-  function frameOf(P,I,p){
+  function frameOf(P,I,p,tgt){
     const cl=[];let tot=0;
     for(let t=p.t0;t<p.t1;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;
       const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
@@ -1489,9 +1499,15 @@ main.narrow #wpanel .wh{display:none}
     if(!cl.length)return null;
     cl.forEach(q=>{const m=Math.hypot(q.sx,q.sy,q.sz);q.x=q.sx/m;q.y=q.sy/m;q.z=q.sz/m});
     cl.sort((a,b)=>b.a-a.a);
-    const w=cl[0];if(w.a<0.3*tot)return null;           // 最大平面不到總面積三成：不是平板（曲面或碎件），畫素面
+    const ext0=ax=>{let lo=1e9,hi=-1e9;for(let v=p.v0;v<p.v1;v++){const d=P[v*3]*ax[0]+P[v*3+1]*ax[1]+P[v*3+2]*ax[2];if(d<lo)lo=d;if(d>hi)hi=d}return hi-lo};
+    let w=cl[0];
+    // 已知板厚（原廠料號）時：最大平面方向的厚度對不上（差 >3 cm），改找厚度最接近板厚的平面方向當厚度軸
+    // （例：樓梯 CLT 320 L9S 鋸齒形、窄條 CLT 140 寬只有 10.5 cm，最大平面不是板面，會把層線畫在板面上）
+    if(tgt>0&&Math.abs(ext0([w.x,w.y,w.z])-tgt)>3){let best=null,bd=3;for(const q of cl){if(q.a<0.02*tot)continue;const dd=Math.abs(ext0([q.x,q.y,q.z])-tgt);if(dd<bd){bd=dd;best=q}}if(best){w=best;cl.splice(cl.indexOf(w),1);cl.unshift(w)}}
+    else if(w.a<0.3*tot)return null;           // 最大平面不到總面積三成：不是平板（曲面或碎件），畫素面
     const s=cl.find(q=>Math.abs(q.x*w.x+q.y*w.y+q.z*w.z)<0.12);
-    let a;if(s){const d=s.x*w.x+s.y*w.y+s.z*w.z;a=[s.x-d*w.x,s.y-d*w.y,s.z-d*w.z]}
+    let a;if(tgt>0&&Math.abs(w.z)<0.2){a=[-w.x*w.z,-w.y*w.z,1-w.z*w.z]}   // 立著的板（牆、山牆填板）：板內兩軸固定取鉛直與水平，不跟斜邊走
+    else if(s){const d=s.x*w.x+s.y*w.y+s.z*w.z;a=[s.x-d*w.x,s.y-d*w.y,s.z-d*w.z]}
     else{a=Math.abs(w.z)<0.9?[-w.y,w.x,0]:[1,0,0]}
     let m=Math.hypot(...a);a=a.map(v=>v/m);
     const W=[w.x,w.y,w.z],B=[W[1]*a[2]-W[2]*a[1],W[2]*a[0]-W[0]*a[2],W[0]*a[1]-W[1]*a[0]];
@@ -1504,12 +1520,13 @@ main.narrow #wpanel .wh{display:none}
       const wd=new Float32Array(nv*3),wp=new Float32Array(nv*4);
       g.pieces.forEach((p,pi)=>{const d=LPI[p.id],mat=d&&d.mat||'';
         const mC=/^CLT\s+(\d+).*?L(\d+)S/.exec(mat),glt=/^GL/.test(mat);
-        const f=(mC||glt)?frameOf(P,I,p):null;
+        const f=(mC||glt)?frameOf(P,I,p,mC?(d.T>0?d.T/10:+mC[1]/10):0):null;
         if(!f){st.plain++;return}
         let U,V,Wx,o,T,n,kind,seed=1+(pi*37)%211;
         if(mC){ // CLT：厚度軸＝最大平面法向；主紋＝與原廠 L 最接近的邊
           const la=f.eA[1]-f.eA[0],lb=f.eB[1]-f.eB[0],L=d.L/10;
           const grainA=(la>=lb)===true;let useA=Math.abs(la-L)<=Math.abs(lb-L);if(!(L>0))useA=grainA;
+          if(Math.abs(f.W[2])<0.2&&Math.abs(Math.abs(la-L)-Math.abs(lb-L))<3)useA=true;   // 立著的板、兩向長度都和原廠 L 差不多（如正方形山牆填板 W196）：取直紋，和相鄰牆板一致
           U=useA?f.A:f.B;V=useA?f.B:f.A;Wx=f.W;o=[useA?f.eA[0]:f.eB[0],useA?f.eB[0]:f.eA[0],f.eW[0]];
           T=f.eW[1]-f.eW[0];n=+mC[2];kind=1;st.clt++;
         }else{ // GLT：主紋＝最長軸；層板疊的方向＝斷面兩軸中較接近垂直者
@@ -1580,6 +1597,78 @@ vec3 woodTone(){
   if(window.ready3d||(typeof ready3d!=='undefined'&&ready3d)){WD.done=true;setup()}
   sync();
 })();
+</script>
+<script>
+// ==== 顯示分頁（2026-12-25）：3D 上方工具列與右側導覽列的按鈕，整合到左側「顯示」分頁 ====
+// 直接把原本的按鈕搬過來（id、事件、亮起狀態都不變），3D 畫面上不再放按鈕；中鍵輪盤與快捷鍵照舊。
+(function viewTab(){
+  const css=document.createElement('style');css.textContent=`
+main .top,#nav{display:none!important}
+#pane-view .vg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+#pane-view .vg button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+#pane-view .vg button:hover{border-color:var(--ink)}
+#pane-view .vg button.on{background:#e4572e;color:#fff;border-color:#e4572e}
+#pane-view .vg button.needsel:disabled{color:var(--mute);background:var(--chip);cursor:default;border-color:var(--line)}
+#pane-view .vg button .ic{font-size:15px;line-height:1;min-width:16px;text-align:center}
+#pane-view .vnote{font-size:12.5px;color:var(--mute);margin:2px 0 0}
+#pane-view #selN{font-size:12.5px;color:var(--mute);align-self:center}`;
+  document.head.appendChild(css);
+  const tabs=document.querySelector('.tabs'),lt=tabs.querySelector('[data-tab="props"]')||tabs.querySelector('[data-tab="layers"]');
+  const tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.tab='view';tb.setAttribute('aria-selected','false');tb.textContent='顯示';lt.after(tb);
+  tb.onclick=()=>{showTab('view');try{history.replaceState(null,'','#view')}catch(e){}};
+  const pane=document.createElement('div');pane.className='pane';pane.id='pane-view';pane.setAttribute('role','tabpanel');pane.hidden=true;
+  $('pane-layers').after(pane);
+  // [標題, [[id, 圖示, 文字（空白＝保留原字）]…], 註記]
+  const NAV={nvorbit:'環轉',nvpan:'平移',nvin:'放大',nvout:'縮小',nvfit:'縮放到全部',nvmeas:'兩點量距',nvsnap:'吸附設定',nviso:'等角視圖',nvbot:'仰視'};
+  const SEC=[
+    ['檢視',['reset','xray','tWood','tHome','nvfit','nviso','nvbot','nvin','nvout'],''],
+    ['左鍵拖曳',['nvorbit','nvpan'],'選「平移」時左鍵拖曳變成平移；右鍵拖曳一律是平移。'],
+    ['選取的構件',['tZoom','tHide','tGhost','tIso','tClr','selN'],'在 3D 上點構件選取，Ctrl／Shift＋點可加選。快捷鍵：Z 縮放至所選。'],
+    ['工具',['tWalk','tSec','bso','blayer','nvmeas','nvsnap'],'步行：第一人稱走進建物。剖切：X／Y／Z 方向切開。📏 量距：點兩下量距離，Esc 結束。']];
+  const used=new Set();
+  pane.innerHTML='<p class="vnote" style="margin:0 0 4px">3D 畫面的操作按鈕都在這裡。中鍵點一下 3D 畫面也能叫出快捷選單。</p>';
+  SEC.forEach(([t,ids,note])=>{const h=document.createElement('h3');h.textContent=t;const g=document.createElement('div');g.className='vg';
+    ids.forEach(id=>{const b=$(id);if(!b)return;used.add(id);
+      if(NAV[id]){const ic=b.textContent;b.innerHTML='<span class="ic">'+ic+'</span>'+NAV[id]}
+      g.appendChild(b)});
+    pane.append(h,g);if(note){const p=document.createElement('p');p.className='vnote';p.textContent=note;pane.appendChild(p)}});
+  // 沒有列到的按鈕（之後新加的）放到「其他」，不會不見
+  const rest=[...document.querySelectorAll('main .top button, #nav button')].filter(b=>!used.has(b.id));
+  if(rest.length){const h=document.createElement('h3');h.textContent='其他';const g=document.createElement('div');g.className='vg';rest.forEach(b=>g.appendChild(b));pane.append(h,g)}
+  if((location.hash||'').slice(1)==='view')showTab('view');
+})();
+</script>
+<script>
+// ==== 分頁拖曳排序（2026-12-26）：滑鼠按住分頁左右拖；手機長按約 0.4 秒再拖。順序記在這台瀏覽器 ====
+(function tabDrag(){const bar=document.querySelector('.tabs');if(!bar)return;const KEY='huxiTabOrder';
+  const css=document.createElement('style');css.textContent='.tabs button.tdrag{opacity:.55;background:var(--chip)}.tabs.tdragging{cursor:grabbing}.tabs.tdragging button{cursor:grabbing}';document.head.appendChild(css);
+  const btns=()=>[...bar.querySelectorAll('button[data-tab]')];
+  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(o))o.forEach(t=>{const b=bar.querySelector('[data-tab="'+t+'"]');if(b)bar.appendChild(b)})}catch(e){}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(btns().map(b=>b.dataset.tab)))}catch(e){}};
+  let d=null,eat=false;
+  bar.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-tab]');if(!b||e.button>0)return;
+    d={b,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,t:e.pointerType==='mouse'?0:setTimeout(()=>{if(d){start()}},400)}});
+  function start(){d.on=true;d.b.classList.add('tdrag');bar.classList.add('tdragging');try{bar.setPointerCapture(d.id)}catch(_){}}
+  bar.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const m=Math.hypot(e.clientX-d.x,e.clientY-d.y);
+    if(!d.on){if(e.pointerType==='mouse'&&m>6)start();else{if(m>10){clearTimeout(d.t);d=null}return}}
+    e.preventDefault();
+    for(const o of btns()){if(o===d.b)continue;const r=o.getBoundingClientRect();if(e.clientX>r.left&&e.clientX<r.right){
+      if(e.clientX<r.left+r.width/2)bar.insertBefore(d.b,o);else bar.insertBefore(d.b,o.nextSibling);break}}
+    const br=bar.getBoundingClientRect();if(e.clientX<br.left+20)bar.scrollLeft-=8;else if(e.clientX>br.right-20)bar.scrollLeft+=8});
+  const end=e=>{if(!d||e.pointerId!==d.id)return;clearTimeout(d.t);if(d.on){d.b.classList.remove('tdrag');bar.classList.remove('tdragging');save();eat=true;setTimeout(()=>eat=false,0)}d=null};
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+  bar.addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
+  bar.addEventListener('contextmenu',e=>{if(d&&d.on)e.preventDefault()});
+  bar.querySelectorAll('button[data-tab]').forEach(b=>{b.title=(b.title?b.title+'。':'')+'按住左右拖曳可調整分頁順序'});
+})();
+</script>
+<script>
+// ==== 左側欄位收合（2026-12-25）：3D 區左緣（手機在 3D 區下緣）的小按鈕；記住上次狀態 ====
+(function sidebarToggle(){const app=document.querySelector('.app'),b=document.getElementById('sbt'),mob=matchMedia('(max-width:760px)');
+  function set(col){app.classList.toggle('sbcol',col);b.setAttribute('aria-expanded',String(!col));const t=col?'展開左側欄位':'收合左側欄位';b.title=t;b.setAttribute('aria-label',t);
+    b.textContent=mob.matches?(col?'▲':'▼'):(col?'▶':'◀');try{localStorage.setItem('huxiSbCol',col?'1':'0')}catch(e){}}
+  b.onclick=()=>set(!app.classList.contains('sbcol'));mob.addEventListener('change',()=>set(app.classList.contains('sbcol')));
+  let c=false;try{c=localStorage.getItem('huxiSbCol')==='1'}catch(e){}set(c)})();
 </script>
 </body>
 </html>
