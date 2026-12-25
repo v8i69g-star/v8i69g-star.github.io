@@ -154,7 +154,12 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 /* 3D 區窄（視窗縮小、並排視窗）：提示只留一句，開資料卡時收起 */
 main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{display:none}@media (min-width:761px){main.narrow .top{gap:4px}main.narrow .top button{padding:5px 7px;font-size:12px}}main.narrow #hint .s{display:inline}main.narrow #card:not([hidden])~#hint,main.narrow #scnav:not([hidden])~#hint{display:none}
 @media (pointer:fine){.top{scrollbar-width:thin;padding-bottom:2px}.top::-webkit-scrollbar{display:block;height:5px}}
-#mzoom{display:none}@media (max-width:760px){#card:not([hidden])~#mzoom{display:block;position:absolute;left:8px;bottom:8px;z-index:3;min-height:34px}#scnav:not([hidden])~#mzoom{display:none}}
+#mzoom{display:none}
+.lyr{display:flex;align-items:flex-start;gap:6px}.lyr>.lyi{flex:1;min-width:0}.lysub{padding-left:22px}#layers .lyr{flex-wrap:wrap;gap:0 6px}#layers .lyr>.lyi{flex:1 0 100%}#layers .hzb{margin:0 0 4px 28px}
+.hzb{flex:none;font:inherit;font-size:11.5px;line-height:1.5;margin-top:3px;padding:1px 7px;border:1px solid var(--accent);border-radius:5px;background:transparent;color:var(--accent);cursor:pointer;white-space:nowrap}.hzb:hover{background:var(--sel)}
+#hwnav{position:absolute;right:72px;bottom:12px;background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:6px 10px;font-size:13px;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100% - 84px)}#hwnav .bt{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+#hwnav button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;cursor:pointer;color:var(--ink)}#hwnav:not([hidden])~#hint,#hwnav:not([hidden])~#mzoom{display:none!important}
+@media (max-width:760px){.hzb{padding:5px 8px;font-size:12px}#hwnav{left:8px;right:60px;bottom:8px;max-width:none;padding:5px 8px}#hwnav button{padding:4px 7px;font-size:12.5px}}@media (max-width:760px){#card:not([hidden])~#mzoom{display:block;position:absolute;left:8px;bottom:8px;z-index:3;min-height:34px}#scnav:not([hidden])~#mzoom{display:none}}
 .top .tsep{flex:none;width:1px;background:rgba(255,255,255,.25);margin:2px 2px}
 #tSec.on{background:#e4572e;color:#fff;border-color:#e4572e}
 #selN{flex:none;align-self:center;font-size:12px;color:#fff;background:#c8641e;border-radius:10px;padding:1px 8px;white-space:nowrap}
@@ -287,6 +292,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <h2>更新紀錄</h2>
   <table class="log">
     <tr><th>日期</th><th>內容</th></tr>
+    <tr><td>2026-12-25</td><td>3D 操作：Ctrl／Shift 加選、隱藏／半透明／只顯示所選、縮放至所選（Z）、中鍵點一下快捷選單、X／Y／Z 剖切。圖層的角托架、牆面鋼板、抗拉件依產品分列，可單獨開關；五金與鋼板各列可「縮放至此物件」逐件看。3F 樓版上鋼架（6 柱與上方橫梁）改為預設關閉，可在圖層打開。</td></tr>
     <tr><td>2026-12-25</td><td>五金標上產品名稱：點角托架、牆面鋼板、接頭、抗拉件、墊板，資料卡顯示實際採購的 Eurotec 品號與品名、BG&amp;E 原設計的 Rothoblaas／Pitzl 型號、模型尺寸、模型件數與訂購數；滑鼠移上去也會顯示；圖層名稱下方加註產品；螺絲資料卡與提示加註原設計 Rothoblaas 型號。</td></tr>
     <tr><td>2026-12-25</td><td>點木構螺絲改為只亮起同一排、同間距的一區，並顯示模型間距與送審圖間距；「定位」的上一區／下一區改用同一種分區，不再用 2.5 m 方格切；滑鼠移到構件或螺絲旁會顯示名稱。</td></tr>
     <tr><td>2026-11-19</td><td>木構螺絲「定位」按鈕移到產品線那一層（不用展開就看得到），可整條產品線逐處瀏覽，工具列列出本處各規格支數；展開後各規格仍可單獨定位。</td></tr>
@@ -343,7 +349,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <div id="card" hidden></div>
   <div id="vc" title="視角方塊：點「上」看平面、點方位字看該側立面（北＝模型 +Y，待確認）"><div class="ring" id="vcring"><b data-v="N" style="left:50%;top:0">北</b><b data-v="E" style="left:100%;top:50%">東</b><b data-v="S" style="left:50%;top:100%">南</b><b data-v="W" style="left:0;top:50%">西</b></div><div class="face" id="vcface" data-v="T">上</div></div>
   <div id="msnap" hidden><div class="t">吸附</div><label><input type="checkbox" data-s="end" checked>端點</label><label><input type="checkbox" data-s="mid" checked>中點</label><label><input type="checkbox" data-s="perp" checked>垂足（對第一點）</label><label><input type="checkbox" data-s="near" checked>最近點（表面）</label></div>
-  <div id="mres" hidden></div><div id="scnav" hidden></div><div id="mlay"></div><button class="btn" id="mzoom">縮放至所選</button>
+  <div id="mres" hidden></div><div id="scnav" hidden></div><div id="hwnav" hidden></div><div id="mlay"></div><button class="btn" id="mzoom">縮放至所選</button>
   <div id="nav" aria-label="導覽列"><button id="nvorbit" class="on" title="環轉（左鍵拖曳旋轉）">⟳</button><button id="nvpan" title="平移（左鍵拖曳平移）">✋</button><hr><button id="nvin" title="放大">＋</button><button id="nvout" title="縮小">－</button><button id="nvfit" title="縮放到全部">⤢</button><hr><button id="nvmeas" title="兩點量距（點兩下量距離；Esc 或再按一次結束）">📏</button><button id="nvsnap" title="吸附設定">⌖</button><hr><button id="nviso" title="等角視圖">◩</button><button id="nvbot" title="仰視（從下往上看）">下</button></div>
   <div class="hint" id="hint"><span class="l">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・Ctrl／Shift＋點＝加選・中鍵點一下＝快捷選單（按住拖曳＝縮放）・Z 縮放至所選・右上視角方塊切換視圖・📏 兩點量距</span><span class="s">拖曳旋轉・滾輪縮放・點構件看資料</span></div>
 </main>
@@ -538,7 +544,7 @@ function build3d(groups){
   });
   ready3d=true;if(!$("pane-layers").hidden)layerPanel($("lypane"));
   const l=$('load');if(l)l.remove();
-  setupPicking(); recolor(); refilter();
+  setupPicking(); recolor(); refilter(); if(window.frameInit)frameInit();
   resize(); frame(all.min,all.max,true); apply();
   if(window.__soReady&&soOn){soBuild();soLbl.forEach(e=>e.hidden=false);soAll()}
 }
@@ -841,16 +847,28 @@ function hideSelected(){if(!selPiece)return;const {k,p}=selPiece;
 function unhideAll(){const ks=[];for(const k in G){const g=G[k];let ch=false;if(g.pieces)g.pieces.forEach(p=>{if(p._hid){p._hid=false;ch=true}});if(HID[k]){delete HID[k];ch=true}if(ch)ks.push(k)}
   ks.forEach(rebuildGroup);layerSync()}
 function layerSync(){[$('layers'),$('lypane')].forEach(box=>{if(!box||box.hidden||!box.querySelector('input[data-k]'))return;
-  box.querySelectorAll('input[data-k]').forEach(c=>{c.checked=!!G[c.dataset.k].vis});
+  box.querySelectorAll('input[data-k]').forEach(c=>{const g=G[c.dataset.k];c.checked=!!g.vis;c.indeterminate=!!(g.vis&&g.subOff&&g.subOff.size)});
+  box.querySelectorAll('input[data-frame]').forEach(c=>{c.checked=!window.__frameOff});
+  box.querySelectorAll('input[data-hsub]').forEach(c=>{const g=G[c.dataset.hk];c.checked=!!(g.vis&&!(g.subOff&&g.subOff.has(c.dataset.hsub)))});
   const n=hiddenCount(),f=box.querySelector('.lyhid');if(f)f.innerHTML=n?`已隱藏單件 ${n} 件　<button class="btn lyun">全部取消隱藏</button>`:'點 3D 上的物件，可在資料卡「隱藏此物件」。';
   const u=box.querySelector('.lyun');if(u)u.onclick=unhideAll})}
+// 五金與鋼板：同一類有多種產品時各列一行（可單獨開關），每行右邊有「縮放至此物件」
+const HWSUB={'角托架':['TTF200','TTS240'],'牆面鋼板':['WHTPT600','WHTPT720'],'抗拉五金 Hold Down':['HD01','HD02','HD03']};
+function layerRow(k,hw){const zb=(id,nm)=>`<button class="hzb" data-hz="${esc(k)}" data-hid="${id}" title="放大到${esc(nm)}第 1 件，下方可看上一件／下一件">縮放至此物件</button>`;
+  const sub=hw&&HWSUB[k],small=t=>`<small class="muted" style="display:block;font-size:11px;line-height:1.35">${esc(t)}</small>`;
+  return `<div class="lyr"><label class="lyi"><input type="checkbox" data-k="${esc(k)}"><span class="sw" style="background:${COLOR[k]}"></span><span>${esc(k)}${!sub&&HWLAB[k]?small(HWLAB[k]):''}</span></label>${hw&&!sub?zb('',k):''}</div>`+
+    (sub?sub.map(id=>{const d=HWP[id],nm=d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:d.orig.replace(/^Soltech /,'');
+      return `<div class="lyr lysub"><label class="lyi"><input type="checkbox" data-hsub="${id}" data-hk="${esc(k)}"><span>${esc(nm)}　×${d.n}${small(d.eu?'原 '+d.orig:'抗拉 L 型件，啟誠出貨（非 Eurotec）')}</span></label>${zb(id,nm)}</div>`}).join(''):'')}
 function layerPanel(box){box=box||$('layers');const fl=box.id==='layers';if(!fl&&!ready3d)return;const secs=[['木構',TIMBER],['鋼構',STEEL],['五金與鋼板',HW],['參考',ORDER.filter(k=>k.startsWith('RC'))]];
   box.innerHTML='<div class="lyh"><b>圖層</b><span><button class="btn" data-all="1">全開</button> <button class="btn" data-all="0">全關</button> '+(fl?'<button class="x lyx" aria-label="關閉">×</button>':'')+'</span></div>'+
     secs.map(([t,ks])=>{ks=ks.filter(k=>G[k]);if(!ks.length)return'';return `<div class="lys"><span>${t}</span><span><button class="lk" data-sec="${t}" data-on="1">開</button><button class="lk" data-sec="${t}" data-on="0">關</button></span></div>`+
-      ks.map(k=>`<label class="lyi"><input type="checkbox" data-k="${esc(k)}"><span class="sw" style="background:${COLOR[k]}"></span><span>${esc(k)}${HWLAB[k]?`<small class="muted" style="display:block;font-size:11px;line-height:1.35">${esc(HWLAB[k])}</small>`:''}</span></label>`).join('')}).join('')+'<div class="muted lyhid" style="margin-top:8px"></div><div class="lyscrew" style="margin-top:6px"></div>';
-  const set=(ks,on)=>{ks.forEach(k=>{if(G[k])G[k].vis=on});if(!on&&selPiece&&!G[selPiece.k].vis)clearPick();syncEyes();apply()};
+      ks.map(k=>layerRow(k,t==='五金與鋼板')).join('')+(t==='鋼構'?'<div class="lyr"><label class="lyi"><input type="checkbox" data-frame="1"><span class="sw" style="background:#c3c9d6"></span><span>3F 樓版上鋼架<small class="muted" style="display:block;font-size:11px;line-height:1.35">6 柱與上方橫梁，預設關閉</small></span></label></div>':'')}).join('')+'<div class="muted lyhid" style="margin-top:8px"></div><div class="lyscrew" style="margin-top:6px"></div>';
+  const set=(ks,on)=>{ks.forEach(k=>{if(G[k]){G[k].vis=on;if(on&&window.hwSubReset)hwSubReset(k)}});if(!on&&selPiece&&!G[selPiece.k].vis)clearPick();syncEyes();apply()};
   box.querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>set([c.dataset.k],c.checked));
-  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>set(Object.keys(G),b.dataset.all==='1'));
+  box.querySelectorAll('input[data-frame]').forEach(c=>c.onchange=()=>window.frameShow&&frameShow(c.checked));
+  box.querySelectorAll('input[data-hsub]').forEach(c=>c.onchange=()=>window.hwToggle&&hwToggle(c.dataset.hk,c.dataset.hsub,c.checked));
+  box.querySelectorAll('[data-hz]').forEach(b=>b.onclick=()=>window.hwLocate&&hwLocate(b.dataset.hz,b.dataset.hid));
+  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{set(Object.keys(G),b.dataset.all==='1');if(b.dataset.all==='1'&&window.frameShow)frameShow(true)});
   box.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>set(secs.find(s=>s[0]===b.dataset.sec)[1],b.dataset.on==='1'));
   const x=box.querySelector('.lyx');if(x)x.onclick=()=>toggleLayers(false);layerSync();if(typeof screwPanel==='function')screwPanel(box)}
 function toggleLayers(on){const box=$('layers'),b=$('blayer');box.hidden=!on;if(on)layerPanel();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')}
@@ -1257,12 +1275,12 @@ function setSetout(on){if(on===soOn)return;soOn=on;
         let ok=true;for(let w=0;w<3;w++){const v=I[u*3+w]*3;if(Math.abs(nx*P[v]+ny*P[v+1]+nz*P[v+2]-d)>TOL){ok=false;break}}if(ok){R[u]=r;st.push(u);if(!thin[u]&&N[u*3]*nx+N[u*3+1]*ny+N[u*3+2]*nz>0.97)add(u)}}}
       RN.push(nx,ny,nz)}
     return {R,RN,N,head,nxt,va,vb,cap}}
-  function realEdges(P,I){const {R,RN,N,head,nxt,va,vb,cap}=planes(P,I),out=[];
+  function realEdges(P,I){const {R,RN,N,head,nxt,va,vb,cap}=planes(P,I),out=[],own=[];
     for(let h=0;h<cap;h++){const e=head[h];if(e<0)continue;let draw=nxt[e]<0;const t=(e/3)|0;
       for(let q=nxt[e];q>=0&&!draw;q=nxt[q]){const u=(q/3)|0,a=R[t],b=R[u];if(a===b)continue;
         if(RN[a*3]*RN[b*3]+RN[a*3+1]*RN[b*3+1]+RN[a*3+2]*RN[b*3+2]<0.883&&N[t*3]*N[u*3]+N[t*3+1]*N[u*3+1]+N[t*3+2]*N[u*3+2]<0.883)draw=true}
-      if(draw){const a=va(e)*3,b=vb(e)*3;out.push(P[a],P[a+1],P[a+2],P[b],P[b+1],P[b+2])}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));return g}
+      if(draw){own.push(t);const a=va(e)*3,b=vb(e)*3;out.push(P[a],P[a+1],P[a+2],P[b],P[b+1],P[b+2])}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.own=Uint32Array.from(own);return g}
   // 選取件：每個三角面改用所屬平面的法向，平板才不會出現孔與孔之間的斜紋；並畫真正的外輪廓與孔邊
   function cleanSel(m){const src=m.geometry,P=src.attributes.position.array,I=src.index.array;if(I.length>600000)return;const {R,RN}=planes(P,I),n=I.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3);
     for(let i=0;i<n;i++){const v=I[i]*3,r=R[(i/3)|0]*3;for(let c=0;c<3;c++){pos[i*3+c]=P[v+c];nor[i*3+c]=RN[r+c]}}
@@ -1282,8 +1300,8 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   document.querySelector('.top').addEventListener('wheel',e=>{const t=e.currentTarget;if(t.scrollWidth>t.clientWidth){e.preventDefault();t.scrollLeft+=e.deltaY||e.deltaX}},{passive:false});
   function selUI(){const n=selList().length;document.querySelectorAll('.top .needsel').forEach(b=>b.disabled=!n);
     const el=$('selN');el.hidden=n<2;el.textContent='已選 '+n+' 件';if(ready3d)apply()}
-  const _pick=pick;pick=function(k,p,fly){_pick(k,p,fly);if(overlay)cleanSel(overlay);selUI()};
-  const _clear=clearPick;clearPick=function(){extras.forEach(e=>drop(e.mesh));extras=[];_clear();selUI()};
+  const _pick=pick;pick=function(k,p,fly){if(hw&&!hw.busy)hwClose();_pick(k,p,fly);if(overlay)cleanSel(overlay);selUI()};
+  const _clear=clearPick;clearPick=function(){if(hw&&!hw.busy)hwClose();extras.forEach(e=>drop(e.mesh));extras=[];_clear();selUI()};
   window.addPick=function(k,p){
     if(!selPiece){pick(k,p,false);return}
     if(same(selPiece,{k,p})){const e=extras.pop();if(!e){clearPick();return}drop(e.mesh);pick(e.k,e.p,false);return}
@@ -1308,7 +1326,54 @@ function setSetout(on){if(on===soOn)return;soOn=on;
       if(!bb){say('請先選取構件或螺絲');return}fitBox(new THREE.Box3(new THREE.Vector3(...bb[0]),new THREE.Vector3(...bb[1])))},
     home(){if(ready3d&&all)frame(all.min,all.max)},
     clear(){clearPick()}};
-  const _unhide=unhideAll;unhideAll=function(){ghosts.splice(0).forEach(drop);_unhide();requestRender()};
+  // ---- 五金分種開關、逐件縮放（圖層「縮放至此物件」）、預設關閉的 3F 鋼架 ----
+  // 線框跟著隱藏的件走：每段線記得所屬三角面
+  function edgeFilter(k){const g=G[k],e=g&&g.edge;if(!e)return;const H=HID[k],off=subTris(k),hp=g.pieces?g.pieces.filter(p=>p._hid):[];
+    if(!(H&&H.size)&&!off&&!hp.length){e.geometry.setIndex(null);return}
+    const nt=g.fullIdx.length/3,m=new Uint8Array(nt);if(H)H.forEach(t=>m[t]=1);if(off)off.forEach(t=>m[t]=1);hp.forEach(p=>m.fill(1,p.t0,p.t1));
+    const own=e.geometry.own,ix=[];for(let i=0;i<own.length;i++)if(!m[own[i]])ix.push(i*2,i*2+1);e.geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(ix),1))}
+  function hwList(k){const g=G[k];if(g._list)return g._list;let L;
+    if(g.pieces)L=g.pieces.map(p=>({p,id:''})).sort((a,b)=>String(a.p.name||'~').localeCompare(String(b.p.name||'~')));
+    else{const nt=g.fullIdx.length/3,seen=new Uint8Array(nt);L=[];for(let t=0;t<nt;t++){if(seen[t])continue;const p=compPiece(k,t);p.tris.forEach(u=>seen[u]=1);L.push({p,id:hwKey(k,p)||''})}
+      L.sort((a,b)=>a.p.bmin[0]-b.p.bmin[0]||a.p.bmin[1]-b.p.bmin[1])}
+    return g._list=L}
+  // 3F 樓版上的鋼架（使用者 12/25 要求預設關閉）：網站座標 cm，落在這個範圍內的鋼柱、鋼梁、其他鋼件
+  const FRAME={k:['鋼柱','鋼梁','其他鋼件'],lo:[140,440,744.6],hi:[960,1060,1125]};window.__frameOff=true;
+  function frameTris(k){const g=G[k];if(g._frame)return g._frame;const I=g.fullIdx,P=g.mesh.geometry.attributes.position.array,o=[],{lo,hi}=FRAME,seen=new Set();
+    for(let t=0;t<I.length/3;t++){if(seen.has(t))continue;const v=I[t*3]*3;if(P[v]<lo[0]||P[v]>hi[0]||P[v+1]<lo[1]||P[v+1]>hi[1]||P[v+2]<lo[2]||P[v+2]>hi[2])continue;
+      const p=compPiece(k,t);p.tris.forEach(u=>seen.add(u));if([0,1,2].every(c=>p.bmin[c]>=lo[c]&&p.bmax[c]<=hi[c]))for(const u of p.tris)o.push(u)}return g._frame=o}
+  window.frameShow=on=>{window.__frameOff=!on;if(on)FRAME.k.forEach(k=>{if(G[k])G[k].vis=true});else if(selList().some(x=>FRAME.k.includes(x.k)))clearPick();FRAME.k.forEach(k=>G[k]&&rebuildGroup(k));syncEyes();apply()};
+  function subTris(k){const g=G[k],fr=window.__frameOff&&FRAME.k.includes(k)?frameTris(k):null;if(!g.subOff||!g.subOff.size)return fr;
+    const s=[];hwList(k).forEach(x=>{if(g.subOff.has(x.id))for(const t of x.p.tris)s.push(t)});return s}
+  const _rebuild=rebuildGroup;rebuildGroup=function(k){const g=G[k];if(!g||!g.mesh)return;const off=subTris(k),H=HID[k];
+    if(off){const u=new Set(H||[]);off.forEach(t=>u.add(t));HID[k]=u;_rebuild(k);if(H)HID[k]=H;else delete HID[k]}else _rebuild(k);
+    if(!TIMBER.includes(k))edgeFilter(k)};
+  window.frameInit=()=>FRAME.k.forEach(k=>G[k]&&rebuildGroup(k));
+  if(ready3d)frameInit();
+  window.hwSubReset=k=>{const g=G[k];if(g.subOff&&g.subOff.size){g.subOff.clear();rebuildGroup(k)}};
+  window.hwToggle=(k,id,on)=>{const g=G[k];g.subOff=g.subOff||new Set();
+    if(on){if(!g.vis){g.vis=true;HWSUB[k].forEach(x=>g.subOff.add(x))}g.subOff.delete(id)}else g.subOff.add(id);
+    if(g.subOff.size===HWSUB[k].length){g.vis=false;g.subOff.clear()}
+    if(!on&&selList().some(x=>x.k===k))clearPick();if(hw&&hw.k===k&&!on)hwClose();rebuildGroup(k);syncEyes();apply()};
+  let hw=null,hwAll=null;   // 逐件瀏覽狀態、整種一起亮的替身
+  function hwAllOff(){if(hwAll){drop(hwAll);hwAll=null}}
+  function hwClose(){hw=null;$('hwnav').hidden=true;if(hwAll){hwAllOff();apply()}}
+  function hwShow(x){const {k}=hw,g=G[k];   // 要看的件若被隱藏就先叫回來
+    let ch=false;if(!g.vis){g.vis=true;ch=true;if(hw.id&&HWSUB[k])g.subOff=new Set(HWSUB[k].filter(i=>i!==hw.id))}
+    if(hw.id&&g.subOff&&g.subOff.delete(hw.id))ch=true;
+    x.forEach(({p})=>{if(p._hid){p._hid=false;ch=true}if(p.comp&&HID[k]&&HID[k].has(p.tris[0])){const H=HID[k],n=H._n;p.tris.forEach(t=>H.delete(t));H._n=Math.max(0,(n||1)-1);if(!H.size)delete HID[k];ch=true}});
+    if(ch){rebuildGroup(k);syncEyes();apply()}}
+  function hwGo(i){const L=hw.L;hw.i=(i+L.length)%L.length;hwAllOff();hwShow([L[hw.i]]);hw.busy=true;pick(hw.k,L[hw.i].p,false);hw.busy=false;ACT.zoom();hwBar()}
+  function hwBar(){const b=$('hwnav'),p=hw.L[hw.i].p;b.innerHTML=`<div><b>${esc(hw.nm)}</b>　${hw.all?'全部 '+hw.L.length+' 件':'第 <b>'+(hw.i+1)+'</b>／'+hw.L.length+' 件'}${!hw.all&&p.name?'　'+esc(p.name):''}</div><div class="bt"><button data-h="-1">◀ 上一件</button><button data-h="1">下一件 ▶</button><button data-h="all">看全部</button><button data-h="x" aria-label="關閉">×</button></div>`;b.hidden=false;
+    b.querySelectorAll('[data-h]').forEach(q=>q.onclick=()=>{const v=q.dataset.h;if(v==='x')hwClose();else if(v==='all')hwAllGo();else{const st=hw.all?(v==='1'?0:-1):hw.i+ +v;hw.all=false;hwGo(st)}})}
+  function hwAllGo(){const {k,L}=hw,g=G[k];hwShow(L);hw.busy=true;clearPick();hw.busy=false;hwAllOff();let n=0;const parts=L.map(({p})=>p.comp?p.idx:g.fullIdx.subarray(p.t0*3,p.t1*3));parts.forEach(a=>n+=a.length);
+    const idx=new Uint32Array(n);let o=0;parts.forEach(a=>{idx.set(a,o);o+=a.length});const geo=new THREE.BufferGeometry();geo.setAttribute('position',g.mesh.geometry.attributes.position);geo.setIndex(new THREE.BufferAttribute(idx,1));
+    hwAll=new THREE.Mesh(geo,selMat());hwAll.raycast=()=>{};scene.add(hwAll);hw.all=true;apply();const [a,b]=bboxList(L);fitBox(new THREE.Box3(new THREE.Vector3(...a),new THREE.Vector3(...b)));hwBar()}
+  window.hwLocate=(k,id)=>{if(!ready3d)return;const L=hwList(k).filter(x=>!id||x.id===id);if(!L.length)return;const sx=document.querySelector('#scnav [data-nv="x"]');if(sx&&!$('scnav').hidden)sx.click();
+    if(measOn)setMeas(false);sel.clear();curIssue=null;if(k==='CLT 基礎鐵件')setIronLabels(true);
+    const d=HWP[id];hw={k,id,L,i:0,all:false,nm:d?(d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:d.orig.replace(/^Soltech /,'')):k};hwGo(0)};
+  new MutationObserver(()=>{if(!$('scnav').hidden&&hw)hwClose()}).observe($('scnav'),{attributes:true,attributeFilter:['hidden']});
+  const _unhide=unhideAll;unhideAll=function(){ghosts.splice(0).forEach(drop);for(const k in G)hwSubReset(k);_unhide();requestRender()};
   // 縮放至所選（同 Rhino Zoom Selected）：視角方向不變，依外包盒八角在畫面上的投影算距離，約佔畫面八成
   function fitBox(b){if(!ready3d)return;const V=THREE.Vector3,c=b.getCenter(new V()),d=cam.position.clone().sub(ctl.target).normalize(),tv=Math.tan(cam.fov*Math.PI/360)*.8,th=tv*cam.aspect,
     x=new V().crossVectors(cam.up,d).normalize(),y=new V().crossVectors(d,x);let L=0;
@@ -1322,17 +1387,17 @@ function setSetout(on){if(on===soOn)return;soOn=on;
 
   // ---- 選取時其他構件淡化；鋼構、五金藍色線框 ----
   const _apply=apply;apply=function(){_apply();if(!ready3d)return;
-    const L=selList(),pk=L.length>0&&!sel.size;
+    const L=selList(),pk=(L.length>0||!!hwAll)&&!sel.size;
     for(const k in G){const g=G[k],m=g.mesh&&g.mesh.material;if(!m)continue;
       if(pk){m.transparent=true;m.opacity=Math.min(m.opacity,.1);m.depthWrite=false;m.needsUpdate=true}
       if(TIMBER.includes(k)&&g.mesh.children[0])g.mesh.children[0].material.opacity=pk?.18:.75;
-      const e=g.edge;if(e){e.visible=!(HID[k]&&HID[k].size)&&!(g.pieces&&g.pieces.some(p=>p._hid));e.material.opacity=m.transparent?Math.min(.6,m.opacity*1.5):.6}}
+      const e=g.edge;if(e){e.material.opacity=m.transparent?Math.min(.6,m.opacity*1.5):.6}}
     requestRender()};
   const EDGE=['鋼柱','鋼梁','其他鋼件','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭'];
   // 手機（觸控）記憶體有限：三角面超過 12 萬的類別不畫線框（全部畫約 124 萬段線）
   function edgesLater(){const q=EDGE.filter(k=>G[k]&&G[k].mesh&&!G[k].edge&&!(touch&&G[k].fullIdx.length/3>120000));
     const step=()=>{const k=q.shift();if(!k)return;const g=G[k];
-      const e=new THREE.LineSegments(realEdges(g.mesh.geometry.attributes.position.array,g.fullIdx),new THREE.LineBasicMaterial({color:0x1f2fd6,transparent:true,opacity:.6}));e.raycast=()=>{};g.mesh.add(e);g.edge=e;apply();setTimeout(step,30)};
+      const e=new THREE.LineSegments(realEdges(g.mesh.geometry.attributes.position.array,g.fullIdx),new THREE.LineBasicMaterial({color:0x1f2fd6,transparent:true,opacity:.6}));e.raycast=()=>{};g.mesh.add(e);g.edge=e;edgeFilter(k);apply();setTimeout(step,30)};
     setTimeout(step,300)}
   (function wait(){if(ready3d)edgesLater();else setTimeout(wait,500)})();
 
