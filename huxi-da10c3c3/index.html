@@ -908,7 +908,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   window.SCREW=S;
   const fmt=n=>n.toLocaleString('en-US');
   function load(){if(S.data)return Promise.resolve(S.data);if(S.loading)return S.loading;
-    S.loading=fetch('screws.json?v=72d24ed0').then(r=>{if(!r.ok)throw new Error('螺絲資料下載失敗（'+r.status+'）');return r.json()}).then(d=>{S.data=d;d.types.forEach(t=>{if(!(t.k in S.on))S.on[t.k]=false});return d});return S.loading}
+    S.loading=fetch('screws.json?v=960d0502').then(r=>{if(!r.ok)throw new Error('螺絲資料下載失敗（'+r.status+'）');return r.json()}).then(d=>{S.data=d;d.types.forEach(t=>{if(!(t.k in S.on))S.on[t.k]=false});return d});return S.loading}
   function build(t){if(S.mesh[t.k]||!ready3d)return S.mesh[t.k];const P=S.data.p[t.k],n=P.length/6;
     const d=t.plug?t.hd:Math.max(t.hd*0.45,3),L=Math.max(t.L,5),hh=Math.min(Math.max(d*0.7,4),L*0.3),hr=t.plug?t.hd/2:Math.max(t.hd/2,d*0.8);
     const sh=new THREE.CylinderGeometry(d/2/10,d/2/10,(L-hh)/10,6,1,true);sh.translate(0,-hh/20,0);
