@@ -41,10 +41,8 @@ th{font-size:12px;color:var(--mute);font-weight:500;border-top:0}
 .tso tbody tr{cursor:pointer}.tso tbody tr.on{background:var(--sel)}
 #bso.on{background:#1f5f99;color:#fff;border-color:#1f5f99}
 #blayer.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-#layers{position:absolute;right:68px;top:48px;width:min(240px,calc(100% - 24px));max-height:calc(100% - 96px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:2}
+#layers{position:absolute;right:68px;top:48px;width:min(340px,calc(100% - 80px));max-height:calc(100% - 96px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:2}
 #layers[hidden]{display:none}#layers .lyh,.lybox .lyh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}#layers .x,.lybox .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1}
-#layers .lys,.lybox .lys{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--mute);margin:8px 0 2px}#layers .lk,.lybox .lk{font:inherit;font-size:11.5px;border:0;background:none;color:var(--accent);cursor:pointer;padding:0 4px}
-#layers .lyi,.lybox .lyi{display:flex;gap:6px;align-items:flex-start;padding:3px 0;cursor:pointer}#layers .lyi input,.lybox .lyi input{margin:2px 0 0}
 .tbd{color:var(--todo);font-size:12.5px}
 td.tel a{white-space:nowrap}
 .log td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -70,8 +68,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 .note{font-size:11.5px;color:var(--mute);line-height:1.55;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 
 
-.lybox{font-size:14px}.lybox .lyi{padding:4px 0}
-.lybox .sw,#layers .sw{flex:none}
+.lybox{font-size:14px}
 /* ==== 兩點量距（2026-11-18）==== */
 #mlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #msnap{position:absolute;right:66px;top:114px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.12)}
@@ -150,7 +147,13 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{display:none}@media (min-width:761px){main.narrow .top{gap:4px}main.narrow .top button{padding:5px 7px;font-size:12px}}main.narrow #hint .s{display:inline}main.narrow #card:not([hidden])~#hint,main.narrow #scnav:not([hidden])~#hint{display:none}
 @media (pointer:fine){.top{scrollbar-width:thin;padding-bottom:2px}.top::-webkit-scrollbar{display:block;height:5px}}
 #mzoom{display:none}
-.lyr{display:flex;align-items:flex-start;gap:6px}.lyr>.lyi{flex:1;min-width:0}.lysub{padding-left:22px}#layers .lyr{flex-wrap:wrap;gap:0 6px}#layers .lyr>.lyi{flex:1 0 100%}#layers .hzb{margin:0 0 4px 28px}
+@media (min-width:761px){#layers{right:128px;width:min(340px,calc(100% - 140px))}}
+.lyr{display:flex;align-items:center;gap:4px;min-height:27px;padding:1px 4px 1px calc(var(--lv,0)*16px);border-bottom:1px solid var(--line)}.lyr:hover{background:var(--chip)}.lyr.off .rn{color:var(--mute)}
+.tri{flex:none;width:20px;height:24px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;display:grid;place-items:center}span.tri{cursor:default}.tri::before{content:'';border:5px solid transparent;border-left-color:currentColor;border-right-width:0;border-top-width:4.5px;border-bottom-width:4.5px}span.tri::before{display:none}.tri[aria-expanded="true"]::before{border:0;border-left:8px solid transparent;border-bottom:8px solid currentColor}
+.lyr .rl{flex:1;min-width:0;display:flex;align-items:center;gap:6px;cursor:pointer}.lyr .rn{flex:1;min-width:0;line-height:1.35;font-size:13.5px}.lyr .rn small{display:block;font-size:11px;color:var(--mute);line-height:1.3}.lyr.p .rn{font-weight:600}
+.lyr input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border:0;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2a5.6 5.6 0 0 0-3.2 10.2c.5.4.7.9.7 1.5v.3h5v-.3c0-.6.2-1.1.7-1.5A5.6 5.6 0 0 0 10 2z' fill='%23606878' stroke='%23868e9c' stroke-width='1' fill-opacity='.55'/%3E%3Cpath d='M7.8 15.6h4.4M8.4 17.4h3.2' stroke='%238a8a8a' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") center/20px no-repeat}.lyr input[type=checkbox]:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2a5.6 5.6 0 0 0-3.2 10.2c.5.4.7.9.7 1.5v.3h5v-.3c0-.6.2-1.1.7-1.5A5.6 5.6 0 0 0 10 2z' fill='%23ffcf26' stroke='%23c99700' stroke-width='1' fill-opacity='1'/%3E%3Cpath d='M7.8 15.6h4.4M8.4 17.4h3.2' stroke='%238a8a8a' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E")}.lyr input[type=checkbox]:indeterminate{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2a5.6 5.6 0 0 0-3.2 10.2c.5.4.7.9.7 1.5v.3h5v-.3c0-.6.2-1.1.7-1.5A5.6 5.6 0 0 0 10 2z' fill='%23ffcf26' stroke='%23c99700' stroke-width='1' fill-opacity='.4'/%3E%3Cpath d='M7.8 15.6h4.4M8.4 17.4h3.2' stroke='%238a8a8a' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E")}.lyr input:focus-visible,.tri:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;border-radius:4px}
+.lyhd{display:flex;align-items:center;font-size:11.5px;color:var(--mute);border-bottom:1px solid var(--line);padding:2px 4px 3px 20px}.lyhd span:first-child{flex:1}.lyhd span:last-child{width:26px;text-align:center}.lyhd.z span:last-child{margin-right:92px}.lyz{flex:none;width:88px;text-align:right}.lyz .hzb,.lyz .scloc{margin:0}
+#layers .lyz{width:88px}@media (max-width:760px){.lyr{min-height:36px}.tri{width:28px;height:34px}.lyr input[type=checkbox]{width:30px;height:32px;background-size:22px}.lyz,#layers .lyz{width:92px}.lyhd.z span:last-child{margin-right:96px;width:30px}}
 .hzb{flex:none;font:inherit;font-size:11.5px;line-height:1.5;margin-top:3px;padding:1px 7px;border:1px solid var(--accent);border-radius:5px;background:transparent;color:var(--accent);cursor:pointer;white-space:nowrap}.hzb:hover{background:var(--sel)}
 #hwnav{position:absolute;right:72px;bottom:12px;background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:6px 10px;font-size:13px;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100% - 84px)}#hwnav .bt{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
 #hwnav button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;cursor:pointer;color:var(--ink)}#hwnav:not([hidden])~#hint,#hwnav:not([hidden])~#mzoom{display:none!important}
@@ -673,30 +676,40 @@ function hideSelected(){if(!selPiece)return;const {k,p}=selPiece;
   clearPick();rebuildGroup(k);layerSync()}
 function unhideAll(){const ks=[];for(const k in G){const g=G[k];let ch=false;if(g.pieces)g.pieces.forEach(p=>{if(p._hid){p._hid=false;ch=true}});if(HID[k]){delete HID[k];ch=true}if(ch)ks.push(k)}
   ks.forEach(rebuildGroup);layerSync()}
-function layerSync(){[$('layers'),$('lypane')].forEach(box=>{if(!box||box.hidden||!box.querySelector('input[data-k]'))return;
+function layerSync(){[$('layers'),$('lypane')].forEach(box=>{if(!box||box.hidden||!box.querySelector('input[data-sec]'))return;
   box.querySelectorAll('input[data-k]').forEach(c=>{const g=G[c.dataset.k];c.checked=!!g.vis;c.indeterminate=!!(g.vis&&g.subOff&&g.subOff.size)});
+  lySecs().forEach(([t,ks])=>{const c=box.querySelector(`input[data-sec="${t}"]`);if(!c)return;const on=ks.filter(k=>G[k].vis),part=on.some(k=>G[k].subOff&&G[k].subOff.size);c.checked=on.length===ks.length&&!part;c.indeterminate=on.length>0&&!c.checked});
   box.querySelectorAll('input[data-frame]').forEach(c=>{c.checked=!window.__frameOff});
   box.querySelectorAll('input[data-hsub]').forEach(c=>{const g=G[c.dataset.hk];c.checked=!!(g.vis&&!(g.subOff&&g.subOff.has(c.dataset.hsub)))});
+  box.querySelectorAll('.lyr').forEach(r=>{const c=r.querySelector('input');if(!c.dataset.sall&&!c.dataset.sl&&!c.dataset.sk)r.classList.toggle('off',!c.checked&&!c.indeterminate)});
   const n=hiddenCount(),f=box.querySelector('.lyhid');if(f)f.innerHTML=n?`已隱藏單件 ${n} 件　<button class="btn lyun">全部取消隱藏</button>`:'點 3D 上的物件，可在資料卡「隱藏此物件」。';
   const u=box.querySelector('.lyun');if(u)u.onclick=unhideAll})}
 // 五金與鋼板：同一類有多種產品時各列一行（可單獨開關），每行右邊有「縮放至此物件」
 const HWSUB={'角托架':['TTF200','TTS240'],'牆面鋼板':['WHTPT600','WHTPT720'],'抗拉五金 Hold Down':['HD01','HD02','HD03']};
+// 圖層樹（Rhino 圖層面板的排法）：三角形收合子圖層，燈泡開關顯示；半亮＝只開了部分子圖層
+const LYOPEN={};   // 收合狀態：沒記錄＝展開；螺絲另外記在 SCREW.open
+function lyRow(o){return `<div class="lyr${o.p?' p':''}" style="--lv:${o.lv}">${o.tri?`<button class="tri" ${o.tri} aria-expanded="${!!o.open}" aria-label="${o.open?'收合':'展開'} ${esc(o.name)}"></button>`:'<span class="tri"></span>'}`+
+  `<label class="rl"><span class="rn">${esc(o.name)}${o.tail||''}${o.sub?`<small>${esc(o.sub)}</small>`:''}</span><input type="checkbox" ${o.inp} aria-label="顯示 ${esc(o.name)}"></label><span class="lyz">${o.zoom||''}</span></div>`}
 function layerRow(k,hw){const zb=(id,nm)=>`<button class="hzb" data-hz="${esc(k)}" data-hid="${id}" title="放大到${esc(nm)}第 1 件，下方可看上一件／下一件">縮放至此物件</button>`;
-  const sub=hw&&HWSUB[k],small=t=>`<small class="muted" style="display:block;font-size:11px;line-height:1.35">${esc(t)}</small>`;
-  return `<div class="lyr"><label class="lyi"><input type="checkbox" data-k="${esc(k)}"><span class="sw" style="background:${COLOR[k]}"></span><span>${esc(k)}${!sub&&HWLAB[k]?small(HWLAB[k]):''}</span></label>${hw&&!sub?zb('',k):''}</div>`+
-    (sub?sub.map(id=>{const d=HWP[id],nm=d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:d.orig.replace(/^Soltech /,'');
-      return `<div class="lyr lysub"><label class="lyi"><input type="checkbox" data-hsub="${id}" data-hk="${esc(k)}"><span>${esc(nm)}　×${d.n}${small(d.eu?'原 '+d.orig:'抗拉 L 型件，啟誠出貨（非 Eurotec）')}</span></label>${zb(id,nm)}</div>`}).join(''):'')}
-function layerPanel(box){box=box||$('layers');const fl=box.id==='layers';if(!fl&&!ready3d)return;const secs=[['木構',TIMBER],['鋼構',STEEL],['五金與鋼板',HW],['參考',ORDER.filter(k=>k.startsWith('RC'))]];
-  box.innerHTML='<div class="lyh"><b>圖層</b><span><button class="btn" data-all="1">全開</button> <button class="btn" data-all="0">全關</button> '+(fl?'<button class="x lyx" aria-label="關閉">×</button>':'')+'</span></div>'+
-    secs.map(([t,ks])=>{ks=ks.filter(k=>G[k]);if(!ks.length)return'';return `<div class="lys"><span>${t}</span><span><button class="lk" data-sec="${t}" data-on="1">開</button><button class="lk" data-sec="${t}" data-on="0">關</button></span></div>`+
-      ks.map(k=>layerRow(k,t==='五金與鋼板')).join('')+(t==='鋼構'?'<div class="lyr"><label class="lyi"><input type="checkbox" data-frame="1"><span class="sw" style="background:#c3c9d6"></span><span>3F 樓版上鋼架<small class="muted" style="display:block;font-size:11px;line-height:1.35">6 柱與上方橫梁，預設關閉</small></span></label></div>':'')}).join('')+'<div class="muted lyhid" style="margin-top:8px"></div><div class="lyscrew" style="margin-top:6px"></div>';
+  const sub=hw&&HWSUB[k],open=LYOPEN[k]!==false;
+  return lyRow({lv:1,name:k,sub:!sub&&HWLAB[k],inp:`data-k="${esc(k)}"`,tri:sub&&`data-tri="${esc(k)}"`,open,zoom:hw&&!sub?zb('',k):''})+
+    (sub&&open?sub.map(id=>{const d=HWP[id],nm=d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:d.orig.replace(/^Soltech /,'');
+      return lyRow({lv:2,name:nm,tail:'　×'+d.n,sub:d.eu?'原 '+d.orig:'抗拉 L 型件，啟誠出貨（非 Eurotec）',inp:`data-hsub="${id}" data-hk="${esc(k)}"`,zoom:zb(id,nm)})}).join(''):'')}
+function lySecs(){return [['木構',TIMBER],['鋼構',STEEL],['五金與鋼板',HW],['參考',ORDER.filter(k=>k.startsWith('RC'))]].map(([t,ks])=>[t,ks.filter(k=>G[k])]).filter(x=>x[1].length)}
+function layerPanel(box){box=box||$('layers');const fl=box.id==='layers';if(!fl&&!ready3d)return;const secs=lySecs();
+  box.innerHTML='<div class="lyh"><b>圖層</b><span><button class="btn" data-all="1">全開</button> <button class="btn" data-all="0">全關</button> '+(fl?'<button class="x lyx" aria-label="關閉">×</button>':'')+'</span></div><div class="lyhd z"><span>名稱</span><span>顯示</span></div>'+
+    secs.map(([t,ks])=>{const open=LYOPEN['§'+t]!==false;return lyRow({lv:0,p:1,name:t,inp:`data-sec="${t}"`,tri:`data-tri="§${t}"`,open})+(open?ks.map(k=>layerRow(k,t==='五金與鋼板')).join('')+
+      (t==='鋼構'?lyRow({lv:1,name:'3F 樓版上鋼架',sub:'6 柱與上方橫梁，預設關閉',inp:'data-frame="1"'}):''):'')}).join('')+'<div class="lyscrew"></div><div class="muted lyhid" style="margin-top:8px"></div>';
   const set=(ks,on)=>{ks.forEach(k=>{if(G[k]){G[k].vis=on;if(on&&window.hwSubReset)hwSubReset(k)}});if(!on&&selPiece&&!G[selPiece.k].vis)clearPick();syncEyes();apply()};
   box.querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>set([c.dataset.k],c.checked));
   box.querySelectorAll('input[data-frame]').forEach(c=>c.onchange=()=>window.frameShow&&frameShow(c.checked));
   box.querySelectorAll('input[data-hsub]').forEach(c=>c.onchange=()=>window.hwToggle&&hwToggle(c.dataset.hk,c.dataset.hsub,c.checked));
   box.querySelectorAll('[data-hz]').forEach(b=>b.onclick=()=>window.hwLocate&&hwLocate(b.dataset.hz,b.dataset.hid));
   box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{set(Object.keys(G),b.dataset.all==='1');if(b.dataset.all==='1'&&window.frameShow)frameShow(true)});
-  box.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>set(secs.find(s=>s[0]===b.dataset.sec)[1],b.dataset.on==='1'));
+  box.querySelectorAll('input[data-sec]').forEach(c=>c.onchange=()=>set(secs.find(s=>s[0]===c.dataset.sec)[1],c.checked));
+  box.querySelectorAll('[data-tri]').forEach(b=>b.onclick=()=>{const id=b.dataset.tri,sc=[box,box.closest('aside')].map(e=>e&&e.scrollTop);LYOPEN[id]=LYOPEN[id]===false;
+    [$('layers'),$('lypane')].forEach(x=>{if(x&&(x.id==='lypane'||!x.hidden))layerPanel(x)});[box,box.closest('aside')].forEach((e,i)=>{if(e)e.scrollTop=sc[i]});
+    const nb=[...box.querySelectorAll('[data-tri]')].find(x=>x.dataset.tri===id);if(nb)nb.focus({preventScroll:true})});
   const x=box.querySelector('.lyx');if(x)x.onclick=()=>toggleLayers(false);layerSync();if(typeof screwPanel==='function')screwPanel(box)}
 function toggleLayers(on){const box=$('layers'),b=$('blayer');box.hidden=!on;if(on)layerPanel();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')}
 $('blayer').onclick=()=>toggleLayers($('layers').hidden);
@@ -906,26 +919,26 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   function sync(){document.querySelectorAll('.lyscrew').forEach(box=>{if(!S.data)return;const ty=S.data.types;
     box.querySelectorAll('input[data-sk]').forEach(c=>{c.checked=!!S.on[c.dataset.sk]});
     box.querySelectorAll('input[data-sl]').forEach(c=>triState(c,ty.filter(t=>t.line===c.dataset.sl).map(t=>t.k)));
-    const m=box.querySelector('input[data-sall]');if(m)triState(m,ty.map(t=>t.k))})}
+    const m=box.querySelector('input[data-sall]');if(m)triState(m,ty.map(t=>t.k));box.querySelectorAll('.lyr').forEach(r=>{const c=r.querySelector('input');r.classList.toggle('off',!c.checked&&!c.indeterminate)})})}
   window.screwPanel=function(box){const host=box.querySelector('.lyscrew');if(!host)return;
-    if(!S.data){host.innerHTML=`<div class="lys"><span>木構螺絲（Eurotec）</span></div><label class="lyi"><input type="checkbox" data-sall="1"><span class="sw" style="background:#c0392b"></span>木構螺絲 全部<small class="muted">（約 23,782 支，打開時下載約 0.2 MB）</small></label><div class="muted scmsg"></div>`;
-      host.querySelector('[data-sall]').onchange=e=>{set('*',e.target.checked);load().then(()=>screwPanel(box))};return}
+    if(!S.data){host.innerHTML=lyRow({lv:0,p:1,name:'木構螺絲（Eurotec）',sub:'約 23,782 支，打開時下載約 0.2 MB',tri:'data-sroot="1"',open:false,inp:'data-sall="1"'})+'<div class="muted scmsg"></div>';
+      host.querySelector('[data-sroot]').onclick=()=>{msg('螺絲資料下載中…');load().then(()=>{S.root=true;document.querySelectorAll('.lyscrew').forEach(h=>screwPanel(h.parentNode))}).catch(e=>msg(e.message))};
+      host.querySelector('[data-sall]').onchange=e=>{set('*',e.target.checked);load().then(()=>{S.root=true;screwPanel(box)})};return}
     const ty=S.data.types,tot=ty.reduce((s,t)=>s+t.n,0);
-    let h=`<div class="lys"><span>木構螺絲（Eurotec）</span><span><button class="lk" data-sa="1">開</button><button class="lk" data-sa="0">關</button></span></div>`;
-    h+=`<div class="scmode" role="radiogroup" aria-label="點螺絲時選取範圍"><span>點螺絲時選取：</span><label><input type="radio" name="scm${host.dataset.scm||(host.dataset.scm=Math.random().toString(36).slice(2,8))}" data-scm="1" value="joint"${S.mode==='joint'?' checked':''}>結合部（同間距一區）</label><label><input type="radio" name="scm${host.dataset.scm}" data-scm="1" value="type"${S.mode==='type'?' checked':''}>整個規格</label></div>`;
-    h+=`<label class="lyi"><input type="checkbox" data-sall="1"><span class="sw" style="background:#c0392b"></span><b>木構螺絲 全部</b>　${fmt(tot)} 支</label>`;
-    LINES.forEach(li=>{const ts=ty.filter(t=>t.line===li).sort((a,b)=>b.n-a.n);if(!ts.length)return;const n=ts.reduce((s,t)=>s+t.n,0),op=!!S.open[li];
-      h+=`<div class="lyi" style="padding-left:14px"><button class="lk sctog" data-so="${esc(li)}" aria-expanded="${op}" style="padding:0 2px">${op?'▾':'▸'}</button><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sl="${esc(li)}"><span class="sw" style="background:${LCOL[li]}"></span>${esc(li)}　${fmt(n)} 支</label><button class="scloc" data-sloc="line:${esc(li)}" title="只顯示此產品線、放大並逐區瀏覽">定位</button></div>`;
-      if(op)ts.forEach(t=>{h+=`<div class="lyi" style="padding-left:44px"><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sk="${esc(t.k)}"><span>${esc(t.spec||t.name)}${t.eu?'<small class="muted">　'+t.eu+'</small>':''}<small class="muted">　原 ${esc(t.k)}</small>　<b>${fmt(t.n)}</b> 支</span></label><button class="scloc" data-sloc="${esc(t.k)}" title="只顯示此規格、放大並逐區瀏覽">定位</button></div>`})});
-    h+='<div class="muted scmsg"></div><div class="muted" style="margin-top:4px;font-size:12px">按「定位」只顯示該產品線，放大到第 1 區，下方工具列可上一區／下一區；一區＝同一排、同間距（鐵件則一片一區），和點選螺絲選到的範圍相同；點 ▸ 展開可單看某一規格。<br>位置取自 BG&amp;E REV09 模型（2026-04-21）；型號對照 Eurotec 替代 BOM。點 3D 上的螺絲：選「結合部」只亮起同一排、同間距的那一區，並顯示 BG&amp;E 模型實測間距與送審圖規範；選「整個規格」亮起同規格全部螺絲。A 梯梁非 Eurotec，以原型號為準。</div>';
+    const rt=S.root!==false;let h=lyRow({lv:0,p:1,name:'木構螺絲（Eurotec）',tail:'　'+fmt(tot)+' 支',tri:'data-sroot="1"',open:rt,inp:'data-sall="1"'});
+    if(rt)LINES.forEach(li=>{const ts=ty.filter(t=>t.line===li).sort((a,b)=>b.n-a.n);if(!ts.length)return;const n=ts.reduce((s,t)=>s+t.n,0),op=!!S.open[li];
+      h+=lyRow({lv:1,name:li,tail:'　'+fmt(n)+' 支',tri:`data-so="${esc(li)}"`,open:op,inp:`data-sl="${esc(li)}"`,zoom:`<button class="scloc" data-sloc="line:${esc(li)}" title="只顯示此產品線、放大並逐區瀏覽">定位</button>`});
+      if(op)ts.forEach(t=>{h+=lyRow({lv:2,name:t.spec||t.name,tail:'　'+fmt(t.n)+' 支',sub:(t.eu?t.eu+'　':'')+'原 '+t.k,inp:`data-sk="${esc(t.k)}"`,zoom:`<button class="scloc" data-sloc="${esc(t.k)}" title="只顯示此規格、放大並逐區瀏覽">定位</button>`})})});
+    if(rt)h+=`<div class="scmode" role="radiogroup" aria-label="點螺絲時選取範圍"><span>點螺絲時選取：</span><label><input type="radio" name="scm${host.dataset.scm||(host.dataset.scm=Math.random().toString(36).slice(2,8))}" data-scm="1" value="joint"${S.mode==='joint'?' checked':''}>結合部（同間距一區）</label><label><input type="radio" name="scm${host.dataset.scm}" data-scm="1" value="type"${S.mode==='type'?' checked':''}>整個規格</label></div>`;
+    h+='<div class="muted scmsg"></div><div class="muted" style="margin-top:4px;font-size:12px">按「定位」只顯示該產品線，放大到第 1 區，下方工具列可上一區／下一區；一區＝同一排、同間距（鐵件則一片一區），和點選螺絲選到的範圍相同；點三角形展開可單看某一規格。<br>位置取自 BG&amp;E REV09 模型（2026-04-21）；型號對照 Eurotec 替代 BOM。點 3D 上的螺絲：選「結合部」只亮起同一排、同間距的那一區，並顯示 BG&amp;E 模型實測間距與送審圖規範；選「整個規格」亮起同規格全部螺絲。A 梯梁非 Eurotec，以原型號為準。</div>';
     host.innerHTML=h;
     host.querySelector('[data-sall]').onchange=e=>set('*',e.target.checked);
     host.querySelectorAll('input[data-scm]').forEach(r=>r.onchange=()=>{S.mode=r.value;document.querySelectorAll('input[data-scm]').forEach(x=>x.checked=x.value===S.mode);if(S.sel)select(S.sel.k,S.sel.i)});
-    host.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>set('*',b.dataset.sa==='1'));
+    const again=()=>document.querySelectorAll('.lyscrew').forEach(h=>screwPanel(h.parentNode));host.querySelector('[data-sroot]').onclick=()=>{S.root=S.root===false;again()};
     host.querySelectorAll('input[data-sl]').forEach(c=>c.onchange=()=>set(ty.filter(t=>t.line===c.dataset.sl).map(t=>t.k),c.checked));
     host.querySelectorAll('input[data-sk]').forEach(c=>c.onchange=()=>set([c.dataset.sk],c.checked));
     host.querySelectorAll('[data-sloc]').forEach(b=>b.onclick=e=>{e.preventDefault();locate(b.dataset.sloc)});
-    host.querySelectorAll('.sctog').forEach(b=>b.onclick=e=>{e.preventDefault();S.open[b.dataset.so]=!S.open[b.dataset.so];screwPanel(box)});
+    host.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{S.open[b.dataset.so]=!S.open[b.dataset.so];again()});
     sync()};
   // ---- 定位：只顯示一種規格或一條產品線，逐區放大（2026-11-18／11-19；12-25 起一區＝點選時的同間距區）----
   const CELL=2500, OX=1718.419, OY=1775.155;
