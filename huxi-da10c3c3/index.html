@@ -148,7 +148,10 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 
 /* ==== 3D HTML 技能對齊（2026-12-25）：工具列、中鍵輪盤、剖切 ==== */
 .top{right:84px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;z-index:2}.top::-webkit-scrollbar{display:none}
-.top button{white-space:nowrap;flex:none}.top button.needsel:disabled{opacity:.45;cursor:default}
+.top button{white-space:nowrap;flex:none}.top button.needsel:disabled{color:var(--mute);background:var(--chip);cursor:default}
+/* 提示列變長：電腦版換行，不可蓋住左下資料卡的按鈕 */
+#hint{pointer-events:none}@media (min-width:761px){#hint{max-width:calc(100% - 356px)}}
+#mzoom{display:none}
 .top .tsep{flex:none;width:1px;background:rgba(255,255,255,.25);margin:2px 2px}
 #tSec.on{background:#e4572e;color:#fff;border-color:#e4572e}
 #selN{flex:none;align-self:center;font-size:12px;color:#fff;background:#c8641e;border-radius:10px;padding:1px 8px;white-space:nowrap}
@@ -165,7 +168,8 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 #ring text{text-anchor:middle;dominant-baseline:middle;pointer-events:none;fill:#fff;font-weight:700}
 #ring .ctr{fill:rgba(14,15,19,.97);stroke:rgba(255,255,255,.22);stroke-width:2}
 #ring #rgD{font-weight:400;fill:#c9ccd6}
-@media (max-width:760px){.top{left:8px;top:8px;right:80px}#secp{top:44px;left:8px;width:calc(100% - 92px)}}
+#say{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:5;background:rgba(20,20,20,.9);color:#fff;font-size:13px;padding:6px 14px;border-radius:16px;pointer-events:none}
+@media (max-width:760px){#card:not([hidden])~#mzoom{display:block;position:absolute;left:8px;bottom:8px;z-index:3;min-height:34px}#scnav:not([hidden])~#mzoom{display:none!important}.top{left:8px;top:8px;right:80px}#secp{top:44px;left:8px;width:calc(100% - 92px)}}
 </style>
 </head>
 <body>
@@ -329,15 +333,15 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 <main>
   <canvas id="c"></canvas>
   <div id="load"><span id="loadt">模型載入中…</span><div id="bar"><i></i></div></div>
-  <div class="top"><button id="reset" title="取消隱藏、半透明與只顯示所選">全部顯示</button><button id="xray" title="整棟半透明">半透明</button><button id="bso" aria-pressed="false">放樣模式</button><button id="blayer" aria-pressed="false">圖層</button><span class="tsep"></span><button id="tHide" class="needsel" title="把所選構件藏起來">隱藏所選</button><button id="tGhost" class="needsel" title="所選構件變半透明">所選半透明</button><button id="tIso" class="needsel" title="其他構件全部藏起">只顯示所選</button><button id="tClr" class="needsel" title="取消目前選取">清除選取</button><button id="tHome" title="鏡頭回到整棟全景">全景</button><button id="tSec" aria-pressed="false" title="X／Y／Z 剖切">剖切</button><span id="selN" hidden></span></div><div id="secp" hidden></div><div id="ring"></div>
+  <div class="top"><button id="reset" title="取消隱藏、半透明與只顯示所選">全部顯示</button><button id="xray" title="整棟半透明">半透明</button><button id="bso" aria-pressed="false">放樣模式</button><button id="blayer" aria-pressed="false">圖層</button><span class="tsep"></span><button id="tHide" class="needsel" title="把所選構件藏起來">隱藏所選</button><button id="tGhost" class="needsel" title="所選構件變半透明">所選半透明</button><button id="tIso" class="needsel" title="其他構件全部藏起">只顯示所選</button><button id="tClr" class="needsel" title="取消目前選取">清除選取</button><button id="tZoom" title="鏡頭移到所選構件或螺絲區並放大，視角方向不變（快捷鍵 Z）">縮放至所選</button><button id="tHome" title="鏡頭回到整棟全景">全景</button><button id="tSec" aria-pressed="false" title="X／Y／Z 剖切">剖切</button><span id="selN" hidden></span></div><div id="say" hidden></div><div id="secp" hidden></div><div id="ring"></div>
   <div id="layers" hidden></div>
   <div id="labels"></div>
   <div id="card" hidden></div>
   <div id="vc" title="視角方塊：點「上」看平面、點方位字看該側立面（北＝模型 +Y，待確認）"><div class="ring" id="vcring"><b data-v="N" style="left:50%;top:0">北</b><b data-v="E" style="left:100%;top:50%">東</b><b data-v="S" style="left:50%;top:100%">南</b><b data-v="W" style="left:0;top:50%">西</b></div><div class="face" id="vcface" data-v="T">上</div></div>
   <div id="msnap" hidden><div class="t">吸附</div><label><input type="checkbox" data-s="end" checked>端點</label><label><input type="checkbox" data-s="mid" checked>中點</label><label><input type="checkbox" data-s="perp" checked>垂足（對第一點）</label><label><input type="checkbox" data-s="near" checked>最近點（表面）</label></div>
-  <div id="mres" hidden></div><div id="scnav" hidden></div><div id="mlay"></div>
+  <div id="mres" hidden></div><div id="scnav" hidden></div><div id="mlay"></div><button class="btn" id="mzoom">縮放至所選</button>
   <div id="nav" aria-label="導覽列"><button id="nvorbit" class="on" title="環轉（左鍵拖曳旋轉）">⟳</button><button id="nvpan" title="平移（左鍵拖曳平移）">✋</button><hr><button id="nvin" title="放大">＋</button><button id="nvout" title="縮小">－</button><button id="nvfit" title="縮放到全部">⤢</button><hr><button id="nvmeas" title="兩點量距（點兩下量距離；Esc 或再按一次結束）">📏</button><button id="nvsnap" title="吸附設定">⌖</button><hr><button id="nviso" title="等角視圖">◩</button><button id="nvbot" title="仰視（從下往上看）">下</button></div>
-  <div class="hint" id="hint">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・Ctrl／Shift＋點＝加選・中鍵點一下＝快捷選單（按住拖曳＝縮放）・右上視角方塊切換視圖・📏 兩點量距</div>
+  <div class="hint" id="hint">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・Ctrl／Shift＋點＝加選・中鍵點一下＝快捷選單（按住拖曳＝縮放）・Z 縮放至所選・右上視角方塊切換視圖・📏 兩點量距</div>
 </main>
 </div>
 <script>
@@ -1110,6 +1114,9 @@ function setSetout(on){if(on===soOn)return;soOn=on;
       ms.forEach(m=>{m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;m.renderOrder=12;scene.add(m);regM.push(m)})}}
   function bbox(k,ids){const P=S.data.p[k],a=[1e12,1e12,1e12],b=[-1e12,-1e12,-1e12];ids.forEach(i=>{for(let j=0;j<3;j++){const v=P[i*6+j];if(v<a[j])a[j]=v;if(v>b[j])b[j]=v}});return [a,b]}
   function clearSel(){S.sel=null;if(hl){scene.remove(hl);hl.geometry.dispose();hl=null}regMesh(null)}
+  // 縮放至所選用：目前選到的螺絲（結合部＝本區，整個規格＝該規格全部）外包，網站座標 cm
+  window.__screwSelBox=()=>{if(!S.sel||!S.data)return null;const {k,i}=S.sel,t=S.data.types.find(u=>u.k===k);const r=S.mode==='joint'?region(k,i):null;
+    const ids=r?r.ids:(t?Array.from({length:t.n},(_,x)=>x):[i]);const [a,b]=bbox(k,ids);return [[toCm(a[0],0),toCm(a[1],1),a[2]/10],[toCm(b[0],0),toCm(b[1],1),b[2]/10]]};
   function card(t,i){const P=S.data.p[t.k],x=P[i*6],y=P[i*6+1],z=P[i*6+2];const c=$('card');const r=S.mode==='joint'?region(t.k,i):null,hs=r?' class="hide-s"':'';
     let h=`<h4><span>${esc(t.eu?('Eurotec '+t.eu):t.k)}${t.spec?' '+esc(t.spec):''}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt${hs}>類別</dt><dd${hs}>木構螺絲／${esc(t.line)}</dd>`+
       (t.eu?`<dt${hs}>品名</dt><dd${hs}>${esc(t.name)}</dd>`:'')+`<dt${hs}>原型號</dt><dd${hs}>${esc(t.k)}（BG&amp;E 模型長 ${t.L} mm）</dd>`;
@@ -1215,16 +1222,28 @@ function setSetout(on){if(on===soOn)return;soOn=on;
         g.vis=true;rebuildGroup(k)}
       syncEyes();layerSync();apply();const [a,b]=bboxList(L);frame(new THREE.Vector3(...a).addScalar(-60),new THREE.Vector3(...b).addScalar(60))},
     restore(){$('reset').click()},
+    zoom(){let bb=null;const L=selList();if(L.length)bb=bboxList(L);else if(window.__screwSelBox)bb=window.__screwSelBox();
+      if(!bb){say('請先選取構件或螺絲');return}fitBox(new THREE.Box3(new THREE.Vector3(...bb[0]),new THREE.Vector3(...bb[1])))},
     home(){if(ready3d&&all)frame(all.min,all.max)},
     clear(){clearPick()}};
   const _unhide=unhideAll;unhideAll=function(){ghosts.splice(0).forEach(drop);_unhide();requestRender()};
-  $('tHide').onclick=ACT.hide;$('tGhost').onclick=ACT.ghost;$('tIso').onclick=ACT.iso;$('tClr').onclick=ACT.clear;$('tHome').onclick=ACT.home;selUI();
+  // 縮放至所選（同 Rhino Zoom Selected）：視角方向不變，依外包盒八角在畫面上的投影算距離，約佔畫面八成
+  function fitBox(b){if(!ready3d)return;const V=THREE.Vector3,c=b.getCenter(new V()),d=cam.position.clone().sub(ctl.target).normalize(),tv=Math.tan(cam.fov*Math.PI/360)*.8,th=tv*cam.aspect,
+    x=new V().crossVectors(cam.up,d).normalize(),y=new V().crossVectors(d,x);let L=0;
+    for(let i=0;i<8;i++){const q=new V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).sub(c);L=Math.max(L,q.dot(d)+Math.max(Math.abs(q.dot(x))/th,Math.abs(q.dot(y))/tv))}
+    if(matchMedia('(max-width:760px)').matches)$('card').hidden=true;   // 手機資料卡會蓋住整個 3D，先收起；選取保留，再點構件就出現
+    const to=c.clone().addScaledVector(d,Math.max(L,60));if(reduce){cam.position.copy(to);ctl.target.copy(c);requestRender();return}
+    fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,s:performance.now()};requestRender()}
+  let sayT=0;function say(t){const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>e.hidden=true,2000)}
+  addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!ring&&!(e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select')))ACT.zoom()});
+  $('tZoom').onclick=$('mzoom').onclick=()=>ACT.zoom();$('tHide').onclick=ACT.hide;$('tGhost').onclick=ACT.ghost;$('tIso').onclick=ACT.iso;$('tClr').onclick=ACT.clear;$('tHome').onclick=ACT.home;selUI();
 
   // ---- 選取時其他構件淡化；鋼構、五金藍色線框 ----
   const _apply=apply;apply=function(){_apply();if(!ready3d)return;
     const L=selList(),pk=L.length>0&&!sel.size;
     for(const k in G){const g=G[k],m=g.mesh&&g.mesh.material;if(!m)continue;
       if(pk){m.transparent=true;m.opacity=Math.min(m.opacity,.1);m.depthWrite=false;m.needsUpdate=true}
+      if(TIMBER.includes(k)&&g.mesh.children[0])g.mesh.children[0].material.opacity=pk?.18:.75;
       const e=g.edge;if(e){e.visible=!(HID[k]&&HID[k].size)&&!(g.pieces&&g.pieces.some(p=>p._hid));e.material.opacity=m.transparent?Math.min(.6,m.opacity*1.5):.6}}
     requestRender()};
   const EDGE=['鋼柱','鋼梁','其他鋼件','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭'];
@@ -1236,16 +1255,16 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   (function wait(){if(ready3d)edgesLater();else setTimeout(wait,500)})();
 
   // ---- 中鍵輪盤（範本 F004／F012 做法）----
-  const ringEl=$('ring'),RING=[['hide','隱藏','把所選構件藏起來'],['ghost','半透明','所選構件變半透明'],['iso','只顯示所選','其他構件全部藏起'],['restore','全部恢復','取消隱藏、半透明與只顯示所選'],['home','全景','鏡頭回到整棟全景'],['clear','清除選取','取消目前選取']];
+  const ringEl=$('ring'),RING=[['hide','隱藏','把所選構件藏起來'],['ghost','半透明','所選構件變半透明'],['iso','只顯示所選','其他構件全部藏起'],['restore','全部恢復','取消隱藏、半透明與只顯示所選'],['zoom','縮放至所選','鏡頭移到所選構件，視角方向不變（Z）'],['home','全景','鏡頭回到整棟全景'],['clear','清除選取','取消目前選取']];
   let ring=null;const RST=Math.PI*2/RING.length;
   function openRing(e){const w=main.clientWidth,h=main.clientHeight,b=main.getBoundingClientRect(),R=Math.max(96,Math.min(w,h)*.12),r0=R*.36,mx=Math.max(R,150)+8;
     const cx=Math.min(Math.max(e.clientX-b.left,mx),w-mx),cy=Math.min(Math.max(e.clientY-b.top,R+8),h-R-44);ring={cx,cy,r0,hot:-1};
     const P=(a,r)=>`${(cx+Math.cos(a)*r).toFixed(1)} ${(cy+Math.sin(a)*r).toFixed(1)}`;
     ringEl.innerHTML=`<svg viewBox="0 0 ${w} ${h}">`+RING.map(([,t],j)=>{const am=-Math.PI/2+j*RST,a0=am-RST/2+.03,a1=am+RST/2-.03,q=(r0+R)/2;
-      return `<path class="sec" d="M${P(a0,r0)} L${P(a0,R)} A${R} ${R} 0 0 1 ${P(a1,R)} L${P(a1,r0)} A${r0} ${r0} 0 0 0 ${P(a0,r0)}Z"/><text x="${cx+Math.cos(am)*q}" y="${cy+Math.sin(am)*q}" font-size="${t.length>4?12:13}">${t}</text>`}).join('')+
+      return `<path class="sec" d="M${P(a0,r0)} L${P(a0,R)} A${R} ${R} 0 0 1 ${P(a1,R)} L${P(a1,r0)} A${r0} ${r0} 0 0 0 ${P(a0,r0)}Z"/><text x="${cx+Math.cos(am)*q}" y="${cy+Math.sin(am)*q}" font-size="${t.length>4?12:13}">${t.length>4?`<tspan x="${cx+Math.cos(am)*q}" dy="-.6em">${t.slice(0,3)}</tspan><tspan x="${cx+Math.cos(am)*q}" dy="1.2em">${t.slice(3)}</tspan>`:t}</text>`}).join('')+
       `<circle class="ctr" cx="${cx}" cy="${cy}" r="${r0*.92}"/><text id="rgT" x="${cx}" y="${cy}" font-size="13"></text><rect class="ctr" x="${cx-150}" y="${cy+R+10}" width="300" height="26" rx="13"/><text id="rgD" x="${cx}" y="${cy+R+23}" font-size="13"></text></svg>`;
     ringEl.style.display='block';ctl.enabled=false;setHot(-1)}
-  function setHot(j){ring.hot=j;ringEl.querySelectorAll('.sec').forEach((d,k)=>d.classList.toggle('hot',k===j));$('rgT').textContent=j<0?'選擇':RING[j][1];$('rgD').textContent=j<0?`移到格子點一下執行；中央點一下或 Esc＝取消（已選 ${selList().length}）`:RING[j][2]}
+  function setHot(j){ring.hot=j;ringEl.querySelectorAll('.sec').forEach((d,k)=>d.classList.toggle('hot',k===j));$('rgT').textContent=j<0?'選擇':RING[j][1];$('rgD').textContent=j<0?`點格子執行；點中央或 Esc 取消（已選 ${selList().length}）`:RING[j][2]}
   function closeRing(run){if(!ring)return;const j=ring.hot;ring=null;ringEl.style.display='none';ctl.enabled=true;if(run&&j>=0)ACT[RING[j][0]]()}
   function ringWheel(e){if(!ring)return;e.preventDefault();e.stopPropagation();const n=RING.length,s=e.deltaY>0?1:-1;setHot(ring.hot<0?(s>0?0:n-1):(ring.hot+s+n)%n)}
   [canvas,ringEl].forEach(x=>x.addEventListener('wheel',ringWheel,{capture:true,passive:false}));
