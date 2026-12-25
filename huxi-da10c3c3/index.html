@@ -1308,5 +1308,278 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   $('tSec').onclick=()=>{const box=$('secp');box.hidden=!box.hidden;if(!box.hidden)secPanel();secApply()};
 })();
 </script>
+<script>
+// ==== 步行模式（2026-12-25）====
+// 第一人稱：眼高 160 cm、貼著腳下的樓板／樓梯走（一步最多跨 45 cm）、碰到牆會沿牆滑開。
+// 只拿木構、鋼構、RC 當地板與牆（五金、螺絲太細不擋路）；隱藏的圖層與單件不算。原有環轉功能不動，離開步行就恢復。
+(function walkMode(){
+  const EYE=160, STEP=45, RAD=25, SPD=140, CELL=100;
+  const SOLID=k=>TIMBER.includes(k)||STEEL.includes(k)||/^RC /.test(k);
+  const W={on:false,arm:false,feet:0,yaw:0,pitch:0,vz:0,keys:new Set(),joy:null,coll:true,t:0,grid:null,sig:''};
+  window.__walk=W;
+  // ---- UI ----
+  const css=document.createElement('style');css.textContent=`
+#tWalk.on{background:#2e7d4f;color:#fff;border-color:#2e7d4f}
+#wpanel{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:rgba(20,21,24,.92);color:#eee;border:1px solid #444;border-radius:10px;padding:7px 10px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+#wpanel button{font:inherit;font-size:12.5px;border:1px solid #555;background:#2a2c31;color:#eee;border-radius:6px;padding:4px 9px;cursor:pointer}
+#wpanel button.on{background:#2e7d4f;border-color:#2e7d4f}#wpanel .wz{font-variant-numeric:tabular-nums;color:#bfe3cc}#wpanel .wh{color:#aaa}
+#wjoy{position:absolute;left:18px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);z-index:4;touch-action:none}
+#wjoy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.45)}
+#wcross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;z-index:3}
+#wcross:before,#wcross:after{content:'';position:absolute;background:rgba(255,255,255,.7)}#wcross:before{left:6px;top:0;width:2px;height:14px}#wcross:after{top:6px;left:0;height:2px;width:14px}
+main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}main.walkarm canvas{cursor:crosshair}
+#wpanel[hidden],#wjoy[hidden],#wcross[hidden]{display:none!important}
+main.narrow #wpanel .wh{display:none}
+@media (max-width:760px){#wpanel{left:auto;right:8px;transform:none;bottom:8px;font-size:12px;gap:4px;padding:5px 6px;max-width:calc(100% - 130px)}#wpanel .wt{display:none}#wpanel button{padding:4px 7px;font-size:12px}#wjoy{left:10px;bottom:10px;width:104px;height:104px}#wjoy i{width:44px;height:44px;margin:-22px 0 0 -22px}}`;
+  document.head.appendChild(css);
+  const tb=$('tSec');const bt=document.createElement('button');bt.id='tWalk';bt.setAttribute('aria-pressed','false');bt.title='第一人稱步行：眼高 160 cm，WASD／方向鍵走、拖曳轉頭（Esc 離開）';bt.textContent='步行';tb.after(bt);
+  const pn=document.createElement('div');pn.id='wpanel';pn.hidden=true;
+  pn.innerHTML=`<span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wOut">離開</button><span class="wh">WASD／方向鍵走・Shift 快走・拖曳轉頭・滾輪前後・雙擊地面瞬移・點物件看資料・Esc 離開</span>`;
+  const joy=document.createElement('div');joy.id='wjoy';joy.hidden=true;joy.innerHTML='<i></i>';
+  const cross=document.createElement('div');cross.id='wcross';cross.hidden=true;
+  main.append(pn,joy,cross);
+  const sayW=t=>{const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(W.sayT);W.sayT=setTimeout(()=>e.hidden=true,2600)};
+  // ---- 空間格網：XY 每 1 m 一格，記下落在格內的三角面 ----
+  function sigNow(){let s='';for(const k in G){const g=G[k];if(g.mesh&&g.mesh.visible&&SOLID(k)){const ix=g.mesh.geometry.index;s+=k+(ix?ix.count:0)+';'}}return s}
+  function buildGrid(){const ms=[];for(const k in G){const g=G[k];if(g.mesh&&g.mesh.visible&&SOLID(k))ms.push(g.mesh)}
+    const b=all,nx=Math.ceil((b.max.x-b.min.x)/CELL)+1,ny=Math.ceil((b.max.y-b.min.y)/CELL)+1,cnt=new Uint32Array(nx*ny+1);
+    const pass=(fill,at,T)=>{ms.forEach((m,mi)=>{const P=m.geometry.attributes.position.array,I=m.geometry.index.array,n=m.geometry.index.count;
+      for(let t=0;t<n;t+=3){const a=I[t]*3,b2=I[t+1]*3,c=I[t+2]*3;
+        const x0=Math.min(P[a],P[b2],P[c]),x1=Math.max(P[a],P[b2],P[c]),y0=Math.min(P[a+1],P[b2+1],P[c+1]),y1=Math.max(P[a+1],P[b2+1],P[c+1]);
+        const cl=(v,n)=>v<0?0:v>=n?n-1:v,i0=cl(Math.floor((x0-b.min.x)/CELL),nx),i1=cl(Math.floor((x1-b.min.x)/CELL),nx),j0=cl(Math.floor((y0-b.min.y)/CELL),ny),j1=cl(Math.floor((y1-b.min.y)/CELL),ny);
+        for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*nx+i;if(fill){T[at[q]++]=mi;T[at[q]++]=t}else cnt[q+1]+=2}}})};
+    pass(false);for(let q=0;q<nx*ny;q++)cnt[q+1]+=cnt[q];const at=cnt.slice(0,nx*ny),T=new Uint32Array(cnt[nx*ny]);pass(true,at,T);
+    W.grid={ms:ms.map(m=>({P:m.geometry.attributes.position.array,I:m.geometry.index.array})),nx,ny,ox:b.min.x,oy:b.min.y,off:cnt,T,stamp:new Uint32Array(0),sid:0};W.sig=sigNow()}
+  function grid(){if(!W.grid||W.sig!==sigNow())buildGrid();return W.grid}
+  // 射線對三角面（Möller–Trumbore），雙面；回傳距離與單位法向
+  function triHit(P,I,t,o,d,best){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;
+    const e1x=P[b]-P[a],e1y=P[b+1]-P[a+1],e1z=P[b+2]-P[a+2],e2x=P[c]-P[a],e2y=P[c+1]-P[a+1],e2z=P[c+2]-P[a+2];
+    const px=d.y*e2z-d.z*e2y,py=d.z*e2x-d.x*e2z,pz=d.x*e2y-d.y*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-9)return -1;
+    const inv=1/det,sx=o.x-P[a],sy=o.y-P[a+1],sz=o.z-P[a+2],u=(sx*px+sy*py+sz*pz)*inv;if(u<0||u>1)return -1;
+    const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,v=(d.x*qx+d.y*qy+d.z*qz)*inv;if(v<0||u+v>1)return -1;
+    const s=(e2x*qx+e2y*qy+e2z*qz)*inv;if(s<0||s>=best)return -1;
+    let nx=e1y*e2z-e1z*e2y,ny=e1z*e2x-e1x*e2z,nz=e1x*e2y-e1y*e2x;const l=Math.hypot(nx,ny,nz)||1;hitN.set(nx/l,ny/l,nz/l);return s}
+  const hitN=new THREE.Vector3();
+  // 垂直線上所有的面（由上到下），用來找地板與上下樓層
+  function vline(x,y){const g=grid(),i=Math.floor((x-g.ox)/CELL),j=Math.floor((y-g.oy)/CELL),out=[];if(i<0||j<0||i>=g.nx||j>=g.ny)return out;
+    const q=j*g.nx+i,o=new THREE.Vector3(x,y,1e5),d=new THREE.Vector3(0,0,-1);
+    for(let a=g.off[q];a<g.off[q+1];a+=2){const m=g.ms[g.T[a]],s=triHit(m.P,m.I,g.T[a+1],o,d,Infinity);if(s>=0&&Math.abs(hitN.z)>0.35)out.push(1e5-s)}
+    return out.sort((a,b)=>b-a)}
+  // 水平射線最近的牆（只查經過的格子）
+  function hray(o,d,len){const g=grid(),best={s:len,n:new THREE.Vector3()},seen=new Set();
+    const steps=Math.ceil(len/(CELL/2))+1;
+    for(let k=0;k<=steps;k++){const x=o.x+d.x*len*k/steps,y=o.y+d.y*len*k/steps;
+      for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const i=Math.floor((x-g.ox)/CELL)+di,j=Math.floor((y-g.oy)/CELL)+dj;if(i<0||j<0||i>=g.nx||j>=g.ny)continue;const q=j*g.nx+i;if(seen.has(q))continue;seen.add(q);
+        for(let a=g.off[q];a<g.off[q+1];a+=2){const m=g.ms[g.T[a]],s=triHit(m.P,m.I,g.T[a+1],o,d,best.s);if(s>=0&&Math.abs(hitN.z)<0.7){best.s=s;best.n.copy(hitN)}}}}
+    return best.s<len?best:null}
+  function floorAt(x,y,top){const L=vline(x,y);for(const z of L)if(z<=top)return z;return null}
+  const GROUND=()=>0;   // 找不到樓板時，以 z=0（1F 地面）為地面
+  // ---- 相機 ----
+  function dir(){return new THREE.Vector3(Math.cos(W.pitch)*Math.cos(W.yaw),Math.cos(W.pitch)*Math.sin(W.yaw),Math.sin(W.pitch))}
+  function place(){const p=cam.position;p.z=W.feet+EYE;ctl.target.copy(p).add(dir());cam.lookAt(ctl.target)}
+  function zText(){$('wz').textContent='腳下 z = '+Math.round(W.feet)+' cm'}
+  function standAt(x,y,top){const f=floorAt(x,y,top);W.feet=f==null?GROUND():f;W.vz=0;cam.position.set(x,y,W.feet+EYE);place();zText();requestRender()}
+  function enter(hit){W.on=true;W.arm=false;main.classList.remove('walkarm');main.classList.add('walking');
+    W.saved={fov:cam.fov,p:cam.position.clone(),t:ctl.target.clone()};
+    ctl.enabled=false;cam.fov=70;cam.updateProjectionMatrix();
+    const v=new THREE.Vector3().subVectors(hit,cam.position);W.yaw=Math.atan2(v.y,v.x);W.pitch=0;
+    groundOn(true);standAt(hit.x,hit.y,hit.z+STEP);pn.hidden=false;cross.hidden=false;joy.hidden=!touch;bt.classList.add('on');bt.setAttribute('aria-pressed','true');
+    W.t=performance.now();sayW('步行中：'+(touch?'左下搖桿走、拖曳畫面轉頭':'WASD／方向鍵走、拖曳轉頭')+'，Esc 或「離開」回到環轉')}
+  function exit(keepView){if(!W.on&&!W.arm)return;const was=W.on;W.on=false;W.arm=false;W.keys.clear();W.joy=null;main.classList.remove('walking','walkarm');
+    pn.hidden=true;joy.hidden=true;cross.hidden=true;bt.classList.remove('on');bt.setAttribute('aria-pressed','false');
+    if(!was)return;groundOn(false);cam.fov=W.saved.fov;cam.updateProjectionMatrix();ctl.enabled=true;
+    if(keepView!==false){ctl.target.copy(cam.position).add(dir().multiplyScalar(500))}
+    cam.lookAt(ctl.target);requestRender()}
+  W.exit=exit;
+  // 地面：模型沒有 1F 地坪，步行時在 z=0 鋪一片深灰地面＋1 m 格線（5 m 粗線），離開步行就拿掉
+  let ground=null;function groundOn(on){if(on&&!ground){const c=new THREE.Vector3();all.getCenter(c);const S=Math.ceil(Math.max(all.max.x-all.min.x,all.max.y-all.min.y)/500)*500+4000;
+      ground=new THREE.Group();const pl=new THREE.Mesh(new THREE.PlaneGeometry(S,S),new THREE.MeshBasicMaterial({color:0x2a2c30,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));ground.add(pl);
+      const g1=new THREE.GridHelper(S,S/100,0x3a3d43,0x3a3d43),g5=new THREE.GridHelper(S,S/500,0x50545c,0x50545c);[g1,g5].forEach(g=>{g.rotation.x=Math.PI/2;g.position.z=g===g5?0.4:0.2;ground.add(g)});
+      ground.position.set(Math.round(c.x/500)*500,Math.round(c.y/500)*500,GROUND());}
+    if(ground){if(on)scene.add(ground);else scene.remove(ground)}}
+  bt.onclick=()=>{if(!ready3d)return;if(W.on||W.arm){exit();return}
+    W.arm=true;main.classList.add('walkarm');bt.classList.add('on');sayW('點 3D 上要站的位置（地面、樓板或樓梯）；Esc 取消')};
+  $('wOut').onclick=()=>exit();
+  $('wCol').onclick=e=>{W.coll=!W.coll;e.target.classList.toggle('on',W.coll);sayW(W.coll?'碰撞開：會被牆擋住':'碰撞關：可以穿牆')};
+  function level(up){const p=cam.position,L=vline(p.x,p.y);let z=null;
+    if(up){for(let i=L.length-1;i>=0;i--)if(L[i]>W.feet+150){z=L[i];break}}else{for(const v of L)if(v<W.feet-150){z=v;break}if(z==null&&W.feet>GROUND()+150)z=GROUND()}
+    if(z==null){sayW(up?'這個位置上方沒有樓板':'已經在最下層');return}W.feet=z;W.vz=0;place();zText();requestRender()}
+  $('wUp').onclick=()=>level(true);$('wDn').onclick=()=>level(false);
+  // ---- 點選站立位置、雙擊瞬移 ----
+  const ray=new THREE.Raycaster(),nv=new THREE.Vector2();
+  function screenHit(e){const r=canvas.getBoundingClientRect();nv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(nv,cam);
+    const ms=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible).map(k=>G[k].mesh);return ray.intersectObjects(ms,false)[0]}
+  let dn=null;
+  canvas.addEventListener('pointerdown',e=>{if(W.arm){dn={x:e.clientX,y:e.clientY};e.stopImmediatePropagation();return}
+    if(!W.on||e.button>0)return;if(e.pointerType==='touch'&&W.look&&W.look.id!==e.pointerId)return;
+    W.look={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId)}catch(_){}} ,true);
+  canvas.addEventListener('pointermove',e=>{if(!W.on||!W.look||W.look.id!==e.pointerId)return;
+    const k=(touch?0.006:0.004)*(70/cam.fov);W.yaw-=(e.clientX-W.look.x)*k;W.pitch=Math.max(-1.45,Math.min(1.45,W.pitch-(e.clientY-W.look.y)*k));W.look.x=e.clientX;W.look.y=e.clientY;place();requestRender()},true);
+  const endLook=e=>{if(W.look&&W.look.id===e.pointerId)W.look=null};
+  canvas.addEventListener('pointercancel',endLook,true);
+  canvas.addEventListener('pointerup',e=>{endLook(e);if(!W.arm)return;e.stopImmediatePropagation();
+    if(!dn||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8){dn=null;return}dn=null;
+    const h=screenHit(e);if(!h){sayW('沒點到東西，請點地面或樓板');return}enter(h.point)},true);
+  canvas.addEventListener('dblclick',e=>{if(!W.on)return;const h=screenHit(e);if(!h)return;
+    const p=h.point,horiz=h.face&&Math.abs(h.face.normal.z)>0.7;standAt(p.x,p.y,(horiz?p.z:p.z)+STEP)});
+  canvas.addEventListener('wheel',e=>{if(!W.on)return;e.preventDefault();e.stopImmediatePropagation();move(-Math.sign(e.deltaY)*50,0)},{capture:true,passive:false});
+  // ---- 鍵盤 ----
+  const typing=e=>e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select');
+  const KEYS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&(W.on||W.arm)){exit();return}if(!W.on||typing(e))return;
+    if(e.code==='PageUp'){level(true);e.preventDefault();return}if(e.code==='PageDown'){level(false);e.preventDefault();return}
+    if(KEYS.includes(e.code)){W.keys.add(e.code);e.preventDefault();requestRender()}},true);
+  addEventListener('keyup',e=>W.keys.delete(e.code));addEventListener('blur',()=>W.keys.clear());
+  // ---- 手機搖桿 ----
+  joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);W.joy={id:e.pointerId,cx:joy.getBoundingClientRect().left+joy.offsetWidth/2,cy:joy.getBoundingClientRect().top+joy.offsetHeight/2,x:0,y:0};jmove(e)});
+  function jmove(e){if(!W.joy||W.joy.id!==e.pointerId)return;let x=(e.clientX-W.joy.cx)/50,y=(e.clientY-W.joy.cy)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}W.joy.x=x;W.joy.y=y;joy.firstChild.style.transform=`translate(${x*35}px,${y*35}px)`;requestRender()}
+  joy.addEventListener('pointermove',jmove);
+  const jend=()=>{W.joy=null;joy.firstChild.style.transform=''};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+  // ---- 走一步：f 前進、s 右移（cm）----
+  function move(f,s){const p=cam.position,fw=new THREE.Vector3(Math.cos(W.yaw),Math.sin(W.yaw),0),rt=new THREE.Vector3(Math.sin(W.yaw),-Math.cos(W.yaw),0);
+    const d=fw.multiplyScalar(f).add(rt.multiplyScalar(s));let len=d.length();if(len<1e-6)return;
+    if(W.coll){for(let it=0;it<2&&len>1e-3;it++){const u=d.clone().normalize();let hit=null;
+      for(const h of [STEP+10,120]){const o=new THREE.Vector3(p.x,p.y,W.feet+h),r=hray(o,u,len+RAD);if(r&&(!hit||r.s<hit.s))hit=r}
+      if(!hit)break;const n=hit.n.clone().setZ(0);if(n.lengthSq()<1e-6)break;n.normalize();if(n.dot(u)>0)n.negate();
+      const allow=Math.max(0,hit.s-RAD);const go=u.clone().multiplyScalar(Math.min(allow,len));p.add(go);
+      const rest=d.clone().normalize().multiplyScalar(len-go.length());rest.addScaledVector(n,-rest.dot(n));d.copy(rest);len=d.length()}
+    }
+    p.add(d);
+    const f2=floorAt(p.x,p.y,W.feet+STEP);if(f2!=null&&f2>=W.feet-1)W.feet=f2}
+  // 取代 OrbitControls.update：步行時由這裡更新相機，回傳 true 表示還要下一幀
+  const orig=ctl.update.bind(ctl);
+  ctl.update=function(){if(!W.on)return orig();if(fly){exit(false);return orig()}
+    const now=performance.now(),dt=Math.min((now-W.t)/1000,0.1);W.t=now;
+    const K=W.keys,run=K.has('ShiftLeft')||K.has('ShiftRight')?3:1;let f=0,s=0;
+    if(K.has('KeyW')||K.has('ArrowUp'))f+=1;if(K.has('KeyS')||K.has('ArrowDown'))f-=1;if(K.has('KeyD'))s+=1;if(K.has('KeyA'))s-=1;
+    if(K.has('ArrowLeft'))W.yaw+=1.6*dt;if(K.has('ArrowRight'))W.yaw-=1.6*dt;
+    if(W.joy){f-=W.joy.y;s+=W.joy.x}
+    if(f||s){const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}move(f*SPD*run*dt,s*SPD*run*dt)}
+    // 重力：腳下沒樓板就往下掉
+    const p=cam.position,fl=floorAt(p.x,p.y,W.feet+STEP);const fz=fl==null?GROUND():fl;let falling=false;
+    if(W.feet>fz+0.5){W.vz+=980*dt;W.feet=Math.max(fz,W.feet-W.vz*dt);falling=W.feet>fz}else{W.feet=Math.max(W.feet,fz);W.vz=0}
+    place();zText();
+    return !!(f||s||falling||K.has('ArrowLeft')||K.has('ArrowRight')||W.joy)};
+})();
+</script>
+<script>
+// ==== CLT／GLT 程式木紋（2026-12-25）====
+// 不用貼圖檔：木紋在著色器裡即時算。每片板依原廠料號（Load Planner）取厚度、層數與主紋方向（L＝長向），
+// 板面畫板條拼縫、淡木紋、木節；板邊看得到一層一層（順紋層畫直紋、橫紋層畫端面年輪）；GLT 畫 4 cm 層板與端面年輪。
+// 板子的方向由該片最大平面（厚度方向）與最大側面推得；沒有原廠料號或不是平板的件只畫素面（原色）。
+// 工具列「木紋」開關；手機（觸控為主）預設關閉。原有上色模式（類別／貨櫃／安裝順序）照舊，木紋只調明暗。
+(function woodGrain(){
+  const BW=15, GLAM=4;                    // 假設：CLT 板條寬 15 cm、GLT 層板厚 4 cm；各層等厚（原廠層厚未取得）
+  const WD={on:!matchMedia('(pointer:coarse)').matches,u:{value:0},stat:null};
+  window.__wood=WD;
+  const css=document.createElement('style');css.textContent='#tWood.on{background:#8a5a2b;color:#fff;border-color:#8a5a2b}';document.head.appendChild(css);
+  const bt=document.createElement('button');bt.id='tWood';bt.title='CLT／GLT 木紋（程式產生，不另外下載檔案）';bt.textContent='木紋';
+  ($('blayer')||$('tSec')).after(bt);
+  function sync(){bt.classList.toggle('on',WD.on);bt.setAttribute('aria-pressed',WD.on?'true':'false');WD.u.value=WD.on?1:0;if(typeof requestRender==='function')requestRender()}
+  bt.addEventListener('click',()=>{WD.on=!WD.on;sync()});
+
+  // ---- 每片板的座標系 ----
+  function frameOf(P,I,p){
+    const cl=[];let tot=0;
+    for(let t=p.t0;t<p.t1;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;
+      const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+      let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z);if(!(l>1e-6))continue;x/=l;y/=l;z/=l;tot+=l;
+      let f=null;for(const q of cl){const d=q.x*x+q.y*y+q.z*z;if(Math.abs(d)>0.985){f=q;if(d<0){x=-x;y=-y;z=-z}break}}
+      if(f){f.a+=l;f.sx+=x*l;f.sy+=y*l;f.sz+=z*l}else cl.push({x,y,z,a:l,sx:x*l,sy:y*l,sz:z*l})}
+    if(!cl.length)return null;
+    cl.forEach(q=>{const m=Math.hypot(q.sx,q.sy,q.sz);q.x=q.sx/m;q.y=q.sy/m;q.z=q.sz/m});
+    cl.sort((a,b)=>b.a-a.a);
+    const w=cl[0];if(w.a<0.3*tot)return null;           // 最大平面不到總面積三成：不是平板（曲面或碎件），畫素面
+    const s=cl.find(q=>Math.abs(q.x*w.x+q.y*w.y+q.z*w.z)<0.12);
+    let a;if(s){const d=s.x*w.x+s.y*w.y+s.z*w.z;a=[s.x-d*w.x,s.y-d*w.y,s.z-d*w.z]}
+    else{a=Math.abs(w.z)<0.9?[-w.y,w.x,0]:[1,0,0]}
+    let m=Math.hypot(...a);a=a.map(v=>v/m);
+    const W=[w.x,w.y,w.z],B=[W[1]*a[2]-W[2]*a[1],W[2]*a[0]-W[0]*a[2],W[0]*a[1]-W[1]*a[0]];
+    const ext=ax=>{let lo=1e9,hi=-1e9;for(let v=p.v0;v<p.v1;v++){const d=P[v*3]*ax[0]+P[v*3+1]*ax[1]+P[v*3+2]*ax[2];if(d<lo)lo=d;if(d>hi)hi=d}return [lo,hi]};
+    return {W,A:a,B,eW:ext(W),eA:ext(a),eB:ext(B)};
+  }
+  function setup(){
+    const st={clt:0,glt:0,plain:0,verts:0,bytes:0,ms:0};const t0=performance.now();
+    TIMBER.forEach(k=>{const g=G[k];if(!g||!g.mesh||!g.pieces)return;const geo=g.mesh.geometry,P=geo.attributes.position.array,I=g.fullIdx,nv=P.length/3;
+      const wd=new Float32Array(nv*3),wp=new Float32Array(nv*4);
+      g.pieces.forEach((p,pi)=>{const d=LPI[p.id],mat=d&&d.mat||'';
+        const mC=/^CLT\s+(\d+).*?L(\d+)S/.exec(mat),glt=/^GL/.test(mat);
+        const f=(mC||glt)?frameOf(P,I,p):null;
+        if(!f){st.plain++;return}
+        let U,V,Wx,o,T,n,kind,seed=1+(pi*37)%211;
+        if(mC){ // CLT：厚度軸＝最大平面法向；主紋＝與原廠 L 最接近的邊
+          const la=f.eA[1]-f.eA[0],lb=f.eB[1]-f.eB[0],L=d.L/10;
+          const grainA=(la>=lb)===true;let useA=Math.abs(la-L)<=Math.abs(lb-L);if(!(L>0))useA=grainA;
+          U=useA?f.A:f.B;V=useA?f.B:f.A;Wx=f.W;o=[useA?f.eA[0]:f.eB[0],useA?f.eB[0]:f.eA[0],f.eW[0]];
+          T=f.eW[1]-f.eW[0];n=+mC[2];kind=1;st.clt++;
+        }else{ // GLT：主紋＝最長軸；層板疊的方向＝斷面兩軸中較接近垂直者
+          const ax=[[f.W,f.eW],[f.A,f.eA],[f.B,f.eB]].sort((a,b)=>(b[1][1]-b[1][0])-(a[1][1]-a[1][0]));
+          const r=ax.slice(1).sort((a,b)=>Math.abs(b[0][2])-Math.abs(a[0][2]));
+          U=ax[0][0];Wx=r[0][0];V=r[1][0];o=[ax[0][1][0],r[1][1][0],r[0][1][0]];
+          T=r[0][1][1]-r[0][1][0];n=Math.max(1,Math.round(T/GLAM));kind=2+(r[1][1][1]-r[1][1][0]);st.glt++;
+        }
+        for(let v=p.v0;v<p.v1;v++){const x=P[v*3],y=P[v*3+1],z=P[v*3+2];
+          wd[v*3]=x*U[0]+y*U[1]+z*U[2]-o[0];wd[v*3+1]=x*V[0]+y*V[1]+z*V[2]-o[1];wd[v*3+2]=x*Wx[0]+y*Wx[1]+z*Wx[2]-o[2];
+          wp[v*4]=T;wp[v*4+1]=n;wp[v*4+2]=kind;wp[v*4+3]=seed}});
+      geo.setAttribute('aWd',new THREE.BufferAttribute(wd,3));geo.setAttribute('aWp',new THREE.BufferAttribute(wp,4));
+      st.verts+=nv;st.bytes+=wd.byteLength+wp.byteLength;
+      const m=g.mesh.material;m.onBeforeCompile=inject;m.customProgramCacheKey=()=>'wood1';m.needsUpdate=true});
+    st.ms=Math.round(performance.now()-t0);WD.stat=st;sync();
+  }
+  const GLSL=`
+uniform float uWood;varying vec3 vWd;varying vec4 vWp;
+float sdG;
+float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1.,0.)),f.x),mix(wh(i+vec2(0.,1.)),wh(i+vec2(1.,1.)),f.x),f.y);}
+// 順紋：a＝沿紋方向座標，c＝橫過紋的座標，id＝板條編號
+float longG(float a,float c,float id,float px,bool knots){
+  float w=wn(vec2(a*.012,id*3.1))*4.+wn(vec2(a*.05,c*.3+id))*.8;
+  float r=(c+w)/1.3;float line=pow(.5+.5*cos(6.2832*r),4.)*clamp(1.-px/1.,0.,1.)+.35*(wn(vec2(a*.004,c*.7+id))-.5);
+  float k=0.;
+  if(knots){float cell=floor(a/80.);float hh=wh(vec2(id,cell)+sdG);
+    if(hh<.12){vec2 ctr=vec2((cell+.2+.6*wh(vec2(cell,id+7.)))*80.,wh(vec2(id+3.,cell))*${BW}.);
+      vec2 d=vec2((a-ctr.x)/3.,(mod(c,${BW}.)-ctr.y)/1.8);float rr=length(d);
+      k=(1.-smoothstep(.6,1.,rr))*.55+(1.-smoothstep(1.,2.4,rr))*.18*clamp(1.-px/1.5,0.,1.);}}
+  return .16*line+k;
+}
+float endG(vec2 p,vec2 ctr,float px){float r=length(p-ctr)+wn(p*.4)*.6;float ring=pow(.5+.5*cos(6.2832*r/.7),4.)*clamp(1.-px/.6,0.,1.);return .14+.16*ring;}
+vec3 woodTone(){
+  float kind=floor(vWp.z+.5);if(uWood<.5||kind<.5)return vec3(1.);sdG=floor(vWp.w+.5);
+  vec3 P=vWd;vec3 dx=dFdx(P),dy=dFdy(P);vec3 N=abs(normalize(cross(dx,dy)));float px=max(length(dx)+length(dy),1e-4);
+  bool glt=kind>1.5;float T=vWp.x,nl=max(floor(vWp.y+.5),1.),lt=T/nl;float bw=glt?max(kind-2.,1.):${BW}.;
+  float li=clamp(floor(P.z/lt),0.,nl-1.);bool along=glt||mod(li,2.)<.5;float lc=(li+.5)*lt;
+  float dark=0.,tint=1.,seam=0.;
+  if(N.z>=N.x&&N.z>=N.y){                         // 板面（或 GLT 上下面）：最外層，沿 U 順紋
+    float id=floor(P.y/bw);tint=.9+.2*wh(vec2(id,sdG));
+    dark=longG(P.x,P.y+wh(vec2(id,1.))*9.,id,px,!glt);
+    float s=min(fract(P.y/bw),1.-fract(P.y/bw))*bw;seam=(1.-smoothstep(0.,max(px*.8,.12),s))*clamp(1.-px/4.,0.,1.)*(glt?0.:1.);
+  }else if(N.x>=N.y){                             // 端面（法向沿主紋）：順紋層看到年輪，橫紋層看到直紋
+    if(along){float id=floor(P.y/bw);tint=.88+.16*wh(vec2(id,li+sdG));
+      vec2 ctr=vec2((id+.2+.6*wh(vec2(id,li)))*bw,lc+(wh(vec2(li,id+5.))>.5?1.:-1.)*(glt?lt*.5+3.:lt*.5+bw*.35));
+      dark=endG(P.yz,ctr,px);
+      float s=min(fract(P.y/bw),1.-fract(P.y/bw))*bw;seam=glt?0.:(1.-smoothstep(0.,max(px*.8,.1),s))*.8;
+    }else{float id=li*13.+floor(P.x/bw);tint=.9+.2*wh(vec2(id,sdG));dark=longG(P.y,P.z*3.,id,px,false);}
+  }else{                                          // 側面（法向橫過主紋）
+    if(along){float id=li*13.+floor(P.y/bw);tint=.9+.2*wh(vec2(id,sdG));dark=longG(P.x,P.z*3.+id*2.,id,px,false);}
+    else{float id=floor(P.x/bw);tint=.88+.16*wh(vec2(id,li+sdG));
+      vec2 ctr=vec2((id+.2+.6*wh(vec2(id,li)))*bw,lc+(wh(vec2(li,id+5.))>.5?1.:-1.)*(lt*.5+bw*.35));
+      dark=endG(P.xz,ctr,px);
+      float s=min(fract(P.x/bw),1.-fract(P.x/bw))*bw;seam=(1.-smoothstep(0.,max(px*.8,.1),s))*.8;}
+  }
+  float glue=0.;if(N.z<max(N.x,N.y)&&nl>1.){float b=P.z/lt;float e=abs(b-floor(b+.5))*lt;if(b>.5&&b<nl-.5)glue=1.-smoothstep(0.,max(px*.7,.08),e);}
+  float f=tint*(1.-dark)*(1.-.45*seam)*(1.-.55*glue);
+  return vec3(f*1.02,f,f*.96);
+}
+`;
+  function inject(sh){
+    sh.uniforms.uWood=WD.u;
+    sh.vertexShader='attribute vec3 aWd;attribute vec4 aWp;varying vec3 vWd;varying vec4 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWd=aWd;vWp=aWp;');
+    sh.fragmentShader=GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=woodTone();');
+  }
+  const f0=window.frameInit;window.frameInit=function(){if(f0)f0.apply(this,arguments);if(!WD.done){WD.done=true;setup()}};
+  if(window.ready3d||(typeof ready3d!=='undefined'&&ready3d)){WD.done=true;setup()}
+  sync();
+})();
+</script>
 </body>
 </html>
