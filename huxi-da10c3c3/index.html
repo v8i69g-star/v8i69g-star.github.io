@@ -15,7 +15,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.6}
 .app{display:flex;height:100vh;height:100dvh}
 aside{width:420px;flex:none;overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
-main{flex:1;position:relative;min-width:0}
+main{flex:1;position:relative;min-width:0;background:#141518}
 #c{width:100%;height:100%;display:block;touch-action:none}
 a{color:var(--accent)}
 header{padding:16px 16px 8px}
@@ -111,7 +111,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 .top{position:absolute;left:12px;top:12px;display:flex;gap:6px}
 .top button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer}
 .lbl{position:absolute;transform:translate(-50%,-100%);pointer-events:none;font-size:12px;background:var(--panel);color:var(--ink);border:1.5px solid var(--warn);border-radius:6px;padding:2px 7px;white-space:nowrap}
-#load{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:var(--mute);font-size:14px;padding:16px;text-align:center;line-height:1.6;pointer-events:none}
+#load{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:#c9ccd6;font-size:14px;padding:16px;text-align:center;line-height:1.6;pointer-events:none}
 #load.err{color:var(--warn)}
 #bar{width:min(240px,70%);height:4px;border-radius:2px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
 #card{position:absolute;left:12px;bottom:12px;width:min(320px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
@@ -124,7 +124,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 @media (max-width:760px){#scnav{left:8px;right:52px;bottom:8px;transform:none;max-width:none;padding:5px 8px;gap:4px;font-size:12px}#scnav .t{flex:1 1 100%}#scnav .t small{display:none}#scnav button{padding:5px 8px;font-size:12px}#card:not([hidden])~#scnav .t{display:none}}
 #hovtip{position:absolute;z-index:4;pointer-events:none;background:rgba(20,20,20,.88);color:#fff;font-size:13px;line-height:1.4;padding:5px 9px;border-radius:6px;max-width:340px;box-shadow:0 2px 8px rgba(0,0,0,.25)}#hovtip[hidden]{display:none}#hovtip small{display:block;color:#bfe9cf;font-size:11.5px}
 #card .warnline{color:var(--todo);font-size:12px;margin-top:6px}
-@media (max-width:760px){.app{flex-direction:column;height:auto}main{height:50vh;height:50dvh;order:-1;flex:none;position:sticky;top:0;z-index:3;background:var(--bg)}aside{width:100%;border-right:0;overflow:visible}.hint{right:8px;bottom:8px;font-size:11px}#card{bottom:auto;top:48px;font-size:12.5px;max-height:calc(100% - 96px);overflow:auto}td,th{padding:6px 4px}.hide-s{display:none}}
+@media (max-width:760px){.app{flex-direction:column;height:auto}main{height:50vh;height:50dvh;order:-1;flex:none;position:sticky;top:0;z-index:3;background:#141518}aside{width:100%;border-right:0;overflow:visible}.hint{right:8px;bottom:8px;font-size:11px}#card{bottom:auto;top:48px;font-size:12.5px;max-height:calc(100% - 96px);overflow:auto}td,th{padding:6px 4px}.hide-s{display:none}}
 @media print{html,body{height:auto;background:#fff;color:#000;font-size:12px}.app{display:block;height:auto}main,.tabs,#pane-parts,#pane-issues,#pane-load{display:none!important}#pane-info{display:block!important}aside{width:auto;overflow:visible;border:0}.box{border:1px solid #bbb;background:none;break-inside:avoid}.b{border:1px solid currentColor;background:none!important}.muted,.tbd{color:#444}a{color:#000;text-decoration:none}.hide-s{display:table-cell!important}}
 .btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
 select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
@@ -145,6 +145,27 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 .t1113 td.nw{white-space:nowrap}
 .warnnote{font-size:12.5px;color:var(--todo);background:var(--todobg);border-radius:8px;padding:8px 10px;margin:0 0 10px;line-height:1.55}
 @media print{.t1113 tr.nr[hidden]{display:table-row!important}#pane-s1113{display:block!important;padding:0}#pane-s1113 .btn,#pane-s1113 .filters{display:none!important}.tblwrap{overflow:visible;border:0}.t1113{min-width:0}.t1113 tbody tr.on{outline:0;background:none}}
+
+/* ==== 3D HTML 技能對齊（2026-12-25）：工具列、中鍵輪盤、剖切 ==== */
+.top{right:84px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;z-index:2}.top::-webkit-scrollbar{display:none}
+.top button{white-space:nowrap;flex:none}.top button.needsel:disabled{opacity:.45;cursor:default}
+.top .tsep{flex:none;width:1px;background:rgba(255,255,255,.25);margin:2px 2px}
+#tSec.on{background:#e4572e;color:#fff;border-color:#e4572e}
+#selN{flex:none;align-self:center;font-size:12px;color:#fff;background:#c8641e;border-radius:10px;padding:1px 8px;white-space:nowrap}
+#secp{position:absolute;left:12px;top:52px;width:min(360px,calc(100% - 96px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#secp .t{display:flex;gap:8px;align-items:center;margin-bottom:4px}#secp .t b{flex:1}
+#secp .r{display:grid;grid-template-columns:58px minmax(40px,1fr) 70px auto;gap:6px;align-items:center;min-height:30px}
+#secp .r.off>:not(label){opacity:.35}#secp label{white-space:nowrap;cursor:pointer}
+#secp input[type=range]{width:100%;min-width:0}#secp output{font-variant-numeric:tabular-nums;text-align:right;font-size:12px}
+#secp .note{color:var(--mute);font-size:11.5px;margin-top:4px;line-height:1.5}
+#ring{position:absolute;inset:0;z-index:20;display:none;background:rgba(8,9,12,.62);backdrop-filter:blur(5px) saturate(.6);-webkit-backdrop-filter:blur(5px) saturate(.6);cursor:crosshair;user-select:none}
+#ring svg{position:absolute;inset:0;width:100%;height:100%}
+#ring .sec{fill:rgba(22,24,30,.94);stroke:rgba(255,255,255,.14);stroke-width:1.5}
+#ring .sec.hot{fill:#c8641e;stroke:#ffd2a8;stroke-width:2.5}
+#ring text{text-anchor:middle;dominant-baseline:middle;pointer-events:none;fill:#fff;font-weight:700}
+#ring .ctr{fill:rgba(14,15,19,.97);stroke:rgba(255,255,255,.22);stroke-width:2}
+#ring #rgD{font-weight:400;fill:#c9ccd6}
+@media (max-width:760px){.top{left:8px;top:8px;right:80px}#secp{top:44px;left:8px;width:calc(100% - 92px)}}
 </style>
 </head>
 <body>
@@ -308,7 +329,7 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 <main>
   <canvas id="c"></canvas>
   <div id="load"><span id="loadt">模型載入中…</span><div id="bar"><i></i></div></div>
-  <div class="top"><button id="reset">全部顯示</button><button id="xray">半透明</button><button id="bso" aria-pressed="false">放樣模式</button><button id="blayer" aria-pressed="false">圖層</button></div>
+  <div class="top"><button id="reset" title="取消隱藏、半透明與只顯示所選">全部顯示</button><button id="xray" title="整棟半透明">半透明</button><button id="bso" aria-pressed="false">放樣模式</button><button id="blayer" aria-pressed="false">圖層</button><span class="tsep"></span><button id="tHide" class="needsel" title="把所選構件藏起來">隱藏所選</button><button id="tGhost" class="needsel" title="所選構件變半透明">所選半透明</button><button id="tIso" class="needsel" title="其他構件全部藏起">只顯示所選</button><button id="tClr" class="needsel" title="取消目前選取">清除選取</button><button id="tHome" title="鏡頭回到整棟全景">全景</button><button id="tSec" aria-pressed="false" title="X／Y／Z 剖切">剖切</button><span id="selN" hidden></span></div><div id="secp" hidden></div><div id="ring"></div>
   <div id="layers" hidden></div>
   <div id="labels"></div>
   <div id="card" hidden></div>
@@ -316,7 +337,7 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
   <div id="msnap" hidden><div class="t">吸附</div><label><input type="checkbox" data-s="end" checked>端點</label><label><input type="checkbox" data-s="mid" checked>中點</label><label><input type="checkbox" data-s="perp" checked>垂足（對第一點）</label><label><input type="checkbox" data-s="near" checked>最近點（表面）</label></div>
   <div id="mres" hidden></div><div id="scnav" hidden></div><div id="mlay"></div>
   <div id="nav" aria-label="導覽列"><button id="nvorbit" class="on" title="環轉（左鍵拖曳旋轉）">⟳</button><button id="nvpan" title="平移（左鍵拖曳平移）">✋</button><hr><button id="nvin" title="放大">＋</button><button id="nvout" title="縮小">－</button><button id="nvfit" title="縮放到全部">⤢</button><hr><button id="nvmeas" title="兩點量距（點兩下量距離；Esc 或再按一次結束）">📏</button><button id="nvsnap" title="吸附設定">⌖</button><hr><button id="nviso" title="等角視圖">◩</button><button id="nvbot" title="仰視（從下往上看）">下</button></div>
-  <div class="hint" id="hint">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・右上視角方塊切換視圖・📏 兩點量距</div>
+  <div class="hint" id="hint">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・Ctrl／Shift＋點＝加選・中鍵＝快捷選單・右上視角方塊切換視圖・📏 兩點量距</div>
 </main>
 </div>
 <script>
@@ -358,8 +379,8 @@ document.querySelectorAll('td.tel').forEach(td=>{
 const COLOR={
  'CLT 牆（2F 起）':'#c8925a','CLT 牆（3F 起）':'#d9a873','3F CLT 樓版':'#b77b45','屋頂 CLT 板':'#e3bf8c',
  '梁／楣樑（GLT、CLT）':'#8f5427','屋頂梁／其他木構':'#a86a3a','樓梯／其他木構':'#9c6b45',
- '鋼柱':'#5d6670','鋼梁':'#7b858f','其他鋼件':'#98a2ab','開槽鋼板':'#8a939c','牆面鋼板':'#69737c','角托架':'#4f5961',
- '抗拉五金 Hold Down':'#46505a','CLT 基礎鐵件':'#8796a5','基準板':'#a89e8a','化學毛栓':'#6b7581','預埋彎鉤':'#8c7f6e','接頭':'#3e4750','無收縮砂漿':'#b9b5ad','RC 基礎與樓版（參考）':'#cfcac2','RC 2F 樓版（補建示意）':'#d9d2c3'};
+ '鋼柱':'#c3c9d6','鋼梁':'#b4bccc','其他鋼件':'#d0d5df','開槽鋼板':'#b9c2ec','牆面鋼板':'#a9b4e6','角托架':'#c6cdf0',
+ '抗拉五金 Hold Down':'#9fabe2','CLT 基礎鐵件':'#b9c2ec','基準板':'#c9c2b0','化學毛栓':'#aeb6d8','預埋彎鉤':'#c2b8a6','接頭':'#a4aed6','無收縮砂漿':'#b9b5ad','RC 基礎與樓版（參考）':'#cfcac2','RC 2F 樓版（補建示意）':'#d9d2c3'};
 const ORDER=['CLT 牆（2F 起）','CLT 牆（3F 起）','3F CLT 樓版','屋頂 CLT 板','梁／楣樑（GLT、CLT）','屋頂梁／其他木構','樓梯／其他木構','鋼柱','鋼梁','其他鋼件','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭','無收縮砂漿','RC 基礎與樓版（參考）','RC 2F 樓版（補建示意）'];
 const TIMBER=ORDER.slice(0,7), STEEL=['鋼柱','鋼梁','其他鋼件'], HW=['開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭','無收縮砂漿'];
 const W=['CLT 牆（2F 起）','CLT 牆（3F 起）'];
@@ -501,8 +522,9 @@ function build3d(groups){
     else if(d.pieces){g.pieces=d.pieces;g.fullIdx=d.idx;g.visList=d.pieces.map(p=>[p.t0,p])}   // 鐵件：逐件可點選，不參與裝載篩選
     if(!g.fullIdx)g.fullIdx=d.idx;
     const mat=new THREE.MeshPhongMaterial({color:per?'#ffffff':(COLOR[d.key]||'#999'),vertexColors:!!per,side:THREE.DoubleSide,flatShading:true,shininess:0,specular:0x000000});
+    if(!TIMBER.includes(d.key)){mat.polygonOffset=true;mat.polygonOffsetFactor=1;mat.polygonOffsetUnits=1}
     const mesh=new THREE.Mesh(geo,mat); scene.add(mesh);
-    if(TIMBER.includes(d.key)){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:0x5a3a1e,transparent:true,opacity:.35}));mesh.add(e)}
+    if(TIMBER.includes(d.key)){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:0x3a2a1a,transparent:true,opacity:.75}));mesh.add(e)}
     g.mesh=mesh;
     all.expandByPoint(new THREE.Vector3(...g.bmin));all.expandByPoint(new THREE.Vector3(...g.bmax));
   });
@@ -731,16 +753,17 @@ function setMeas(on){measOn=on;$('nvmeas').classList.toggle('on',on);if(on){if(t
   addEventListener('keydown',e=>{if(e.key==='Escape'&&measOn)setMeas(false)})})();
 function setupPicking(){const ray=new THREE.Raycaster(),v=new THREE.Vector2();let down=null;
   canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
-  canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
+  canvas.addEventListener('pointerup',e=>{if(!down||e.button>0)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
     if(moved>(e.pointerType!=='mouse'?14:6)||dt>(e.pointerType!=='mouse'?900:700))return;   // 拖曳旋轉不當成點選（手指容許較大晃動）
     if(measOn){measClick(e);return}
     const r=canvas.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);
     if(b1113){const hs=ray.intersectObjects(s1113Over,false)[0];if(hs){const r=s1113Row(hs.object,hs.faceIndex);if(r){select1113(r,false,true);return}}}
     const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible);const hit=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];
-    if(!hit){clearPick();return}
+    const add=(e.ctrlKey||e.shiftKey||e.metaKey)&&typeof addPick==='function';
+    if(!hit){if(!add)clearPick();return}   // 點空白只清除選取；鏡頭、隱藏不動
     const k=keys.find(x=>G[x].mesh===hit.object),g=G[k];
-    if(g.visList){const p=pieceAt(g,hit.faceIndex);if(p)pick(k,p,false);return}
-    pick(k,compPiece(k,g.triMap?g.triMap[hit.faceIndex]:hit.faceIndex),false)})}
+    const p=g.visList?pieceAt(g,hit.faceIndex):compPiece(k,g.triMap?g.triMap[hit.faceIndex]:hit.faceIndex);if(!p)return;
+    if(add)addPick(k,p);else pick(k,p,false)})}
 
 // ==== 圖層開關與單件隱藏（2026-11-18）====
 // 逐件類別（木構、CLT 基礎鐵件）用 p._hid；其他類別沒有逐件資料，依網格相連分件，隱藏的三角面記在 HID[k]
@@ -1142,7 +1165,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   canvas.addEventListener('pointerleave',hovClear);canvas.addEventListener('pointerdown',()=>{if(tip)tip.hidden=true});
 
   canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
-  canvas.addEventListener('pointerup',e=>{if(!down||!S.data)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;const touch=e.pointerType!=='mouse';if(mv>(touch?14:6)||dt>(touch?900:700))return;
+  canvas.addEventListener('pointerup',e=>{if(!down||!S.data||e.button>0)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;const touch=e.pointerType!=='mouse';if(mv>(touch?14:6)||dt>(touch?900:700))return;
     // 螺絲很細，改用螢幕距離挑最近的一支（滑鼠 14 px、手指 30 px 內）
     const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,w=r.width,hh=r.height,vv=new THREE.Vector3();let best=null;
     for(const t of S.data.types){if(!S.on[t.k])continue;const P=S.data.p[t.k];for(let i=0;i<P.length;i+=6){vv.set(P[i]/10-1718.419,P[i+1]/10-1775.155,P[i+2]/10);const dc=vv.distanceTo(cam.position);vv.project(cam);if(vv.z>1)continue;
@@ -1152,6 +1175,105 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(o&&o.distance<best.dc-25&&!xray)return;   // 實體顯示時，被木構擋住超過 25 cm 的不選
     const h={object:{userData:{screw:best.k}},instanceId:best.i};
     setTimeout(()=>{if(typeof clearPick==='function')clearPick();select(h.object.userData.screw,h.instanceId)},0)});
+})();
+</script>
+<script>
+// ==== 3D HTML 技能對齊（2026-12-25）====
+// 多選（Ctrl／Shift＋點）、工具列與中鍵輪盤（隱藏／半透明／只顯示所選／全部恢復／全景／清除選取）、
+// X／Y／Z 剖切、鋼構與五金藍色線框、選取時其他構件淡化。原有功能不改，只在外面包一層。
+(function tools3d(){
+  const selMat=()=>new THREE.MeshPhongMaterial({color:'#e4572e',flatShading:true,side:THREE.DoubleSide,shininess:0,specular:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  let extras=[];            // 加選的件：{k,p,mesh}；主選仍是原本的 selPiece／overlay（資料卡顯示最後點的那件）
+  const ghosts=[];          // 所選半透明：原件隱藏，另放半透明替身（不能點）
+  const cmin=p=>p._min!=null?p._min:(p._min=p.tris.reduce((a,b)=>a<b?a:b,Infinity));
+  const same=(a,b)=>a.k===b.k&&(a.p===b.p||(a.p.comp&&b.p.comp&&cmin(a.p)===cmin(b.p)));
+  const subMesh=(k,p,mat)=>{const g=G[k],geo=new THREE.BufferGeometry();geo.setAttribute('position',g.mesh.geometry.attributes.position);
+    geo.setIndex(new THREE.BufferAttribute(p.comp?p.idx:g.fullIdx.slice(p.t0*3,p.t1*3),1));const m=new THREE.Mesh(geo,mat);m.raycast=()=>{};scene.add(m);return m};
+  const drop=m=>{scene.remove(m);m.geometry.dispose()};
+  window.selList=()=>(selPiece?[{k:selPiece.k,p:selPiece.p}]:[]).concat(extras.map(e=>({k:e.k,p:e.p})));
+  function selUI(){const n=selList().length;document.querySelectorAll('.top .needsel').forEach(b=>b.disabled=!n);
+    const el=$('selN');el.hidden=n<2;el.textContent='已選 '+n+' 件';if(ready3d)apply()}
+  const _pick=pick;pick=function(k,p,fly){_pick(k,p,fly);selUI()};
+  const _clear=clearPick;clearPick=function(){extras.forEach(e=>drop(e.mesh));extras=[];_clear();selUI()};
+  window.addPick=function(k,p){
+    if(!selPiece){pick(k,p,false);return}
+    if(same(selPiece,{k,p})){const e=extras.pop();if(!e){clearPick();return}drop(e.mesh);pick(e.k,e.p,false);return}
+    const j=extras.findIndex(e=>same(e,{k,p}));if(j>=0){drop(extras[j].mesh);extras.splice(j,1);selUI();requestRender();return}
+    extras.push({k:selPiece.k,p:selPiece.p,mesh:subMesh(selPiece.k,selPiece.p,selMat())});pick(k,p,false)};
+  function bboxList(L){const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];L.forEach(({p})=>{for(let i=0;i<3;i++){a[i]=Math.min(a[i],p.bmin[i]);b[i]=Math.max(b[i],p.bmax[i])}});return [a,b]}
+  function hideList(L){const ks=new Set();L.forEach(({k,p})=>{ks.add(k);if(p.comp){const H=HID[k]=HID[k]||new Set();H._n=(H._n||0)+1;p.tris.forEach(t=>H.add(t))}else p._hid=true});
+    clearPick();ks.forEach(rebuildGroup);layerSync();apply()}
+  const ACT={
+    hide(){const L=selList();if(L.length)hideList(L)},
+    ghost(){const L=selList();if(!L.length)return;
+      L.forEach(({k,p})=>ghosts.push(subMesh(k,p,new THREE.MeshPhongMaterial({color:COLOR[k]||'#999',flatShading:true,side:THREE.DoubleSide,shininess:0,specular:0,transparent:true,opacity:.22,depthWrite:false}))));hideList(L)},
+    iso(){const L=selList();if(!L.length)return;const ks=new Set(L.map(x=>x.k));
+      for(const k in G){const g=G[k];if(!g.mesh)continue;if(!ks.has(k)){g.vis=false;continue}
+        const mine=L.filter(x=>x.k===k);
+        if(g.pieces&&!mine.some(x=>x.p.comp)){const keep=new Set(mine.map(x=>x.p));g.pieces.forEach(p=>p._hid=!keep.has(p))}
+        else{const keep=new Set();mine.forEach(x=>x.p.tris&&x.p.tris.forEach(t=>keep.add(t)));const H=new Set();const nt=g.fullIdx.length/3;for(let t=0;t<nt;t++)if(!keep.has(t))H.add(t);H._n=1;HID[k]=H}
+        g.vis=true;rebuildGroup(k)}
+      syncEyes();layerSync();apply();const [a,b]=bboxList(L);frame(new THREE.Vector3(...a).addScalar(-60),new THREE.Vector3(...b).addScalar(60))},
+    restore(){$('reset').click()},
+    home(){if(ready3d&&all)frame(all.min,all.max)},
+    clear(){clearPick()}};
+  const _unhide=unhideAll;unhideAll=function(){ghosts.splice(0).forEach(drop);_unhide();requestRender()};
+  $('tHide').onclick=ACT.hide;$('tGhost').onclick=ACT.ghost;$('tIso').onclick=ACT.iso;$('tClr').onclick=ACT.clear;$('tHome').onclick=ACT.home;selUI();
+
+  // ---- 選取時其他構件淡化；鋼構、五金藍色線框 ----
+  const _apply=apply;apply=function(){_apply();if(!ready3d)return;
+    const L=selList(),pk=L.length>0&&!sel.size;
+    for(const k in G){const g=G[k],m=g.mesh&&g.mesh.material;if(!m)continue;
+      if(pk){m.transparent=true;m.opacity=Math.min(m.opacity,.1);m.depthWrite=false;m.needsUpdate=true}
+      const e=g.edge;if(e){e.visible=!(HID[k]&&HID[k].size)&&!(g.pieces&&g.pieces.some(p=>p._hid));e.material.opacity=m.transparent?Math.min(.6,m.opacity*1.5):.6}}
+    requestRender()};
+  const EDGE=['鋼柱','鋼梁','其他鋼件','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭'];
+  // 手機（觸控）記憶體有限：三角面超過 12 萬的類別不畫線框（全部畫約 124 萬段線）
+  function edgesLater(){const q=EDGE.filter(k=>G[k]&&G[k].mesh&&!G[k].edge&&!(touch&&G[k].fullIdx.length/3>120000));
+    const step=()=>{const k=q.shift();if(!k)return;const g=G[k],src=new THREE.BufferGeometry();src.setAttribute('position',g.mesh.geometry.attributes.position);src.setIndex(new THREE.BufferAttribute(g.fullIdx,1));
+      const e=new THREE.LineSegments(new THREE.EdgesGeometry(src,28),new THREE.LineBasicMaterial({color:0x1f2fd6,transparent:true,opacity:.6}));src.dispose();e.raycast=()=>{};g.mesh.add(e);g.edge=e;apply();setTimeout(step,30)};
+    setTimeout(step,300)}
+  (function wait(){if(ready3d)edgesLater();else setTimeout(wait,500)})();
+
+  // ---- 中鍵輪盤（範本 F004／F012 做法）----
+  const ringEl=$('ring'),RING=[['hide','隱藏','把所選構件藏起來'],['ghost','半透明','所選構件變半透明'],['iso','只顯示所選','其他構件全部藏起'],['restore','全部恢復','取消隱藏、半透明與只顯示所選'],['home','全景','鏡頭回到整棟全景'],['clear','清除選取','取消目前選取']];
+  let ring=null;const RST=Math.PI*2/RING.length;
+  function openRing(e){const w=main.clientWidth,h=main.clientHeight,b=main.getBoundingClientRect(),R=Math.max(96,Math.min(w,h)*.12),r0=R*.36,mx=Math.max(R,150)+8;
+    const cx=Math.min(Math.max(e.clientX-b.left,mx),w-mx),cy=Math.min(Math.max(e.clientY-b.top,R+8),h-R-44);ring={cx,cy,r0,hot:-1};
+    const P=(a,r)=>`${(cx+Math.cos(a)*r).toFixed(1)} ${(cy+Math.sin(a)*r).toFixed(1)}`;
+    ringEl.innerHTML=`<svg viewBox="0 0 ${w} ${h}">`+RING.map(([,t],j)=>{const am=-Math.PI/2+j*RST,a0=am-RST/2+.03,a1=am+RST/2-.03,q=(r0+R)/2;
+      return `<path class="sec" d="M${P(a0,r0)} L${P(a0,R)} A${R} ${R} 0 0 1 ${P(a1,R)} L${P(a1,r0)} A${r0} ${r0} 0 0 0 ${P(a0,r0)}Z"/><text x="${cx+Math.cos(am)*q}" y="${cy+Math.sin(am)*q}" font-size="${t.length>4?12:13}">${t}</text>`}).join('')+
+      `<circle class="ctr" cx="${cx}" cy="${cy}" r="${r0*.92}"/><text id="rgT" x="${cx}" y="${cy}" font-size="13"></text><rect class="ctr" x="${cx-150}" y="${cy+R+10}" width="300" height="26" rx="13"/><text id="rgD" x="${cx}" y="${cy+R+23}" font-size="13"></text></svg>`;
+    ringEl.style.display='block';ctl.enabled=false;setHot(-1)}
+  function setHot(j){ring.hot=j;ringEl.querySelectorAll('.sec').forEach((d,k)=>d.classList.toggle('hot',k===j));$('rgT').textContent=j<0?'選擇':RING[j][1];$('rgD').textContent=j<0?`移到格子放開執行；中央放開＝取消（已選 ${selList().length}）`:RING[j][2]}
+  function closeRing(run){if(!ring)return;const j=ring.hot;ring=null;ringEl.style.display='none';ctl.enabled=true;if(run&&j>=0)ACT[RING[j][0]]()}
+  function ringWheel(e){if(!ring)return;e.preventDefault();e.stopPropagation();const n=RING.length,s=e.deltaY>0?1:-1;setHot(ring.hot<0?(s>0?0:n-1):(ring.hot+s+n)%n)}
+  [canvas,ringEl].forEach(x=>x.addEventListener('wheel',ringWheel,{capture:true,passive:false}));
+  canvas.addEventListener('pointerdown',e=>{if(e.button===1&&ready3d){e.preventDefault();openRing(e)}});
+  canvas.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});canvas.addEventListener('auxclick',e=>e.preventDefault());
+  addEventListener('pointermove',e=>{if(!ring)return;const b=main.getBoundingClientRect(),dx=e.clientX-b.left-ring.cx,dy=e.clientY-b.top-ring.cy;
+    const j=Math.hypot(dx,dy)<ring.r0?-1:Math.round(((Math.atan2(dy,dx)+Math.PI*2.5)%(Math.PI*2))/RST)%RING.length;if(j!==ring.hot)setHot(j)});
+  addEventListener('pointerup',e=>{if(e.button===1)closeRing(true)});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&ring)closeRing(false)});
+  (function noDolly(){if(ctl){ctl.mouseButtons.MIDDLE=-1}else setTimeout(noDolly,300)})();   // 中鍵改開輪盤；縮放用滾輪、平移用右鍵
+
+  // ---- 剖切 X／Y／Z（可同時開；切面不填色，看得到構件內面）----
+  const SEC=['x','y','z'].map((a,i)=>({a,i,on:false,flip:false,at:0,lo:0,hi:1,plane:null}));let patched=false;
+  function patchRay(){if(patched)return;patched=true;const io=THREE.Raycaster.prototype.intersectObjects;
+    THREE.Raycaster.prototype.intersectObjects=function(o,r,t){const h=io.call(this,o,r,t),P=renderer&&renderer.clippingPlanes;if(!P||!P.length)return h;return h.filter(x=>P.every(pl=>pl.distanceToPoint(x.point)>=-0.05))}}
+  function secApply(){const act=SEC.filter(s=>s.on);act.forEach(s=>{const n=new THREE.Vector3();n.setComponent(s.i,s.flip?1:-1);s.plane=s.plane||new THREE.Plane();s.plane.set(n,s.flip?-s.at:s.at)});
+    if(renderer)renderer.clippingPlanes=act.map(s=>s.plane);const b=$('tSec');b.classList.toggle('on',!$('secp').hidden||act.length>0);b.setAttribute('aria-pressed',act.length?'true':'false');requestRender()}
+  function secPanel(){const box=$('secp');if(!ready3d||!all)return;patchRay();
+    SEC.forEach(s=>{if(s.hi===1){s.lo=Math.floor(all.min.getComponent(s.i));s.hi=Math.ceil(all.max.getComponent(s.i));s.at=Math.round((s.lo+s.hi)/2)}});
+    box.innerHTML='<div class="t"><b>剖切</b><button class="btn" id="secoff">全部關閉</button><button class="btn" id="secx" aria-label="關閉">×</button></div>'+
+      SEC.map(s=>`<div class="r${s.on?'':' off'}" data-s="${s.a}"><label><input type="checkbox"${s.on?' checked':''}> ${s.a.toUpperCase()} 向</label><input type="range" min="${s.lo}" max="${s.hi}" step="1" value="${s.at}" aria-label="${s.a.toUpperCase()} 剖切位置"><output></output><button class="btn" data-f="1" title="改看另一側">反向</button></div>`).join('')+
+      '<div class="note">位置為網站座標（cm，顯示 mm）；X＝東西、Y＝南北（北＝+Y 待確認）、Z＝高程。切面不填色；被切掉的部分不能點選或量距。</div>';
+    box.querySelectorAll('.r').forEach(r=>{const s=SEC.find(x=>x.a===r.dataset.s),[c,g]=r.querySelectorAll('input'),o=r.querySelector('output');
+      const show=()=>{o.textContent=(s.at*10).toLocaleString('en-US')+' mm';r.classList.toggle('off',!s.on)};show();
+      c.onchange=()=>{s.on=c.checked;show();secApply()};g.oninput=()=>{s.at=+g.value;if(!s.on){s.on=true;c.checked=true}show();secApply()};
+      r.querySelector('[data-f]').onclick=()=>{s.flip=!s.flip;if(!s.on){s.on=true;c.checked=true;show()}secApply()}});
+    $('secoff').onclick=()=>{SEC.forEach(s=>s.on=false);secPanel();secApply()};$('secx').onclick=()=>{box.hidden=true;secApply()}}
+  $('tSec').onclick=()=>{const box=$('secp');box.hidden=!box.hidden;if(!box.hidden)secPanel();secApply()};
 })();
 </script>
 </body>
