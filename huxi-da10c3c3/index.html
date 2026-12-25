@@ -187,7 +187,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 <header>
   <h1>湖西鄉立圖書館｜木構工程現場資訊</h1>
   <p>3D 模型圖層、放樣、構件與裝載計畫。</p>
-  <span class="upd">最後更新：2026-12-25</span>
+  <span class="upd">最後更新：2026-12-26</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="layers" aria-selected="true">圖層</button>
@@ -522,8 +522,8 @@ function ironCard(p){const t=p.grp==='250'?'「250」組（A：規格型，長�
 // ==== 五金產品名稱（2026-12-25）：BG&E 模型畫的是 Rothoblaas／Pitzl／Soltech 原設計，實際採購 Eurotec（依訂單 12610-13639）====
 // 依件的實際量測長度判別型號；件數為模型逐件統計，訂購數取自 Eurotec 訂單與 BG&E REV09 替代料單
 const HWP={
-  TTF200:{eu:'954088',name:'剪力角片 平型 H-H（木對木）',spec:'230 × 70 × 70 mm',orig:'Rothoblaas TTF200',om:'200 × 71 × 71',n:39,ord:39,scr:'BG&E 模型每件 60 支 LBS550 5×50（→ Eurotec 945233 角片螺絲 5×50）'},
-  TTS240:{eu:'954180',name:'CLT 系統角片',spec:'230 × 120 × 80 × 4 mm',orig:'Rothoblaas TTS240',om:'240 × 130 × 130',n:4,ord:4,scr:'Eurotec 建議 WBS 5×60 每件 86 支（945344）'},
+  TTF200:{eu:'954088',name:'剪力角片 平型 H-H（木對木）',spec:'230 × 70 × 70 mm',orig:'Rothoblaas TTF200',om:'200 × 71 × 71',n:39,ord:39,scr:'原廠規格書：每件斜孔 24 支 Paneltwistec 5×120、直孔 6 支角片螺絲 5×25，加 KonstruX 10×125 共 5 支（訂單 12610-13639 沒有 10×125，待確認）。BG&E 模型畫的 60 支 5×50 是原設計 TTF200 的鎖法，不適用這款'},
+  TTS240:{eu:'954180',name:'CLT 系統角片',spec:'230 × 120 × 80 × 4 mm',orig:'Rothoblaas TTS240',om:'240 × 130 × 130',n:4,ord:4,scr:'原廠規格書：角片螺絲 Ø5，直肢 43 支、橫肢 43 支，共 86 支（5×60 為 945344）。BG&E 模型畫的 8×80 是原設計 TTS240 的鎖法，這款的孔是 Ø5'},
   WHTPT600:{eu:'954190',name:'HighLoad 拉力連接板 HH640',spec:'634 × 90 × 3 mm',orig:'Rothoblaas WHTPT600',om:'594 × 91',n:25,ord:25,scr:'Eurotec 建議 WB Strong 8×100 每件 30 支（975817）'},
   WHTPT720:{eu:'954191',name:'HighLoad 拉力連接板 HH760',spec:'762 × 115 × 4 mm',orig:'Rothoblaas WHTPT720',om:'722 × 118',n:37,ord:37,scr:'Eurotec 建議 WB Strong 8×100 每件 56 支（975817）'},
   PITZL:{orig:'Pitzl HVP 88318.1000（隱藏式接頭）',om:'180 × 80 × 12',n:3,todo:'BG&E 替代料單列 Eurotec 944881 Magnus M 70×180 或 944012 Connecto H175 B75，但不在 Eurotec 訂單 12610-13639 內，實際用什麼待確認'},
@@ -553,10 +553,10 @@ function hwCardRows(k,p){const id=hwKey(k,p),d=HWP[id];if(!d)return null;const d
   else if(d.todo)h+=`<dt>實際採購</dt><dd><span class="warnline" style="display:inline">待確認</span></dd>`;
   else h+=`<dt>實際</dt><dd>${esc(d.own)}</dd>`;
   h+=`<dt>原設計</dt><dd>${esc(d.orig)}（BG&amp;E REV09 模型）</dd>`;
-  h+=`<dt>模型尺寸</dt><dd>${dm[0]} × ${dm[1]} × ${dm[2]} mm（大→小，沿構件方向量）</dd>`;
+  const eu=!!(p._eu&&d.eu);h+=`<dt>${eu?'實購尺寸':'模型尺寸'}</dt><dd>${dm[0]} × ${dm[1]} × ${dm[2]} mm（${eu?'原廠 IFC，大→小':'大→小，沿構件方向量'}）</dd>`;
   h+=`<dt>數量</dt><dd>模型 ${d.n} 件${d.ord!=null?`／訂購 ${d.ord} 件${d.ord===d.n?'（無備品）':''}`:''}</dd>`;
   if(d.scr)h+=`<dt>螺絲</dt><dd>${esc(d.scr)}</dd>`;
-  let note=d.eu?'模型畫的是原設計 Rothoblaas 的尺寸；現場實物是 Eurotec，外形與孔位不同，以實物為準。':'';
+  let note=!d.eu?'':eu?'主畫面這一件已換成實購的 Eurotec 造型，擺放位置是示意（對齊方式見「顯示」分頁）。3D 上的螺絲仍是原設計 Rothoblaas 的點位，和這片的孔對不上，不可拿來定孔位。':'主畫面這一件是原設計 Rothoblaas 的造型；現場實物是 Eurotec，外形與孔位不同，以實物為準。';
   if(d.todo)note=d.todo;
   return {title:d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:id==='PITZL'?'Pitzl 隱藏式接頭':d.orig.replace(/^Soltech /,''),rows:h,note}}
 function compCard(k,p){const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*10));const hw=hwCardRows(k,p);
@@ -1062,7 +1062,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     h+=`<dt${hs}>位置</dt><dd${hs}>X ${x}　Y ${y}　Z ${z}（mm）</dd></dl>`;
     if(r)h+='<div class="muted hide-s" style="font-size:11.5px;margin-top:4px">間距取自 BG&amp;E REV09 模型逐支位置（同規格、同方向、相鄰中心距）；亮綠色＝本區全部螺絲。</div>';
     h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${r?'<button class="btn" id="scfit">放大到本區</button>':''}<button class="btn" id="sconly">只顯示此規格</button><button class="btn${hs?' hide-s':''}" id="schide">隱藏此規格</button><button class="btn${hs?' hide-s':''}" id="scloc">逐區瀏覽此規格</button></div>`;
-    c.innerHTML=h;c.hidden=false;c.querySelector('.x').onclick=()=>{clearSel();c.hidden=true;requestRender()};
+    c.innerHTML=h;c.hidden=false;if(window.euCard)euCard(c,{eu:t.eu,name:t.k,line:t.line});c.querySelector('.x').onclick=()=>{clearSel();c.hidden=true;requestRender()};
     if(r)$('scfit').onclick=()=>{const [a,b]=bbox(t.k,r.ids),pad=60;frame(new THREE.Vector3(toCm(a[0],0)-pad,toCm(a[1],1)-pad,a[2]/10-pad),new THREE.Vector3(toCm(b[0],0)+pad,toCm(b[1],1)+pad,b[2]/10+pad))};
     $('sconly').onclick=()=>{S.data.types.forEach(u=>S.on[u.k]=u.k===t.k);apply()};$('schide').onclick=()=>{S.on[t.k]=false;c.hidden=true;apply()};
     $('scloc').onclick=()=>{const cl=clusters(t.k,[t.k]),ci=cl.findIndex(g=>g.idx.some(e=>e[1]===i));c.hidden=true;clearSel();locate(t.k,ci<0?0:ci)}}
@@ -1161,7 +1161,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   const cmin=p=>p._min!=null?p._min:(p._min=p.tris.reduce((a,b)=>a<b?a:b,Infinity));
   const same=(a,b)=>a.k===b.k&&(a.p===b.p||(a.p.comp&&b.p.comp&&cmin(a.p)===cmin(b.p)));
   const subMesh=(k,p,mat)=>{const g=G[k],geo=new THREE.BufferGeometry();geo.setAttribute('position',g.mesh.geometry.attributes.position);
-    geo.setIndex(new THREE.BufferAttribute(p.comp?p.idx:g.fullIdx.slice(p.t0*3,p.t1*3),1));const m=new THREE.Mesh(geo,mat);m.raycast=()=>{};scene.add(m);return m};
+    geo.setIndex(new THREE.BufferAttribute(p.comp?p.idx:g.fullIdx.slice(p.t0*3,p.t1*3),1));const m=new THREE.Mesh(geo,mat);m.raycast=()=>{};m.userData.gk=k;scene.add(m);return m};
   const drop=m=>{scene.remove(m);m.geometry.dispose()};
   window.selList=()=>(selPiece?[{k:selPiece.k,p:selPiece.p}]:[]).concat(extras.map(e=>({k:e.k,p:e.p})));
   // 依 3D 區實際寬度切換窄版（視窗寬但左欄佔掉大半時，media query 判斷不到）
@@ -1267,6 +1267,13 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     const step=()=>{const k=q.shift();if(!k)return;const g=G[k];
       const e=new THREE.LineSegments(realEdges(g.mesh.geometry.attributes.position.array,g.fullIdx),new THREE.LineBasicMaterial({color:0x1f2fd6,transparent:true,opacity:.6}));e.raycast=()=>{};g.mesh.add(e);g.edge=e;edgeFilter(k);apply();setTimeout(step,30)};
     setTimeout(step,300)}
+  // 換掉某一類的網格（實購／原設計造型切換用）：清掉依三角面編號記的東西，線框重畫
+  window.hwRemesh=(k,pos,idx,eu)=>{const g=G[k];if(!g||!g.mesh)return;clearPick();
+    for(let i=ghosts.length-1;i>=0;i--)if(ghosts[i].userData.gk===k){drop(ghosts[i]);ghosts.splice(i,1)}
+    const old=g.mesh.geometry,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(new THREE.BufferAttribute(idx,1));
+    g.mesh.geometry=geo;old.dispose();g.fullIdx=idx;g._eu=eu||null;g.triMap=null;delete g._adj;delete g._list;delete g._hwc;delete HID[k];
+    if(g.edge){g.mesh.remove(g.edge);g.edge.geometry.dispose();const e=new THREE.LineSegments(realEdges(pos,idx),g.edge.material);e.raycast=()=>{};g.mesh.add(e);g.edge=e}
+    rebuildGroup(k);apply()};
   (function wait(){if(ready3d)edgesLater();else setTimeout(wait,500)})();
 
   // ---- 中鍵輪盤（範本 F004／F012 做法）----
@@ -1669,6 +1676,153 @@ main .top,#nav{display:none!important}
     b.textContent=mob.matches?(col?'▲':'▼'):(col?'▶':'◀');try{localStorage.setItem('huxiSbCol',col?'1':'0')}catch(e){}}
   b.onclick=()=>set(!app.classList.contains('sbcol'));mob.addEventListener('change',()=>set(app.classList.contains('sbcol')));
   let c=false;try{c=localStorage.getItem('huxiSbCol')==='1'}catch(e){}set(c)})();
+</script>
+<script>
+// ==== 實購造型（2026-12-26）：屬性分頁的原廠 IFC 小視窗，主畫面角片／拉力板「實購 Eurotec／原設計」切換 ====
+// 模型檔在 eu/：由 Eurotec BIM 元件庫的 IFC 轉出。小視窗點到才下載該型號；主畫面用的 4 種鐵件合成一檔。
+(function(){
+  const M={"main":"main.fe0b6cc5.bin","v":{"954088":{"f":"954088.23a66e58.bin","d":[70.0,230.0,70.0],"src":"2662_01431_Scherwinkel_flach_H-H.ifc"},"954180":{"f":"954180.5e1e26c8.bin","d":[230.0,80.0,120.0],"src":"2690_01353_Systemwinkel_CLT.ifc"},"954190":{"f":"954190.56b9f03c.bin","d":[3.0,90.0,634.0],"src":"2642_02046_Tension_Strap_Highload_640.ifc"},"954191":{"f":"954191.c462a138.bin","d":[4.0,115.0,762.0],"src":"2646_02047_Tension_Strap_Highload_720.ifc"},"975815":{"f":"975815.c3cc7923.bin","d":[13.5,13.5,64.5],"src":"3073_8x60_WBS_Strong_8xL.ifc"},"975816":{"f":"975816.0f15a054.bin","d":[13.5,13.5,84.5],"src":"3077_8x80_WBS_Strong_8xL.ifc"},"975817":{"f":"975817.8d9fc41b.bin","d":[13.5,13.5,104.5],"src":"3081_8x100_WBS_Strong_8xL.ifc"},"975819":{"f":"975819.3648624b.bin","d":[13.5,13.5,144.5],"src":"3089_8x140_WBS_Strong_8xL.ifc"},"975820":{"f":"975820.fa6e2cb4.bin","d":[13.5,13.5,164.5],"src":"3093_8x160_WBS_Strong_8xL.ifc"},"975821":{"f":"975821.6755329c.bin","d":[16.5,16.5,85.0],"src":"3097_10x80_WBS_Strong_10xL.ifc"},"975826":{"f":"975826.3a35a692.bin","d":[16.5,16.5,185.0],"src":"3117_10x180_WBS_Strong_10xL.ifc"},"904794":{"f":"904794.5bfc5709.bin","d":[14.5,14.5,220.0],"src":"2136_01007_KonstruX_ST_SK_8.0xL220.ifc"},"904795":{"f":"904795.1a774b2e.bin","d":[14.5,14.5,245.0],"src":"2156_01007_KonstruX_ST_SK_8.0xL245.ifc"},"904798":{"f":"904798.7638ced5.bin","d":[14.5,14.5,330.0],"src":"2235_01007_KonstruX_ST_SK_8.0xL330.ifc"},"904799":{"f":"904799.c034d1f5.bin","d":[14.5,14.5,375.0],"src":"2223_01007_KonstruX_ST_SK_8.0xL375.ifc"},"945233":{"f":"945233.dc81c86f.bin","d":[7.2,7.2,50.0],"src":"3126_02064_L50_Winkelbeschlagsschraube_A2_A4_D5xL_01.ifc"},"945344":{"f":"945344.887b3b74.bin","d":[7.2,7.2,60.0],"src":"3130_02064_L60_Winkelbeschlagsschraube_A2_A4_D5xL_01.ifc"}}};
+  // 螺絲辨識用尺寸（Eurotec 型錄）：[直徑, 長度, 頭徑, 螺紋長, 起子頭]
+  const SP={'945344':[5,60,7.2,51,'TX20'],'945233':[5,50,7.2,41,'TX20'],
+    '944715':[8,80,14.5,48,'TX40'],'944717':[8,120,14.5,66,'TX40'],'944718':[8,140,14.5,95,'TX40'],'944719':[8,160,14.5,95,'TX40'],'944722':[8,220,14.5,95,'TX40'],'944723':[8,240,14.5,95,'TX40'],'944724':[8,260,14.5,95,'TX40'],'944725':[8,280,14.5,95,'TX40'],'945690':[10,160,17.8,100,'TX50'],'945698':[10,320,17.8,100,'TX50'],
+    '975815':[8,60,13.5,50,'TX40'],'975816':[8,80,13.5,70,'TX40'],'975817':[8,100,13.5,90,'TX40'],'975819':[8,140,13.5,130,'TX40'],'975820':[8,160,13.5,150,'TX40'],'975821':[10,80,16.5,67.5,'TX40'],'975826':[10,180,16.5,167.5,'TX40'],
+    '904794':[8,220,14.5,210,'TX40'],'904795':[8,245,14.5,235,'TX40'],'904798':[8,330,14.5,312,'TX40'],'904799':[8,375,14.5,357,'TX40']};
+  const ALT={'945344':'945625','945233':'945623'};   // 藍鋅版沒有 IFC，用同尺寸的不鏽鋼 A4 版
+  const isScrew=eu=>!!SP[eu];
+
+  // ---- 模型檔 ----
+  async function read(f){const r=await fetch('eu/'+f);if(!r.ok)throw new Error('HTTP '+r.status);
+    const b=await new Response((await r.blob()).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),dv=new DataView(b);
+    if(dv.getUint32(0,false)!==0x45554d31)throw new Error('格式不符');
+    const n=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,n)));let o=8+n;const m={};
+    h.m.forEach(x=>{const q=new Uint16Array(b.slice(o,o+x.nv*6));o+=x.nv*6;const idx=new Uint32Array(new Uint16Array(b.slice(o,o+x.nt*6)));o+=x.nt*6;
+      const pos=new Float32Array(x.nv*3);for(let i=0;i<pos.length;i++)pos[i]=x.lo[i%3]+q[i]/65535*x.sp[i%3];m[x.k]={pos,idx}});
+    return {m,p:h.p}}
+  const cache=new Map();
+  const get=f=>{if(!cache.has(f)){const p=read(f);cache.set(f,p);p.catch(()=>cache.delete(f))}return cache.get(f)};
+
+  // ---- 小視窗：整頁共用一個繪圖器，有動作才畫 ----
+  const css=document.createElement('style');css.textContent=`
+.euv{margin:8px 0 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.euv .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:7px 10px;font-size:13.5px;font-weight:700}
+.euv .hd small{font-weight:400;color:var(--mute);font-size:12px}
+.euv .vp{position:relative;height:230px;background:#e9edf0}
+.euv .vp canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.euv .vp canvas:active{cursor:grabbing}
+.euv .vp .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#45525c;font-size:13px;text-align:center;padding:0 16px;pointer-events:none}
+.euv .bt{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 0}
+.euv .bt button{font:inherit;font-size:13px;min-height:34px;padding:4px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}.euv .bt button:hover{border-color:var(--ink)}
+.euv .ft{padding:7px 10px 9px;font-size:12.5px;color:var(--mute)}.euv .ft b{color:var(--ink)}.euv .ft .warnline{margin:4px 0 0}
+.euv svg{display:block;width:100%;height:auto;background:#e9edf0}
+.euv.big{position:fixed;inset:12px;z-index:60;margin:0;display:flex;flex-direction:column;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}.euv.big .vp{flex:1;height:auto;min-height:0}`;
+  document.head.appendChild(css);
+  let R=null;
+  function view(){if(R)return R;const cv=document.createElement('canvas');cv.setAttribute('aria-label','零件造型，可拖曳旋轉');
+    const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    const sc=new THREE.Scene(),cm=new THREE.PerspectiveCamera(28,1,1,20000);cm.up.set(0,0,1);
+    sc.add(new THREE.HemisphereLight(0xffffff,0x7d868d,.75),cm);const l=new THREE.DirectionalLight(0xffffff,.75);l.position.set(-.5,.9,.6);cm.add(l);
+    const ct=new THREE.OrbitControls(cm,cv);ct.enableDamping=false;ct.enablePan=true;ct.zoomSpeed=1.1;
+    let q=false;const draw=()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const z=r.getSize(new THREE.Vector2());
+      if(z.x!==w||z.y!==h){r.setSize(w,h,false);cm.aspect=w/h;cm.updateProjectionMatrix()}r.render(sc,cm)})};
+    ct.addEventListener('change',draw);
+    const V={cv,cm,ct,draw,ob:null,box:null,set(o){if(V.ob){sc.remove(V.ob);V.ob.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()})}V.ob=o;if(o){sc.add(o);o.updateMatrixWorld(true);V.box=new THREE.Box3().setFromObject(o)}},
+      // 把範圍放滿視窗；d＝看過去的方向
+      fit(b,d,pad){const w=cv.clientWidth||380,h=cv.clientHeight||230;cm.aspect=w/h;cm.updateProjectionMatrix();const c=b.getCenter(new THREE.Vector3()),dir=new THREE.Vector3(...d).normalize();
+        cm.position.copy(c).add(dir);cm.lookAt(c);cm.updateMatrixWorld();const inv=cm.matrixWorldInverse.copy(cm.matrixWorld).invert(),t=Math.tan(cm.fov*Math.PI/360);let D=0;
+        for(let i=0;i<8;i++){const p=new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(inv);D=Math.max(D,p.z+1+Math.abs(p.y)/t,p.z+1+Math.abs(p.x)/(t*cm.aspect))}
+        D*=pad||1.1;cm.near=D/100;cm.far=D*20;cm.updateProjectionMatrix();cm.position.copy(c).addScaledVector(dir,D);ct.target.copy(c);ct.update();draw()}};
+    if(window.ResizeObserver)new ResizeObserver(draw).observe(cv);
+    return R=V}
+  // 法向：夾角 50° 內的相鄰面取平順，超過的保留折角（原廠 IFC 的螺牙只有粗略的三角面）
+  function creased(pos,idx){const n=idx.length,F=new Float32Array(n),P=new Float32Array(n*3),N=new Float32Array(n*3),at=new Map();
+    for(let i=0;i<n;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];F[i]=uy*vz-uz*vy;F[i+1]=uz*vx-ux*vz;F[i+2]=ux*vy-uy*vx;
+      for(let j=0;j<3;j++){const v=idx[i+j];let l=at.get(v);if(!l)at.set(v,l=[]);l.push(i)}}
+    for(let i=0;i<n;i++){const t=i-i%3,ax=F[t],ay=F[t+1],az=F[t+2],al=Math.hypot(ax,ay,az)||1;let x=0,y=0,z=0;
+      for(const u of at.get(idx[i])){const bx=F[u],by=F[u+1],bz=F[u+2],bl=Math.hypot(bx,by,bz)||1;if((ax*bx+ay*by+az*bz)/(al*bl)>.64){x+=bx;y+=by;z+=bz}}
+      const l=Math.hypot(x,y,z)||1;N[i*3]=x/l;N[i*3+1]=y/l;N[i*3+2]=z/l;for(let c=0;c<3;c++)P[i*3+c]=pos[idx[i]*3+c]}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));return g}
+  function solid(pos,idx,col,edge,smooth){let g;if(smooth)g=creased(pos,idx);else{g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1))}
+    const o=new THREE.Group(),m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:col,flatShading:!smooth,side:THREE.DoubleSide,shininess:35,specular:0x555b60,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));o.add(m);
+    if(edge)o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,28),new THREE.LineBasicMaterial({color:0x33414b})));return o}
+
+  // ---- 沒有 IFC 的沉頭螺絲：依型錄尺寸畫側視圖 ----
+  function sketch(eu){const [d,L,dk,tl]=SP[eu],W=380,k=(W-60)/L,x0=34,y=62,r=d/2*k,rs=d*.36*k,rk=dk/2*k,hc=(dk/2-d*.36)*k,X=v=>(x0+v*k).toFixed(1);
+    const tip=d*1.1,n=Math.max(6,Math.round(tl/(d*.55))),s0=L-tl;let top=`M${X(s0)} ${(y-rs).toFixed(1)}`,bot='';
+    for(let i=0;i<n;i++){const a=s0+(tl-tip)*(i+.5)/n,b=s0+(tl-tip)*(i+1)/n;top+=`L${X(a)} ${(y-r).toFixed(1)}L${X(b)} ${(y-rs).toFixed(1)}`;bot=`L${X(b)} ${(y+rs).toFixed(1)}L${X(a)} ${(y+r).toFixed(1)}`+bot}
+    const dim=(a,b,yy,t)=>`<path d="M${X(a)} ${yy}H${X(b)}M${X(a)} ${yy-4}v8M${X(b)} ${yy-4}v8" stroke="#45525c" fill="none"/><text x="${(+X(a)+ +X(b))/2}" y="${yy+14}" text-anchor="middle">${t}</text>`;
+    return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="沉頭螺絲側視示意"><g font-size="11.5" fill="#24313a" font-family="inherit"><path d="M${x0} ${(y-rk).toFixed(1)}L${(x0+hc).toFixed(1)} ${(y-rs).toFixed(1)}H${X(s0)}${top.replace(/^M/,'L')}L${X(L)} ${y}${bot}L${X(s0)} ${(y+rs).toFixed(1)}H${(x0+hc).toFixed(1)}L${x0} ${(y+rk).toFixed(1)}Z" fill="#aab7c0" stroke="#33414b" stroke-width=".8"/>`+
+      dim(s0,L,92,'螺紋 '+tl)+dim(0,L,118,'總長 '+L)+`<text x="8" y="22">頭徑 Ø${dk}　螺絲 Ø${d}（mm）</text></g></svg>`}
+
+  // ---- 放進資料卡 ----
+  let host=null,seq=0;
+  function shut(){if(host&&host.classList.contains('big'))big(false)}
+  function big(on){if(!host)return;host.classList.toggle('big',on);const b=host.querySelector('[data-v="big"]');if(b)b.textContent=on?'縮回':'放大視窗';if(R)R.draw()}
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&host&&host.classList.contains('big')){e.stopPropagation();big(false)}},true);
+  function mount(c,html){shut();const el=document.createElement('div');el.className='euv';el.innerHTML=html;const h=c.querySelector('h4');if(h)h.after(el);else c.prepend(el);return host=el}
+  function wire(el,views){const go=k=>{const v=views[k];if(v)R.fit(v[0],v[1],v[2])};
+    el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='big')big(!el.classList.contains('big'));else go(b.dataset.v)});R.cv.ondblclick=()=>go('all');go('all');el._go=go}
+  const btns=a=>'<div class="bt">'+a.map(([k,t])=>`<button data-v="${k}">${t}</button>`).join('')+'<button data-v="big">放大視窗</button></div>';
+  window.euCard=async function(c,o){const eu=o.eu,my=++seq;
+    if(eu&&M.v[eu]){const v=M.v[eu],sc=isScrew(eu),sp=SP[eu],alt=ALT[eu];
+      const el=mount(c,`<div class="hd"><span>${alt?'造型參考':'實物造型'}　Eurotec ${eu}</span><small>拖曳旋轉・滾輪縮放</small></div><div class="vp"><div class="st">模型下載中…</div></div>`+btns(sc?[['all','整支'],['head','螺絲頭'],['tip','螺尖']]:[['all','整件'],['front','正面'],['side','側面']])+
+        `<div class="ft">${sc?`螺絲 Ø<b>${sp[0]}</b> × <b>${sp[1]}</b> mm　頭徑 <b>${sp[2]}</b> mm${sp[3]?`　螺紋長 <b>${sp[3]}</b> mm`:''}${sp[4]?`　起子頭 <b>${sp[4]}</b>`:''}<br>`:''}${alt?`<div class="warnline">原廠沒有 ${eu}（藍鋅鍍層）的 3D 檔，這裡用同直徑、長度、頭徑、螺紋長的不鏽鋼 A4 版 ${alt} 代替；材質與顏色不同。原廠檔的頭部畫得很粗略，實物是平圓頭、TX20 梅花孔。</div>`:'來源：Eurotec 原廠 IFC，顏色為示意。'+(eu.startsWith('9047')?'原廠檔螺尖段少了桿心，已用桿心直徑補上。':eu.startsWith('9758')?'<b>原廠檔沒有畫起子孔</b>，實物頭部是 TX40 梅花孔。':'')}</div>`);
+      try{const f=(await get(v.f)).m[eu];if(my!==seq||!el.isConnected)return;const V=view(),pos=new Float32Array(f.pos);
+        if(sc)for(let i=0;i<pos.length;i+=3){const x=pos[i],z=pos[i+2];pos[i]=v.d[2]-z;pos[i+2]=x}   // 螺絲橫放，頭在左
+        V.set(solid(pos,f.idx.slice(),sc?0xaebcc6:0xb9c3ca,!sc,sc));el.querySelector('.vp').replaceChildren(V.cv);
+        const B=V.box,cut=(a,b)=>new THREE.Box3(new THREE.Vector3(a,B.min.y,B.min.z),new THREE.Vector3(b,B.max.y,B.max.z)),h=sc?sp[2]*2.2:0;
+        wire(el,sc?{all:[B,[-.35,-1,.35],1.06],head:[cut(B.min.x,B.min.x+h),[-1,-.75,.45],1.15],tip:[cut(B.max.x-h,B.max.x),[.45,-1,.35],1.15]}
+          :eu==='954180'?{all:[B,[-.75,1,.7]],front:[B,[0,1,.02]],side:[B,[1,.001,.02]]}
+          :eu==='954088'?{all:[B,[1,-.8,.8]],front:[B,[1,0,.02]],side:[B,[.001,-1,.02]]}
+          :{all:[B,[1,-.55,.25]],front:[B,[1,0,.001]],side:[B,[.001,-1,.02]]});
+      }catch(e){if(my===seq&&el.isConnected){const s=el.querySelector('.st');if(s)s.textContent='模型下載失敗，請關掉資料卡再點一次（'+e.message+'）'}}
+      return}
+    if(eu&&SP[eu]){mount(c,`<div class="hd"><span>尺寸示意　Eurotec ${eu}</span><small>不是 IFC</small></div>${sketch(eu)}<div class="ft">起子頭 <b>${SP[eu][4]}</b>　沉頭、部分螺紋<div class="warnline">原廠 BIM 元件庫沒有這個型號的 3D 檔。此圖依型錄尺寸繪製，螺牙、割尾、頭下銑紋沒有照實畫，以實物為準。</div></div>`);return}
+    if(o.p){   // 沒有原廠 IFC 的鐵件：直接看主模型上的這一件
+      const g=G[o.k],P=g.mesh.geometry.attributes.position.array,I=o.p.comp?o.p.idx:g.fullIdx.slice(o.p.t0*3,o.p.t1*3),mp=new Map(),ps=[],ix=new Uint32Array(I.length);
+      for(let i=0;i<I.length;i++){let n=mp.get(I[i]);if(n===undefined){n=ps.length/3;mp.set(I[i],n);for(let j=0;j<3;j++)ps.push((P[I[i]*3+j]-(o.p.bmin[j]+o.p.bmax[j])/2)*10)}ix[i]=n}
+      const el=mount(c,`<div class="hd"><span>模型造型</span><small>拖曳旋轉・滾輪縮放</small></div><div class="vp"></div>`+btns([['all','整件'],['end','端部'],['top','上方'],['side','側面']])+`<div class="ft">沒有原廠 IFC。這是主畫面模型上的同一件，${o.todo?'實際採購哪一款還待確認，不能拿來認實物。':'形狀以加工圖與實物為準。'}</div>`);
+      const V=view();V.set(solid(new Float32Array(ps),ix,0xb9c3ca,false));el.querySelector('.vp').replaceChildren(V.cv);const B=V.box,ax=B.max.x-B.min.x>B.max.y-B.min.y?'x':'y',eb=B.clone();if(B.max[ax]-B.min[ax]>600)eb.max[ax]=B.min[ax]+320;wire(el,{end:[eb,ax==='x'?[-1,-.7,.5]:[-.7,-1,.5]],all:[V.box,[-.7,-1,.7]],top:[V.box,[0,-.001,1]],side:[V.box,[-.001,-1,.02]]});return}
+    if(o.name)mount(c,`<div class="ft" style="padding-top:9px">沒有原廠 IFC，也不是 Eurotec 品項，無法顯示實物造型。</div>`)};
+  const _show=showCard;showCard=function(k,p){_show(k,p);const c=$('card');
+    if(HWCATS.includes(k)){const d=HWP[hwKey(k,p)];if(d&&d.eu){euCard(c,{eu:d.eu});
+        const b=document.createElement('button');b.className='btn';b.id='hwswap';b.textContent=mode==='eu'?'主畫面改看原設計':'主畫面改看實購';b.onclick=()=>setMode(mode==='eu'?'orig':'eu',{k,p});$('hideone').parentNode.prepend(b)}
+      else euCard(c,{k,p,todo:d&&d.todo})}
+    else if(k==='CLT 基礎鐵件'||k==='基準板')euCard(c,{k,p});else{seq++;shut();host=null}};
+  // 卡片關閉就收掉放大視窗
+  new MutationObserver(()=>{if($('card').hidden)shut()}).observe($('card'),{attributes:true,attributeFilter:['hidden']});
+
+  // ---- 主畫面：角托架、牆面鋼板 實購／原設計 ----
+  const KS=['角托架','牆面鋼板'];let mode='orig',want='eu',orig=null,made=null,busy=false;
+  try{if(localStorage.getItem('huxiHw')==='orig')want='orig'}catch(e){}
+  function make(D,k){const L=D.p[k];let nv=0,ni=0;L.forEach(a=>{nv+=D.m[a[0]].pos.length;ni+=D.m[a[0]].idx.length});
+    const pos=new Float32Array(nv),idx=new Uint32Array(ni),eu=[];let o=0,q=0;
+    // a＝[型號, 樣板 x 軸, y 軸, z 軸, 原點cm]；樣板單位 mm
+    L.forEach(a=>{const t=D.m[a[0]],b=o/3,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+      for(let i=0;i<t.pos.length;i+=3)for(let c=0;c<3;c++){const v=(t.pos[i]*a[1+c]+t.pos[i+1]*a[4+c]+t.pos[i+2]*a[7+c])/10+a[10+c];pos[o++]=v;if(v<lo[c])lo[c]=v;if(v>hi[c])hi[c]=v}
+      const t0=q/3;for(let i=0;i<t.idx.length;i++)idx[q++]=t.idx[i]+b;eu.push({id:a[0],t0,t1:q/3,bmin:lo,bmax:hi})});
+    return {pos,idx,eu}}
+  const DIM={TTF200:[230,70,70],TTS240:[230,80,120],WHTPT600:[634,90,3],WHTPT720:[762,115,4]};
+  const _comp=compPiece;compPiece=function(k,t){const g=G[k];if(!g._eu)return _comp(k,t);
+    const e=g._eu.find(x=>t>=x.t0&&t<x.t1),tris=[];for(let i=e.t0;i<e.t1;i++)tris.push(i);
+    return {comp:true,tris,idx:g.fullIdx.slice(e.t0*3,e.t1*3),bmin:e.bmin,bmax:e.bmax,_eu:e.id,_d:DIM[e.id].slice()}};
+  const _key=hwKey;hwKey=function(k,p){return p&&p._eu||_key(k,p)};
+  async function setMode(m,near){if(busy||!ready3d||m===mode)return;busy=true;note(m==='eu'?'實購造型下載中…':'');
+    try{if(m==='eu'&&!made){const D=await get(M.main);made={};KS.forEach(k=>made[k]=make(D,k))}
+      if(!orig){orig={};KS.forEach(k=>orig[k]={pos:G[k].mesh.geometry.attributes.position.array,idx:G[k].fullIdx})}
+      KS.forEach(k=>{const s=(m==='eu'?made:orig)[k];hwRemesh(k,s.pos,s.idx,m==='eu'?s.eu:null)});mode=want=m;try{localStorage.setItem('huxiHw',m)}catch(e){}
+      layerSync();note('');
+      if(near){const c=[0,1,2].map(i=>(near.p.bmin[i]+near.p.bmax[i])/2),I=G[near.k].fullIdx,P=G[near.k].mesh.geometry.attributes.position.array;let b=1e9,t=0;   // 換完後仍選同一件
+        for(let i=0;i<I.length;i+=3){let d=0;for(let j=0;j<3;j++)d+=(P[I[i]*3+j]-c[j])**2;if(d<b){b=d;t=i/3}}pick(near.k,compPiece(near.k,t),false)}
+    }catch(e){note('實購造型下載失敗，主畫面維持原設計。'+e.message)}
+    busy=false;sync()}
+  window.hwMode=()=>mode;window.hwSetMode=setMode;
+  const pane=$('pane-view'),h=document.createElement('h3'),g=document.createElement('div'),n=document.createElement('p');h.textContent='五金造型（角片、拉力板）';g.className='vg';n.className='vnote';
+  g.innerHTML='<button data-m="eu">實購 Eurotec</button><button data-m="orig">原設計 Rothoblaas</button>';
+  n.innerHTML='<span class="hwmsg"></span>實購造型共 105 件：角片 39＋4、拉力板 25＋37。擺放是示意：角片對齊原件的外側折角與長向中心，拉力板對齊原件中心與板厚中線。螺絲沒有跟著改，仍是原設計點位，<b>和實購鐵件的孔對不上，不可拿來定孔位</b>。切換會取消這兩類的單件隱藏。';
+  pane.append(h,g,n);const note=t=>{n.querySelector('.hwmsg').textContent=t?t+' ':''};
+  const sync=()=>g.querySelectorAll('button').forEach(b=>{const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  g.querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));sync();
+  (function wait(){if(!ready3d||typeof hwRemesh!=='function'){setTimeout(wait,300);return}if(want==='eu')setMode('eu')})();
+})();
 </script>
 </body>
 </html>
