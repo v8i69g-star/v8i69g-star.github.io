@@ -1606,7 +1606,7 @@ main .top,#nav{display:none!important}
 #pane-view .vnote{font-size:12.5px;color:var(--mute);margin:2px 0 0}
 #pane-view #selN{font-size:12.5px;color:var(--mute);align-self:center}`;
   document.head.appendChild(css);
-  const tabs=document.querySelector('.tabs'),lt=tabs.querySelector('[data-tab="layers"]');
+  const tabs=document.querySelector('.tabs'),lt=tabs.querySelector('[data-tab="props"]')||tabs.querySelector('[data-tab="layers"]');
   const tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.tab='view';tb.setAttribute('aria-selected','false');tb.textContent='顯示';lt.after(tb);
   tb.onclick=()=>{showTab('view');try{history.replaceState(null,'','#view')}catch(e){}};
   const pane=document.createElement('div');pane.className='pane';pane.id='pane-view';pane.setAttribute('role','tabpanel');pane.hidden=true;
@@ -1629,6 +1629,30 @@ main .top,#nav{display:none!important}
   const rest=[...document.querySelectorAll('main .top button, #nav button')].filter(b=>!used.has(b.id));
   if(rest.length){const h=document.createElement('h3');h.textContent='其他';const g=document.createElement('div');g.className='vg';rest.forEach(b=>g.appendChild(b));pane.append(h,g)}
   if((location.hash||'').slice(1)==='view')showTab('view');
+})();
+</script>
+<script>
+// ==== 分頁拖曳排序（2026-12-26）：滑鼠按住分頁左右拖；手機長按約 0.4 秒再拖。順序記在這台瀏覽器 ====
+(function tabDrag(){const bar=document.querySelector('.tabs');if(!bar)return;const KEY='huxiTabOrder';
+  const css=document.createElement('style');css.textContent='.tabs button.tdrag{opacity:.55;background:var(--chip)}.tabs.tdragging{cursor:grabbing}.tabs.tdragging button{cursor:grabbing}';document.head.appendChild(css);
+  const btns=()=>[...bar.querySelectorAll('button[data-tab]')];
+  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(o))o.forEach(t=>{const b=bar.querySelector('[data-tab="'+t+'"]');if(b)bar.appendChild(b)})}catch(e){}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(btns().map(b=>b.dataset.tab)))}catch(e){}};
+  let d=null,eat=false;
+  bar.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-tab]');if(!b||e.button>0)return;
+    d={b,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,t:e.pointerType==='mouse'?0:setTimeout(()=>{if(d){start()}},400)}});
+  function start(){d.on=true;d.b.classList.add('tdrag');bar.classList.add('tdragging');try{bar.setPointerCapture(d.id)}catch(_){}}
+  bar.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const m=Math.hypot(e.clientX-d.x,e.clientY-d.y);
+    if(!d.on){if(e.pointerType==='mouse'&&m>6)start();else{if(m>10){clearTimeout(d.t);d=null}return}}
+    e.preventDefault();
+    for(const o of btns()){if(o===d.b)continue;const r=o.getBoundingClientRect();if(e.clientX>r.left&&e.clientX<r.right){
+      if(e.clientX<r.left+r.width/2)bar.insertBefore(d.b,o);else bar.insertBefore(d.b,o.nextSibling);break}}
+    const br=bar.getBoundingClientRect();if(e.clientX<br.left+20)bar.scrollLeft-=8;else if(e.clientX>br.right-20)bar.scrollLeft+=8});
+  const end=e=>{if(!d||e.pointerId!==d.id)return;clearTimeout(d.t);if(d.on){d.b.classList.remove('tdrag');bar.classList.remove('tdragging');save();eat=true;setTimeout(()=>eat=false,0)}d=null};
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+  bar.addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
+  bar.addEventListener('contextmenu',e=>{if(d&&d.on)e.preventDefault()});
+  bar.querySelectorAll('button[data-tab]').forEach(b=>{b.title=(b.title?b.title+'。':'')+'按住左右拖曳可調整分頁順序'});
 })();
 </script>
 <script>
