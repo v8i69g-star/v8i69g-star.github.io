@@ -121,6 +121,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 #card dt{color:var(--mute)}#card dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-all}
 #card .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1;padding:0 2px}
 #card dd b{color:inherit}.scmode{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;margin:4px 0 6px;padding:6px 8px;background:var(--chip);border-radius:8px}.scmode label{display:flex;gap:4px;align-items:center;cursor:pointer;min-height:28px}
+@media (max-width:760px){#scnav{left:8px;right:52px;bottom:8px;transform:none;max-width:none;padding:5px 8px;gap:4px;font-size:12px}#scnav .t{flex:1 1 100%}#scnav .t small{display:none}#scnav button{padding:5px 8px;font-size:12px}#card:not([hidden])~#scnav .t{display:none}}
 #hovtip{position:absolute;z-index:4;pointer-events:none;background:rgba(20,20,20,.88);color:#fff;font-size:13px;line-height:1.4;padding:5px 9px;border-radius:6px;max-width:340px;box-shadow:0 2px 8px rgba(0,0,0,.25)}#hovtip[hidden]{display:none}#hovtip small{display:block;color:#bfe9cf;font-size:11.5px}
 #card .warnline{color:var(--todo);font-size:12px;margin-top:6px}
 @media (max-width:760px){.app{flex-direction:column;height:auto}main{height:50vh;height:50dvh;order:-1;flex:none;position:sticky;top:0;z-index:3;background:var(--bg)}aside{width:100%;border-right:0;overflow:visible}.hint{right:8px;bottom:8px;font-size:11px}#card{bottom:auto;top:48px;font-size:12.5px;max-height:calc(100% - 96px);overflow:auto}td,th{padding:6px 4px}.hide-s{display:none}}
@@ -152,7 +153,7 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
 <header>
   <h1>湖西鄉立圖書館｜木構工程現場資訊</h1>
   <p>給現場專管查看最新進度、圖說版本、待確認事項與聯絡窗口。</p>
-  <span class="upd">最後更新：2026-11-17</span>
+  <span class="upd">最後更新：2026-12-25</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="layers" aria-selected="true">圖層</button>
@@ -258,8 +259,9 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
   <h2>更新紀錄</h2>
   <table class="log">
     <tr><th>日期</th><th>內容</th></tr>
+    <tr><td>2026-12-25</td><td>點木構螺絲改為只亮起同一排、同間距的一區，並顯示模型間距與送審圖間距；「定位」的上一區／下一區改用同一種分區，不再用 2.5 m 方格切；滑鼠移到構件或螺絲旁會顯示名稱。</td></tr>
     <tr><td>2026-11-19</td><td>木構螺絲「定位」按鈕移到產品線那一層（不用展開就看得到），可整條產品線逐處瀏覽，工具列列出本處各規格支數；展開後各規格仍可單獨定位。</td></tr>
-    <tr><td>2026-11-18</td><td>木構螺絲各規格旁新增「定位」：只顯示該規格，依 2.5 m 方格分成數「處」，相機放大到第 1 處並以亮黃色加粗顯示（可透過木構看到）；下方工具列「上一處／下一處」逐處瀏覽、「看全部」看該規格所有位置。點 3D 上的螺絲，資料卡也可「逐處瀏覽此規格」。</td></tr>
+    <tr><td>2026-11-18</td><td>木構螺絲各規格旁新增「定位」：只顯示該規格，依 2.5 m 方格分成數「處」，相機放大到第 1 處並以亮黃色加粗顯示（可透過木構看到）；下方工具列「上一處／下一處」逐處瀏覽、「看全部」看該規格所有位置。點 3D 上的螺絲，資料卡也可「逐區瀏覽此規格」。</td></tr>
     <tr><td>2026-11-18</td><td>移除「11/13 進場」分頁與 3D 上方「11月13號進場鋼構」按鈕（已不需要）。</td></tr>
     <tr><td>2026-11-18</td><td>左側新增「圖層」分頁並設為第一個、開網站預設顯示（與 3D 右上「圖層」面板同步）。</td></tr>
     <tr><td>2026-11-18</td><td>3D 點選物件後，旋轉中心自動移到該物件；右上新增視角方塊（上／北／東／南／西，方位環隨視角轉動）與導覽列（環轉、平移、放大、縮小、全部、等角、仰視）；新增兩點量距（距離與 ΔX／ΔY／ΔZ，mm），可吸附端點、中點、垂足、最近點。另補建 2F RC 樓版（示意，頂 400 cm、厚 15 cm 待確認）。</td></tr>
@@ -967,7 +969,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   window.SCREW=S;
   const fmt=n=>n.toLocaleString('en-US');
   function load(){if(S.data)return Promise.resolve(S.data);if(S.loading)return S.loading;
-    S.loading=fetch('screws.json').then(r=>{if(!r.ok)throw new Error('螺絲資料下載失敗（'+r.status+'）');return r.json()}).then(d=>{S.data=d;d.types.forEach(t=>{if(!(t.k in S.on))S.on[t.k]=false});return d});return S.loading}
+    S.loading=fetch('screws.json?v=20261225b').then(r=>{if(!r.ok)throw new Error('螺絲資料下載失敗（'+r.status+'）');return r.json()}).then(d=>{S.data=d;d.types.forEach(t=>{if(!(t.k in S.on))S.on[t.k]=false});return d});return S.loading}
   function build(t){if(S.mesh[t.k]||!ready3d)return S.mesh[t.k];const P=S.data.p[t.k],n=P.length/6;
     const d=Math.max(t.hd*0.45,3),L=Math.max(t.L,5),hh=Math.min(Math.max(d*0.7,4),L*0.3),hr=Math.max(t.hd/2,d*0.8);
     const sh=new THREE.CylinderGeometry(d/2/10,d/2/10,(L-hh)/10,6,1,true);sh.translate(0,-hh/20,0);
@@ -996,9 +998,9 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     h+=`<div class="scmode" role="radiogroup" aria-label="點螺絲時選取範圍"><span>點螺絲時選取：</span><label><input type="radio" name="scm${host.dataset.scm||(host.dataset.scm=Math.random().toString(36).slice(2,8))}" data-scm="1" value="joint"${S.mode==='joint'?' checked':''}>結合部（同間距一區）</label><label><input type="radio" name="scm${host.dataset.scm}" data-scm="1" value="type"${S.mode==='type'?' checked':''}>整個規格</label></div>`;
     h+=`<label class="lyi"><input type="checkbox" data-sall="1"><span class="sw" style="background:#c0392b"></span><b>木構螺絲 全部</b>　${fmt(tot)} 支</label>`;
     LINES.forEach(li=>{const ts=ty.filter(t=>t.line===li).sort((a,b)=>b.n-a.n);if(!ts.length)return;const n=ts.reduce((s,t)=>s+t.n,0),op=!!S.open[li];
-      h+=`<div class="lyi" style="padding-left:14px"><button class="lk sctog" data-so="${esc(li)}" aria-expanded="${op}" style="padding:0 2px">${op?'▾':'▸'}</button><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sl="${esc(li)}"><span class="sw" style="background:${LCOL[li]}"></span>${esc(li)}　${fmt(n)} 支</label><button class="scloc" data-sloc="line:${esc(li)}" title="只顯示此產品線、放大並逐處瀏覽">定位</button></div>`;
-      if(op)ts.forEach(t=>{h+=`<div class="lyi" style="padding-left:44px"><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sk="${esc(t.k)}"><span>${esc(t.spec||t.name)}${t.eu?'<small class="muted">　'+t.eu+'</small>':''}<small class="muted">　原 ${esc(t.k)}</small>　<b>${fmt(t.n)}</b> 支</span></label><button class="scloc" data-sloc="${esc(t.k)}" title="只顯示此規格、放大並逐處瀏覽">定位</button></div>`})});
-    h+='<div class="muted scmsg"></div><div class="muted" style="margin-top:4px;font-size:12px">按「定位」只顯示該產品線，放大到第 1 處，下方工具列可上一處／下一處；點 ▸ 展開可單看某一規格。<br>位置取自 BG&amp;E REV09 模型（2026-04-21）；型號對照 Eurotec 替代 BOM。點 3D 上的螺絲：選「結合部」只亮起同一排、同間距的那一區，並顯示 BG&amp;E 模型實測間距與送審圖規範；選「整個規格」亮起同規格全部螺絲。A 梯梁非 Eurotec，以原型號為準。</div>';
+      h+=`<div class="lyi" style="padding-left:14px"><button class="lk sctog" data-so="${esc(li)}" aria-expanded="${op}" style="padding:0 2px">${op?'▾':'▸'}</button><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sl="${esc(li)}"><span class="sw" style="background:${LCOL[li]}"></span>${esc(li)}　${fmt(n)} 支</label><button class="scloc" data-sloc="line:${esc(li)}" title="只顯示此產品線、放大並逐區瀏覽">定位</button></div>`;
+      if(op)ts.forEach(t=>{h+=`<div class="lyi" style="padding-left:44px"><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sk="${esc(t.k)}"><span>${esc(t.spec||t.name)}${t.eu?'<small class="muted">　'+t.eu+'</small>':''}<small class="muted">　原 ${esc(t.k)}</small>　<b>${fmt(t.n)}</b> 支</span></label><button class="scloc" data-sloc="${esc(t.k)}" title="只顯示此規格、放大並逐區瀏覽">定位</button></div>`})});
+    h+='<div class="muted scmsg"></div><div class="muted" style="margin-top:4px;font-size:12px">按「定位」只顯示該產品線，放大到第 1 區，下方工具列可上一區／下一區；一區＝同一排、同間距（鐵件則一片一區），和點選螺絲選到的範圍相同；點 ▸ 展開可單看某一規格。<br>位置取自 BG&amp;E REV09 模型（2026-04-21）；型號對照 Eurotec 替代 BOM。點 3D 上的螺絲：選「結合部」只亮起同一排、同間距的那一區，並顯示 BG&amp;E 模型實測間距與送審圖規範；選「整個規格」亮起同規格全部螺絲。A 梯梁非 Eurotec，以原型號為準。</div>';
     host.innerHTML=h;
     host.querySelector('[data-sall]').onchange=e=>set('*',e.target.checked);
     host.querySelectorAll('input[data-scm]').forEach(r=>r.onchange=()=>{S.mode=r.value;document.querySelectorAll('input[data-scm]').forEach(x=>x.checked=x.value===S.mode);if(S.sel)select(S.sel.k,S.sel.i)});
@@ -1008,15 +1010,13 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     host.querySelectorAll('[data-sloc]').forEach(b=>b.onclick=e=>{e.preventDefault();locate(b.dataset.sloc)});
     host.querySelectorAll('.sctog').forEach(b=>b.onclick=e=>{e.preventDefault();S.open[b.dataset.so]=!S.open[b.dataset.so];screwPanel(box)});
     sync()};
-  // ---- 定位：只顯示一種規格或一條產品線，依 2.5 m 方格分「處」，逐處放大（2026-11-18／11-19）----
+  // ---- 定位：只顯示一種規格或一條產品線，逐區放大（2026-11-18／11-19；12-25 起一區＝點選時的同間距區）----
   const CELL=2500, OX=1718.419, OY=1775.155;
   S.cl={};S.nav=null;let navM=null;
   const typ=k=>S.data.types.find(u=>u.k===k);
   // id：單一規格用規格 key；產品線用 'line:'+名稱。g.idx 是 [規格key, 第幾支]。
-  function clusters(id,keys){if(S.cl[id])return S.cl[id];const m=new Map();
-    keys.forEach(k=>{const P=S.data.p[k];for(let i=0;i<P.length/6;i++){const key=Math.floor(P[i*6]/CELL)+','+Math.floor(P[i*6+1]/CELL)+','+Math.floor(P[i*6+2]/CELL);let g=m.get(key);if(!g)m.set(key,g={idx:[],a:[1e12,1e12,1e12],b:[-1e12,-1e12,-1e12]});g.idx.push([k,i]);
-      for(let j=0;j<3;j++){const v=P[i*6+j];if(v<g.a[j])g.a[j]=v;if(v>g.b[j])g.b[j]=v}}});
-    const L=[...m.values()];L.forEach(g=>g.c=[0,1,2].map(j=>(g.a[j]+g.b[j])/2));
+  function clusters(id,keys){if(S.cl[id])return S.cl[id];const L=[];
+    keys.forEach(k=>S.data.g[k].forEach((r,j)=>{const [a,b]=bbox(k,r[5]);L.push({k,j,idx:r[5].map(i=>[k,i]),a,b,c:[0,1,2].map(q=>(a[q]+b[q])/2)})}));
     // 由低樓層往上，同層由南往北、由西往東（2.5 m 方格內）
     L.sort((p,q)=>Math.floor(p.c[2]/1000)-Math.floor(q.c[2]/1000)||Math.floor(p.c[1]/CELL)-Math.floor(q.c[1]/CELL)||p.c[0]-q.c[0]);
     return S.cl[id]=L}
@@ -1033,14 +1033,14 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   function navGo(i){const nv=S.nav;if(!nv)return;const L=clusters(nv.id,nv.keys);if(!L.length)return;nv.i=(i+L.length)%L.length;const g=L[nv.i];
     navMesh(g);const pad=40;
     frame(new THREE.Vector3(toCm(g.a[0],0)-pad,toCm(g.a[1],1)-pad,g.a[2]/10-pad),new THREE.Vector3(toCm(g.b[0],0)+pad,toCm(g.b[1],1)+pad,g.b[2]/10+pad));
-    const tot=nv.keys.reduce((s,k)=>s+typ(k).n,0);
-    // 本處各規格支數（產品線模式時列出）
-    const cnt={};g.idx.forEach(([k])=>cnt[k]=(cnt[k]||0)+1);
-    const det=nv.keys.length>1?'：'+Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(typ(k).spec||k)+' '+n).join('、'):'';
-    const el=$('scnav');el.hidden=false;
-    el.innerHTML=`<span class="t"><b>${esc(nv.label)}</b>　第 <b>${nv.i+1}</b>／${L.length} 處　本處 ${fmt(g.idx.length)} 支${det}<small class="muted">（共 ${fmt(tot)} 支；中心 X ${Math.round(g.c[0])} Y ${Math.round(g.c[1])} Z ${Math.round(g.c[2])} mm）</small></span>`+
-      `<button data-nv="-1" aria-label="上一處">◀ 上一處</button><button data-nv="1" aria-label="下一處">下一處 ▶</button><button data-nv="all">看全部</button><button data-nv="x" aria-label="關閉">×</button>`;
-    el.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const a=b.dataset.nv;if(a==='x')navClose();else if(a==='all')navAll();else navGo(nv.i+(+a))});requestRender()}
+    navBar();requestRender()}
+  function navBar(){const nv=S.nav;if(!nv)return;const L=clusters(nv.id,nv.keys),g=L[nv.i],t=typ(g.k),r=region(g.k,g.idx[0][1]);
+    const tot=nv.keys.reduce((s,k)=>s+typ(k).n,0),el=$('scnav');el.hidden=false;
+    el.innerHTML=`<span class="t"><b>${esc(nv.label)}</b>　第 <b>${nv.i+1}</b>／${L.length} 區<br>${nv.keys.length>1?esc(t.spec||t.k)+'　':''}本區 <b>${fmt(g.idx.length)}</b> 支　${gapText(r)}<small class="muted">（全部 ${fmt(tot)} 支）</small></span>`+
+      `<button data-nv="-1" aria-label="上一區">◀ 上一區</button><button data-nv="1" aria-label="下一區">下一區 ▶</button><button data-nv="all">看全部</button><button data-nv="x" aria-label="關閉">×</button>`;
+    el.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const a=b.dataset.nv;if(a==='x'){navClose();return}if(S.sel){clearSel();$('card').hidden=true}if(a==='all')navAll();else navGo(nv.i+(+a))})}
+  // 間距的一句話說明（工具列與懸停提示共用）
+  function gapText(r){return r.ids.length<2?'單支':r.kind===2?'鐵件孔位（一片）':r.kind===3?'零星，相距 '+r.gap+' mm':'@'+r.gap+(r.rows===2?'（2 排交錯）':'')}
   function navAll(){const nv=S.nav;if(!nv)return;const L=clusters(nv.id,nv.keys);const a=[1e12,1e12,1e12],b=[-1e12,-1e12,-1e12];
     L.forEach(g=>{for(let j=0;j<3;j++){a[j]=Math.min(a[j],g.a[j]);b[j]=Math.max(b[j],g.b[j])}});
     navMesh({idx:L.flatMap(g=>g.idx)});frame(new THREE.Vector3(toCm(a[0],0),toCm(a[1],1),a[2]/10),new THREE.Vector3(toCm(b[0],0),toCm(b[1],1),b[2]/10))}
@@ -1055,7 +1055,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   // ---- 點選螺絲 ----
   let hl=null,regM=null;
   // ---- 結合部（同間距區）：screws.json 的 g 欄，依 BG&E 逐支位置自動分區（2026-12-25）----
-  // g[k] = [[種類 0=直線排 1=群組, 間距mm, 排數, 每排間距mm, 長度mm, [索引…]], …]
+  // g[k] = [[種類 0=直線排 1=折線/曲線排 2=鐵件孔位 3=零星, 間距mm, 排數, 每排間距mm, 長度mm, [索引…], 例外間距最小, 最大], …]
   // 送審圖 V1.4 規範（A2-1、A2-2、A2-3 表格）。ts=兩側交錯（每側間距為表列 2 倍）。
   const SPEC={
     HBS880:[['FJ1A',200]],HBS8140:[['FJ1B',200]],HBS8220:[['FJ2A',150]],HBS8280:[['FJ2B',100],['FJ2D',150]],VGS9220:[['FJ2C',200]],
@@ -1065,12 +1065,13 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   const JNOTE={HBSPL8100:'ST1',HBSPL880:'FB7／FB8／SB1B',HBSPL860:'FB8',VGS1180:'FB7',VGS9240:'GC4',VGS9360:'GC5','Pitzl Screw 99211.5100':'GC1',HBSPL10180:'BW1',VGS9320:'樓梯間中間平台（送審圖無大樣）'};
   function region(k,i){const G=S.data.g&&S.data.g[k];if(!G)return null;let m=S.rmap[k];
     if(!m){m=S.rmap[k]=new Int32Array(S.data.p[k].length/6).fill(-1);G.forEach((r,j)=>r[5].forEach(x=>m[x]=j))}
-    const j=m[i];return j<0?null:{j,kind:G[j][0],gap:G[j][1],rows:G[j][2],rg:G[j][3],L:G[j][4],ids:G[j][5]}}
+    const j=m[i];return j<0?null:{j,kind:G[j][0],gap:G[j][1],rows:G[j][2],rg:G[j][3],L:G[j][4],ids:G[j][5],o1:G[j][6],o2:G[j][7]}}
   function specLines(k,r){const sp=SPEC[k],out=[];
     if(!sp){const jn=JNOTE[k];return jn?`<dd>${esc(jn)}（依型號對照；送審圖未列間距）</dd>`:'<dd class="muted">送審圖未列此型號的間距</dd>'}
-    if(sp[0][2]==='m50'){if(r.kind===0){const pm=Math.round(1000/r.gap);return `<dd>送審圖：每公尺 50 支<br><b>模型：每公尺約 ${pm} 支</b>（${r.rows===2?'2 排交錯、每排 @'+r.rg+'，':''}合計每 ${r.gap} mm 一支）<div class="warnline">送審圖與 BG&amp;E 模型不一致，待技師確認</div></dd>`}
+    if(sp[0][2]==='m50'){if(r.rows===2){const pm=Math.round(1000/r.gap);return `<dd>送審圖：每公尺 50 支<br><b>模型：每公尺約 ${pm} 支</b>（${r.rows===2?'2 排交錯、每排 @'+r.rg+'，':''}合計每 ${r.gap} mm 一支）<div class="warnline">送審圖與 BG&amp;E 模型不一致，待技師確認</div></dd>`}
       return '<dd class="muted">此區非基礎鐵件立板直線排（可能為抗拉件等鐵件孔位）；送審圖未列本區間距</dd>'}
     if(sp[0][2]==='g30')return `<dd>${esc(sp[0][0])}：每組 30 支　本區 ${r.ids.length} 支${r.ids.length===30?' ✓':'<div class="warnline">支數與送審圖不同，待技師確認</div>'}</dd>`;
+    if(r.kind===3||r.kind===2)return '<dd class="muted">'+(r.kind===2?'鐵件孔位，依鐵件孔數鎖固':'零星螺絲，不判讀間距')+'</dd>';
     const ok=sp.filter(([n,v,f])=>Math.abs((f==='ts'?v*2:v)-r.gap)<=8);
     const all=sp.map(([n,v,f])=>esc(n)+' @'+v+(f==='ts'?'（兩側交錯，每側 @'+v*2+'）':'')).join('、');
     if(ok.length)return `<dd><b>${ok.map(([n,v,f])=>esc(n)+' @'+v+' mm O/C'+(f==='ts'?'（兩側交錯，每側 @'+v*2+'）':'')).join(' 或 ')}</b>　與模型相符 ✓${sp.length>ok.length?'<br><small class="muted">同規格其他接點：'+all+'</small>':''}</dd>`;
@@ -1090,14 +1091,15 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     let h=`<h4><span>${esc(t.eu?('Eurotec '+t.eu):t.k)}${t.spec?' '+esc(t.spec):''}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt${hs}>類別</dt><dd${hs}>木構螺絲／${esc(t.line)}</dd>`+
       (t.eu?`<dt${hs}>品名</dt><dd${hs}>${esc(t.name)}</dd>`:'')+`<dt${hs}>原型號</dt><dd${hs}>${esc(t.k)}（BG&amp;E 模型長 ${t.L} mm）</dd>`;
     if(r){const n=r.ids.length;
-      const arr=n===1?'單支':r.kind===0?(r.rows===2?`2 排交錯，每排 @${r.rg}，合計每 ${r.gap} mm 一支`:'單排直線'):'孔位群組／曲線排（相鄰中心距）';
-      h+=`<dt>本區</dt><dd><b>${fmt(n)}</b> 支${n>1&&r.L?'，長約 '+(r.L/1000).toFixed(2)+' m':''}</dd>`+
-        (n>1?`<dt>模型間距</dt><dd><b style="font-size:15px">@${r.gap} mm</b>　${arr}${r.kind===0?'<br>每公尺約 '+Math.round(1000/r.gap)+' 支':''}</dd>`:'')+
+      const line=r.kind<2,odd=r.o2?`<br><small class="muted">端部或避開處有 ${r.o1===r.o2?'@'+r.o1:'@'+r.o1+'～'+r.o2}</small>`:'';
+      const arr=r.rows===2?`2 排交錯，每排 @${r.rg}，合計每 ${r.gap} mm 一支`:r.kind===0?'單排直線':'單排，沿折線或曲線';
+      h+=`<dt>本區</dt><dd><b>${fmt(n)}</b> 支${line&&n>1?'，長約 '+(r.L/1000).toFixed(2)+' m':''}</dd>`+
+        (n>1?`<dt>模型間距</dt><dd>${line?`<b style="font-size:15px">@${r.gap} mm</b>　${arr}<br>每公尺約 ${Math.round(1000/r.gap)} 支${odd}`:gapText(r)}</dd>`:'')+
         `<dt>送審圖</dt>${specLines(t.k,r)}`}
     else h+=`<dt>同規格</dt><dd>${fmt(t.n)} 支</dd>`;
     h+=`<dt${hs}>位置</dt><dd${hs}>X ${x}　Y ${y}　Z ${z}（mm）</dd></dl>`;
     if(r)h+='<div class="muted hide-s" style="font-size:11.5px;margin-top:4px">間距取自 BG&amp;E REV09 模型逐支位置（同規格、同方向、相鄰中心距）；亮綠色＝本區全部螺絲。</div>';
-    h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${r?'<button class="btn" id="scfit">放大到本區</button>':''}<button class="btn" id="sconly">只顯示此規格</button><button class="btn${hs?' hide-s':''}" id="schide">隱藏此規格</button><button class="btn${hs?' hide-s':''}" id="scloc">逐處瀏覽此規格</button></div>`;
+    h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${r?'<button class="btn" id="scfit">放大到本區</button>':''}<button class="btn" id="sconly">只顯示此規格</button><button class="btn${hs?' hide-s':''}" id="schide">隱藏此規格</button><button class="btn${hs?' hide-s':''}" id="scloc">逐區瀏覽此規格</button></div>`;
     c.innerHTML=h;c.hidden=false;c.querySelector('.x').onclick=()=>{clearSel();c.hidden=true;requestRender()};
     if(r)$('scfit').onclick=()=>{const [a,b]=bbox(t.k,r.ids),pad=60;frame(new THREE.Vector3(toCm(a[0],0)-pad,toCm(a[1],1)-pad,a[2]/10-pad),new THREE.Vector3(toCm(b[0],0)+pad,toCm(b[1],1)+pad,b[2]/10+pad))};
     $('sconly').onclick=()=>{S.data.types.forEach(u=>S.on[u.k]=u.k===t.k);apply()};$('schide').onclick=()=>{S.on[t.k]=false;c.hidden=true;apply()};
@@ -1106,6 +1108,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     const g=new THREE.SphereGeometry(Math.max(t.L/20,2),12,8);hl=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffcc00',transparent:true,opacity:.55,depthTest:false}));
     hl.position.setFromMatrixPosition(m4);hl.renderOrder=10;scene.add(hl);
     if(navM){navM.forEach(m=>{scene.remove(m);m.geometry.dispose()});navM=null}   // 定位的黃色先收起，工具列保留
+    if(S.nav){const rg=region(k,i),q=clusters(S.nav.id,S.nav.keys).findIndex(g=>g.k===k&&g.j===rg.j);if(q>=0){S.nav.i=q;navBar()}}   // 工具列跟著點選的區
     if(S.mode==='joint'){const r=region(k,i);if(r)regMesh(r.ids.map(x=>[k,x]))}else regMesh(Array.from({length:t.n},(_,x)=>[k,x]));
     card(t,i);requestRender()}
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2();let down=null;
@@ -1127,7 +1130,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(S.data){sc=nearScrew(px,py,w,hh,14);if(sc){const h=hitSolid(px,py,w,hh);if(h&&h.o.distance<sc.dc-25&&!xray)sc=null}}
     if(hov){scene.remove(hov);hov.geometry.dispose();hov=null}
     if(sc){const t=typ(sc.k),rg=S.mode==='joint'?region(sc.k,sc.i):null;
-      let sp='';if(rg&&rg.ids.length>1){const m=(SPEC[sc.k]||[]).filter(([n,v,f])=>v&&Math.abs((f==='ts'?v*2:v)-rg.gap)<=8);sp=`　@${rg.gap}${m.length?'（'+m.map(x=>x[0]).join('／')+'）':''}　本區 ${rg.ids.length} 支`}
+      let sp='';if(rg&&rg.ids.length>1){const m=(SPEC[sc.k]||[]).filter(([n,v,f])=>v&&Math.abs((f==='ts'?v*2:v)-rg.gap)<=8);sp=`　${gapText(rg)}${m.length&&rg.kind<2?'（'+m.map(x=>x[0]).join('／')+'）':''}　本區 ${rg.ids.length} 支`}
       html=`<b>螺絲</b> ${esc(t.eu?('Eurotec '+t.spec):t.k)}${sp}<small>點一下：${S.mode==='joint'?'選這一區（結合部）':'選整個規格'}</small>`;
       const P=S.data.p[sc.k],i=sc.i;hov=new THREE.Mesh(new THREE.SphereGeometry(Math.max(t.L/20,2),12,8),new THREE.MeshBasicMaterial({color:'#00e07a',transparent:true,opacity:.6,depthTest:false}));
       hov.position.set(P[i*6]/10-1718.419,P[i*6+1]/10-1775.155,P[i*6+2]/10);hov.renderOrder=13;scene.add(hov)}
