@@ -1462,5 +1462,124 @@ main.narrow #wpanel .wh{display:none}
     return !!(f||s||falling||K.has('ArrowLeft')||K.has('ArrowRight')||W.joy)};
 })();
 </script>
+<script>
+// ==== CLT／GLT 程式木紋（2026-12-25）====
+// 不用貼圖檔：木紋在著色器裡即時算。每片板依原廠料號（Load Planner）取厚度、層數與主紋方向（L＝長向），
+// 板面畫板條拼縫、淡木紋、木節；板邊看得到一層一層（順紋層畫直紋、橫紋層畫端面年輪）；GLT 畫 4 cm 層板與端面年輪。
+// 板子的方向由該片最大平面（厚度方向）與最大側面推得；沒有原廠料號或不是平板的件只畫素面（原色）。
+// 工具列「木紋」開關；手機（觸控為主）預設關閉。原有上色模式（類別／貨櫃／安裝順序）照舊，木紋只調明暗。
+(function woodGrain(){
+  const BW=15, GLAM=4;                    // 假設：CLT 板條寬 15 cm、GLT 層板厚 4 cm；各層等厚（原廠層厚未取得）
+  const WD={on:!matchMedia('(pointer:coarse)').matches,u:{value:0},stat:null};
+  window.__wood=WD;
+  const css=document.createElement('style');css.textContent='#tWood.on{background:#8a5a2b;color:#fff;border-color:#8a5a2b}';document.head.appendChild(css);
+  const bt=document.createElement('button');bt.id='tWood';bt.title='CLT／GLT 木紋（程式產生，不另外下載檔案）';bt.textContent='木紋';
+  ($('blayer')||$('tSec')).after(bt);
+  function sync(){bt.classList.toggle('on',WD.on);bt.setAttribute('aria-pressed',WD.on?'true':'false');WD.u.value=WD.on?1:0;if(typeof requestRender==='function')requestRender()}
+  bt.addEventListener('click',()=>{WD.on=!WD.on;sync()});
+
+  // ---- 每片板的座標系 ----
+  function frameOf(P,I,p){
+    const cl=[];let tot=0;
+    for(let t=p.t0;t<p.t1;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3;
+      const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+      let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z);if(!(l>1e-6))continue;x/=l;y/=l;z/=l;tot+=l;
+      let f=null;for(const q of cl){const d=q.x*x+q.y*y+q.z*z;if(Math.abs(d)>0.985){f=q;if(d<0){x=-x;y=-y;z=-z}break}}
+      if(f){f.a+=l;f.sx+=x*l;f.sy+=y*l;f.sz+=z*l}else cl.push({x,y,z,a:l,sx:x*l,sy:y*l,sz:z*l})}
+    if(!cl.length)return null;
+    cl.forEach(q=>{const m=Math.hypot(q.sx,q.sy,q.sz);q.x=q.sx/m;q.y=q.sy/m;q.z=q.sz/m});
+    cl.sort((a,b)=>b.a-a.a);
+    const w=cl[0];if(w.a<0.3*tot)return null;           // 最大平面不到總面積三成：不是平板（曲面或碎件），畫素面
+    const s=cl.find(q=>Math.abs(q.x*w.x+q.y*w.y+q.z*w.z)<0.12);
+    let a;if(s){const d=s.x*w.x+s.y*w.y+s.z*w.z;a=[s.x-d*w.x,s.y-d*w.y,s.z-d*w.z]}
+    else{a=Math.abs(w.z)<0.9?[-w.y,w.x,0]:[1,0,0]}
+    let m=Math.hypot(...a);a=a.map(v=>v/m);
+    const W=[w.x,w.y,w.z],B=[W[1]*a[2]-W[2]*a[1],W[2]*a[0]-W[0]*a[2],W[0]*a[1]-W[1]*a[0]];
+    const ext=ax=>{let lo=1e9,hi=-1e9;for(let v=p.v0;v<p.v1;v++){const d=P[v*3]*ax[0]+P[v*3+1]*ax[1]+P[v*3+2]*ax[2];if(d<lo)lo=d;if(d>hi)hi=d}return [lo,hi]};
+    return {W,A:a,B,eW:ext(W),eA:ext(a),eB:ext(B)};
+  }
+  function setup(){
+    const st={clt:0,glt:0,plain:0,verts:0,bytes:0,ms:0};const t0=performance.now();
+    TIMBER.forEach(k=>{const g=G[k];if(!g||!g.mesh||!g.pieces)return;const geo=g.mesh.geometry,P=geo.attributes.position.array,I=g.fullIdx,nv=P.length/3;
+      const wd=new Float32Array(nv*3),wp=new Float32Array(nv*4);
+      g.pieces.forEach((p,pi)=>{const d=LPI[p.id],mat=d&&d.mat||'';
+        const mC=/^CLT\s+(\d+).*?L(\d+)S/.exec(mat),glt=/^GL/.test(mat);
+        const f=(mC||glt)?frameOf(P,I,p):null;
+        if(!f){st.plain++;return}
+        let U,V,Wx,o,T,n,kind,seed=1+(pi*37)%211;
+        if(mC){ // CLT：厚度軸＝最大平面法向；主紋＝與原廠 L 最接近的邊
+          const la=f.eA[1]-f.eA[0],lb=f.eB[1]-f.eB[0],L=d.L/10;
+          const grainA=(la>=lb)===true;let useA=Math.abs(la-L)<=Math.abs(lb-L);if(!(L>0))useA=grainA;
+          U=useA?f.A:f.B;V=useA?f.B:f.A;Wx=f.W;o=[useA?f.eA[0]:f.eB[0],useA?f.eB[0]:f.eA[0],f.eW[0]];
+          T=f.eW[1]-f.eW[0];n=+mC[2];kind=1;st.clt++;
+        }else{ // GLT：主紋＝最長軸；層板疊的方向＝斷面兩軸中較接近垂直者
+          const ax=[[f.W,f.eW],[f.A,f.eA],[f.B,f.eB]].sort((a,b)=>(b[1][1]-b[1][0])-(a[1][1]-a[1][0]));
+          const r=ax.slice(1).sort((a,b)=>Math.abs(b[0][2])-Math.abs(a[0][2]));
+          U=ax[0][0];Wx=r[0][0];V=r[1][0];o=[ax[0][1][0],r[1][1][0],r[0][1][0]];
+          T=r[0][1][1]-r[0][1][0];n=Math.max(1,Math.round(T/GLAM));kind=2+(r[1][1][1]-r[1][1][0]);st.glt++;
+        }
+        for(let v=p.v0;v<p.v1;v++){const x=P[v*3],y=P[v*3+1],z=P[v*3+2];
+          wd[v*3]=x*U[0]+y*U[1]+z*U[2]-o[0];wd[v*3+1]=x*V[0]+y*V[1]+z*V[2]-o[1];wd[v*3+2]=x*Wx[0]+y*Wx[1]+z*Wx[2]-o[2];
+          wp[v*4]=T;wp[v*4+1]=n;wp[v*4+2]=kind;wp[v*4+3]=seed}});
+      geo.setAttribute('aWd',new THREE.BufferAttribute(wd,3));geo.setAttribute('aWp',new THREE.BufferAttribute(wp,4));
+      st.verts+=nv;st.bytes+=wd.byteLength+wp.byteLength;
+      const m=g.mesh.material;m.onBeforeCompile=inject;m.customProgramCacheKey=()=>'wood1';m.needsUpdate=true});
+    st.ms=Math.round(performance.now()-t0);WD.stat=st;sync();
+  }
+  const GLSL=`
+uniform float uWood;varying vec3 vWd;varying vec4 vWp;
+float sdG;
+float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1.,0.)),f.x),mix(wh(i+vec2(0.,1.)),wh(i+vec2(1.,1.)),f.x),f.y);}
+// 順紋：a＝沿紋方向座標，c＝橫過紋的座標，id＝板條編號
+float longG(float a,float c,float id,float px,bool knots){
+  float w=wn(vec2(a*.012,id*3.1))*4.+wn(vec2(a*.05,c*.3+id))*.8;
+  float r=(c+w)/1.3;float line=pow(.5+.5*cos(6.2832*r),4.)*clamp(1.-px/1.,0.,1.)+.35*(wn(vec2(a*.004,c*.7+id))-.5);
+  float k=0.;
+  if(knots){float cell=floor(a/80.);float hh=wh(vec2(id,cell)+sdG);
+    if(hh<.12){vec2 ctr=vec2((cell+.2+.6*wh(vec2(cell,id+7.)))*80.,wh(vec2(id+3.,cell))*${BW}.);
+      vec2 d=vec2((a-ctr.x)/3.,(mod(c,${BW}.)-ctr.y)/1.8);float rr=length(d);
+      k=(1.-smoothstep(.6,1.,rr))*.55+(1.-smoothstep(1.,2.4,rr))*.18*clamp(1.-px/1.5,0.,1.);}}
+  return .16*line+k;
+}
+float endG(vec2 p,vec2 ctr,float px){float r=length(p-ctr)+wn(p*.4)*.6;float ring=pow(.5+.5*cos(6.2832*r/.7),4.)*clamp(1.-px/.6,0.,1.);return .14+.16*ring;}
+vec3 woodTone(){
+  float kind=floor(vWp.z+.5);if(uWood<.5||kind<.5)return vec3(1.);sdG=floor(vWp.w+.5);
+  vec3 P=vWd;vec3 dx=dFdx(P),dy=dFdy(P);vec3 N=abs(normalize(cross(dx,dy)));float px=max(length(dx)+length(dy),1e-4);
+  bool glt=kind>1.5;float T=vWp.x,nl=max(floor(vWp.y+.5),1.),lt=T/nl;float bw=glt?max(kind-2.,1.):${BW}.;
+  float li=clamp(floor(P.z/lt),0.,nl-1.);bool along=glt||mod(li,2.)<.5;float lc=(li+.5)*lt;
+  float dark=0.,tint=1.,seam=0.;
+  if(N.z>=N.x&&N.z>=N.y){                         // 板面（或 GLT 上下面）：最外層，沿 U 順紋
+    float id=floor(P.y/bw);tint=.9+.2*wh(vec2(id,sdG));
+    dark=longG(P.x,P.y+wh(vec2(id,1.))*9.,id,px,!glt);
+    float s=min(fract(P.y/bw),1.-fract(P.y/bw))*bw;seam=(1.-smoothstep(0.,max(px*.8,.12),s))*clamp(1.-px/4.,0.,1.)*(glt?0.:1.);
+  }else if(N.x>=N.y){                             // 端面（法向沿主紋）：順紋層看到年輪，橫紋層看到直紋
+    if(along){float id=floor(P.y/bw);tint=.88+.16*wh(vec2(id,li+sdG));
+      vec2 ctr=vec2((id+.2+.6*wh(vec2(id,li)))*bw,lc+(wh(vec2(li,id+5.))>.5?1.:-1.)*(glt?lt*.5+3.:lt*.5+bw*.35));
+      dark=endG(P.yz,ctr,px);
+      float s=min(fract(P.y/bw),1.-fract(P.y/bw))*bw;seam=glt?0.:(1.-smoothstep(0.,max(px*.8,.1),s))*.8;
+    }else{float id=li*13.+floor(P.x/bw);tint=.9+.2*wh(vec2(id,sdG));dark=longG(P.y,P.z*3.,id,px,false);}
+  }else{                                          // 側面（法向橫過主紋）
+    if(along){float id=li*13.+floor(P.y/bw);tint=.9+.2*wh(vec2(id,sdG));dark=longG(P.x,P.z*3.+id*2.,id,px,false);}
+    else{float id=floor(P.x/bw);tint=.88+.16*wh(vec2(id,li+sdG));
+      vec2 ctr=vec2((id+.2+.6*wh(vec2(id,li)))*bw,lc+(wh(vec2(li,id+5.))>.5?1.:-1.)*(lt*.5+bw*.35));
+      dark=endG(P.xz,ctr,px);
+      float s=min(fract(P.x/bw),1.-fract(P.x/bw))*bw;seam=(1.-smoothstep(0.,max(px*.8,.1),s))*.8;}
+  }
+  float glue=0.;if(N.z<max(N.x,N.y)&&nl>1.){float b=P.z/lt;float e=abs(b-floor(b+.5))*lt;if(b>.5&&b<nl-.5)glue=1.-smoothstep(0.,max(px*.7,.08),e);}
+  float f=tint*(1.-dark)*(1.-.45*seam)*(1.-.55*glue);
+  return vec3(f*1.02,f,f*.96);
+}
+`;
+  function inject(sh){
+    sh.uniforms.uWood=WD.u;
+    sh.vertexShader='attribute vec3 aWd;attribute vec4 aWp;varying vec3 vWd;varying vec4 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWd=aWd;vWp=aWp;');
+    sh.fragmentShader=GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=woodTone();');
+  }
+  const f0=window.frameInit;window.frameInit=function(){if(f0)f0.apply(this,arguments);if(!WD.done){WD.done=true;setup()}};
+  if(window.ready3d||(typeof ready3d!=='undefined'&&ready3d)){WD.done=true;setup()}
+  sync();
+})();
+</script>
 </body>
 </html>
