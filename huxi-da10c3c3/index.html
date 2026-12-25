@@ -284,6 +284,7 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
   <h2>更新紀錄</h2>
   <table class="log">
     <tr><th>日期</th><th>內容</th></tr>
+    <tr><td>2026-12-25</td><td>五金標上產品名稱：點角托架、牆面鋼板、接頭、抗拉件、墊板，資料卡顯示實際採購的 Eurotec 品號與品名、BG&amp;E 原設計的 Rothoblaas／Pitzl 型號、模型尺寸、模型件數與訂購數；滑鼠移上去也會顯示；圖層名稱下方加註產品；螺絲資料卡與提示加註原設計 Rothoblaas 型號。</td></tr>
     <tr><td>2026-12-25</td><td>點木構螺絲改為只亮起同一排、同間距的一區，並顯示模型間距與送審圖間距；「定位」的上一區／下一區改用同一種分區，不再用 2.5 m 方格切；滑鼠移到構件或螺絲旁會顯示名稱。</td></tr>
     <tr><td>2026-11-19</td><td>木構螺絲「定位」按鈕移到產品線那一層（不用展開就看得到），可整條產品線逐處瀏覽，工具列列出本處各規格支數；展開後各規格仍可單獨定位。</td></tr>
     <tr><td>2026-11-18</td><td>木構螺絲各規格旁新增「定位」：只顯示該規格，依 2.5 m 方格分成數「處」，相機放大到第 1 處並以亮黃色加粗顯示（可透過木構看到）；下方工具列「上一處／下一處」逐處瀏覽、「看全部」看該規格所有位置。點 3D 上的螺絲，資料卡也可「逐區瀏覽此規格」。</td></tr>
@@ -663,7 +664,48 @@ function ironCard(p){const t=p.grp==='250'?'「250」組（A：規格型，長�
   let h=`<h4><span>${p.name?esc(p.name):'CLT 基礎鐵件'}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>CLT 基礎鐵件</dd>`;
   h+=`<dt>鐵件編號</dt><dd>${p.name?esc(p.name):'模型內無編號'}</dd><dt>組別</dt><dd>${esc(t)}</dd><dt>長度</dt><dd>${p.dims[0]} mm</dd><dt>斷面（寬 × 高）</dt><dd>${p.dims[1]} × ${p.dims[2]} mm</dd></dl>`;
   h+=`<div class="muted" style="margin-top:6px">編號＝位置號（依 X→Y 排序）＋種類，與 9/25 放樣圖 R05 相同。斷面為水平量寬、垂直量高（高含外側立翼），長度沿牆方向；為模型尺寸。</div>`;return h}
-function compCard(k,p){const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*10));
+// ==== 五金產品名稱（2026-12-25）：BG&E 模型畫的是 Rothoblaas／Pitzl／Soltech 原設計，實際採購 Eurotec（依訂單 12610-13639）====
+// 依件的實際量測長度判別型號；件數為模型逐件統計，訂購數取自 Eurotec 訂單與 BG&E REV09 替代料單
+const HWP={
+  TTF200:{eu:'954088',name:'剪力角片 平型 H-H（木對木）',spec:'230 × 70 × 70 mm',orig:'Rothoblaas TTF200',om:'200 × 71 × 71',n:39,ord:39,scr:'BG&E 模型每件 60 支 LBS550 5×50（→ Eurotec 945233 角片螺絲 5×50）'},
+  TTS240:{eu:'954180',name:'CLT 系統角片',spec:'230 × 120 × 80 × 4 mm',orig:'Rothoblaas TTS240',om:'240 × 130 × 130',n:4,ord:4,scr:'Eurotec 建議 WBS 5×60 每件 86 支（945344）'},
+  WHTPT600:{eu:'954190',name:'HighLoad 拉力連接板 HH640',spec:'634 × 90 × 3 mm',orig:'Rothoblaas WHTPT600',om:'594 × 91',n:25,ord:25,scr:'Eurotec 建議 WB Strong 8×100 每件 30 支（975817）'},
+  WHTPT720:{eu:'954191',name:'HighLoad 拉力連接板 HH760',spec:'762 × 115 × 4 mm',orig:'Rothoblaas WHTPT720',om:'722 × 118',n:37,ord:37,scr:'Eurotec 建議 WB Strong 8×100 每件 56 支（975817）'},
+  PITZL:{orig:'Pitzl HVP 88318.1000（隱藏式接頭）',om:'180 × 80 × 12',n:3,todo:'BG&E 替代料單列 Eurotec 944881 Magnus M 70×180 或 944012 Connecto H175 B75，但不在 Eurotec 訂單 12610-13639 內，實際用什麼待確認'},
+  HD01:{orig:'Soltech HD01-130x340',n:4,own:'抗拉 L 型件（隨基礎鐵件由啟誠出貨），非 Eurotec／Rothoblaas'},
+  HD02:{orig:'Soltech HD02-130x540',n:35,own:'抗拉 L 型件（隨基礎鐵件由啟誠出貨），非 Eurotec／Rothoblaas'},
+  HD03:{orig:'Soltech HD03-130x700',n:30,own:'抗拉 L 型件（隨基礎鐵件由啟誠出貨），非 Eurotec／Rothoblaas'},
+  PAD:{orig:'抗拉件墊板（130 × 78 × 10）',n:69,own:'隨基礎鐵件由啟誠出貨，非 Eurotec／Rothoblaas'}};
+function compDims(k,p){const P=G[k].mesh.geometry.attributes.position.array,I=p.idx;let n=0,mx=0,my=0;const seen=new Set();
+  for(let i=0;i<I.length;i++){if(seen.has(I[i]))continue;seen.add(I[i]);mx+=P[I[i]*3];my+=P[I[i]*3+1];n++}mx/=n;my/=n;
+  let a=0,b=0,c=0;seen.forEach(v=>{const x=P[v*3]-mx,y=P[v*3+1]-my;a+=x*x;b+=x*y;c+=y*y});
+  const th=0.5*Math.atan2(2*b,a-c),ux=Math.cos(th),uy=Math.sin(th);let l0=1e9,l1=-1e9,w0=1e9,w1=-1e9,z0=1e9,z1=-1e9;
+  seen.forEach(v=>{const x=P[v*3]-mx,y=P[v*3+1]-my,z=P[v*3+2],l=x*ux+y*uy,w=-x*uy+y*ux;if(l<l0)l0=l;if(l>l1)l1=l;if(w<w0)w0=w;if(w>w1)w1=w;if(z<z0)z0=z;if(z>z1)z1=z});
+  const L=(l1-l0)*10,W=(w1-w0)*10,H=(z1-z0)*10;return L>=W?[L,W,H]:[W,L,H]}
+const HWLAB={'角托架':'Eurotec 954088 剪力角片 ×39、954180 CLT 系統角片 ×4（原 Rothoblaas TTF200／TTS240）','牆面鋼板':'Eurotec HH640 ×25、HH760 ×37（原 Rothoblaas WHTPT600／WHTPT720）','接頭':'原 Pitzl HVP 88318.1000 ×3，替代品待確認','抗拉五金 Hold Down':'抗拉 L 型件 69（啟誠出貨，非 Eurotec）','開槽鋼板':'抗拉件墊板 69（啟誠出貨，非 Eurotec）'};
+const HWCATS=['角托架','牆面鋼板','接頭','抗拉五金 Hold Down','開槽鋼板'];
+function hwKey(k,p){if(!HWCATS.includes(k))return null;
+  if(!p._d)p._d=compDims(k,p);const [L,W,H]=p._d,m=Math.max(L,W,H);
+  if(k==='角托架')return m>220?'TTS240':m>180?'TTF200':null;
+  if(k==='牆面鋼板')return m>660?'WHTPT720':m>540?'WHTPT600':null;
+  if(k==='接頭')return 'PITZL';
+  if(k==='抗拉五金 Hold Down')return m>620?'HD03':m>440?'HD02':m>280?'HD01':null;
+  if(k==='開槽鋼板')return m<160?'PAD':null;return null}
+function hwShort(id){const d=HWP[id];if(!d)return '';return d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}（原 ${d.orig}）`:d.todo?`${d.orig}　替代品待確認`:`${d.orig.replace(/^Soltech /,'BG&E ')}　非 Eurotec`}
+function hwCardRows(k,p){const id=hwKey(k,p),d=HWP[id];if(!d)return null;const dm=p._d.map(Math.round).sort((a,b)=>b-a);
+  let h='';
+  if(d.eu)h+=`<dt>實際採購</dt><dd><b>Eurotec ${d.eu}</b><br>${esc(d.name)}<br>${esc(d.spec)}（型錄規格）</dd>`;
+  else if(d.todo)h+=`<dt>實際採購</dt><dd><span class="warnline" style="display:inline">待確認</span></dd>`;
+  else h+=`<dt>實際</dt><dd>${esc(d.own)}</dd>`;
+  h+=`<dt>原設計</dt><dd>${esc(d.orig)}（BG&amp;E REV09 模型）</dd>`;
+  h+=`<dt>模型尺寸</dt><dd>${dm[0]} × ${dm[1]} × ${dm[2]} mm（大→小，沿構件方向量）</dd>`;
+  h+=`<dt>數量</dt><dd>模型 ${d.n} 件${d.ord!=null?`／訂購 ${d.ord} 件${d.ord===d.n?'（無備品）':''}`:''}</dd>`;
+  if(d.scr)h+=`<dt>螺絲</dt><dd>${esc(d.scr)}</dd>`;
+  let note=d.eu?'模型畫的是原設計 Rothoblaas 的尺寸；現場實物是 Eurotec，外形與孔位不同，以實物為準。':'';
+  if(d.todo)note=d.todo;
+  return {title:d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:id==='PITZL'?'Pitzl 隱藏式接頭':d.orig.replace(/^Soltech /,''),rows:h,note}}
+function compCard(k,p){const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*10));const hw=hwCardRows(k,p);
+  if(hw)return `<h4><span>${esc(hw.title)}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>${esc(k)}</dd>${hw.rows}</dl>`+(hw.note?`<div class="muted" style="margin-top:6px">${esc(hw.note)}</div>`:'');
   return `<h4><span>${esc(k)}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>${esc(k)}</dd><dt>外框</dt><dd>${s[0]} × ${s[1]} × ${s[2]} mm（X×Y×Z，依網格）</dd><dt>三角面</dt><dd>${p.tris.length}</dd></dl>`+
     `<div class="muted" style="margin-top:6px">此類別沒有逐件資料，依網格相連自動分出這一件；互相接觸的構件可能一起被選到。</div>`}
 function cardHtml(k,p){if(p.comp)return compCard(k,p);if(k==='CLT 基礎鐵件')return ironCard(p);const d=LPI[p.id]||{};const dim=p.dims.map(x=>x.toFixed(1)).join(' × ');
@@ -802,7 +844,7 @@ function layerSync(){[$('layers'),$('lypane')].forEach(box=>{if(!box||box.hidden
 function layerPanel(box){box=box||$('layers');const fl=box.id==='layers';if(!fl&&!ready3d)return;const secs=[['木構',TIMBER],['鋼構',STEEL],['五金與鋼板',HW],['參考',ORDER.filter(k=>k.startsWith('RC'))]];
   box.innerHTML='<div class="lyh"><b>圖層</b><span><button class="btn" data-all="1">全開</button> <button class="btn" data-all="0">全關</button> '+(fl?'<button class="x lyx" aria-label="關閉">×</button>':'')+'</span></div>'+
     secs.map(([t,ks])=>{ks=ks.filter(k=>G[k]);if(!ks.length)return'';return `<div class="lys"><span>${t}</span><span><button class="lk" data-sec="${t}" data-on="1">開</button><button class="lk" data-sec="${t}" data-on="0">關</button></span></div>`+
-      ks.map(k=>`<label class="lyi"><input type="checkbox" data-k="${esc(k)}"><span class="sw" style="background:${COLOR[k]}"></span>${esc(k)}</label>`).join('')}).join('')+'<div class="muted lyhid" style="margin-top:8px"></div><div class="lyscrew" style="margin-top:6px"></div>';
+      ks.map(k=>`<label class="lyi"><input type="checkbox" data-k="${esc(k)}"><span class="sw" style="background:${COLOR[k]}"></span><span>${esc(k)}${HWLAB[k]?`<small class="muted" style="display:block;font-size:11px;line-height:1.35">${esc(HWLAB[k])}</small>`:''}</span></label>`).join('')}).join('')+'<div class="muted lyhid" style="margin-top:8px"></div><div class="lyscrew" style="margin-top:6px"></div>';
   const set=(ks,on)=>{ks.forEach(k=>{if(G[k])G[k].vis=on});if(!on&&selPiece&&!G[selPiece.k].vis)clearPick();syncEyes();apply()};
   box.querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>set([c.dataset.k],c.checked));
   box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>set(Object.keys(G),b.dataset.all==='1'));
@@ -1119,7 +1161,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     const ids=r?r.ids:(t?Array.from({length:t.n},(_,x)=>x):[i]);const [a,b]=bbox(k,ids);return [[toCm(a[0],0),toCm(a[1],1),a[2]/10],[toCm(b[0],0),toCm(b[1],1),b[2]/10]]};
   function card(t,i){const P=S.data.p[t.k],x=P[i*6],y=P[i*6+1],z=P[i*6+2];const c=$('card');const r=S.mode==='joint'?region(t.k,i):null,hs=r?' class="hide-s"':'';
     let h=`<h4><span>${esc(t.eu?('Eurotec '+t.eu):t.k)}${t.spec?' '+esc(t.spec):''}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt${hs}>類別</dt><dd${hs}>木構螺絲／${esc(t.line)}</dd>`+
-      (t.eu?`<dt${hs}>品名</dt><dd${hs}>${esc(t.name)}</dd>`:'')+`<dt${hs}>原型號</dt><dd${hs}>${esc(t.k)}（BG&amp;E 模型長 ${t.L} mm）</dd>`;
+      (t.eu?`<dt${hs}>品名</dt><dd${hs}>${esc(t.name)}</dd>`:'')+`<dt${hs}>原設計</dt><dd${hs}>${/^[A-Z]+\d/.test(t.k)?'Rothoblaas ':''}${esc(t.k)}（BG&amp;E 模型長 ${t.L} mm）</dd>`;
     if(r){const n=r.ids.length;
       const line=r.kind<2,odd=r.o2?`<br><small class="muted">端部或避開處有 ${r.o1===r.o2?'@'+r.o1:'@'+r.o1+'～'+r.o2}</small>`:'';
       const arr=r.rows===2?`2 排交錯，每排 @${r.rg}，合計每 ${r.gap} mm 一支`:r.kind===0?'單排直線':'單排，沿折線或曲線';
@@ -1149,7 +1191,8 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     return best}
   function hitSolid(px,py,w,hh){v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible);
     const o=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];if(!o)return null;const k=keys.find(x=>G[x].mesh===o.object);return {k,o}}
-  function solidName(k,o){const g=G[k];if(g.visList){const p=pieceAt(g,o.faceIndex);if(p){if(k==='CLT 基礎鐵件')return k+'　'+(p.name||'');const d=(typeof LPI!=='undefined'&&LPI[p.id])||{};return k+(d.no?'　'+d.no:'')}}return k}
+  function solidName(k,o){const g=G[k];if(!g.pieces&&typeof hwKey==='function'&&HWCATS.includes(k)){const t=g.triMap?g.triMap[o.faceIndex]:o.faceIndex,C=g._hwc=g._hwc||new Map();let id=C.get(t);if(id===undefined){const p=compPiece(k,t);id=hwKey(k,p)||'';p.tris.forEach(u=>C.set(u,id))}if(id)return k+'　'+hwShort(id)}
+    if(g.visList){const p=pieceAt(g,o.faceIndex);if(p){if(k==='CLT 基礎鐵件')return k+'　'+(p.name||'');const d=(typeof LPI!=='undefined'&&LPI[p.id])||{};return k+(d.no?'　'+d.no:'')}}return k}
   let tip=null,hov=null,hovT=0,hovE=null;
   function tipEl(){if(tip)return tip;tip=document.createElement('div');tip.id='hovtip';tip.hidden=true;canvas.parentNode.appendChild(tip);return tip}
   function hovClear(){if(hov){scene.remove(hov);hov.geometry.dispose();hov=null;requestRender()}if(tip)tip.hidden=true;canvas.style.cursor=''}
@@ -1161,7 +1204,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(hov){scene.remove(hov);hov.geometry.dispose();hov=null}
     if(sc){const t=typ(sc.k),rg=S.mode==='joint'?region(sc.k,sc.i):null;
       let sp='';if(rg&&rg.ids.length>1){const m=(SPEC[sc.k]||[]).filter(([n,v,f])=>v&&Math.abs((f==='ts'?v*2:v)-rg.gap)<=8);sp=`　${gapText(rg)}${m.length&&rg.kind<2?'（'+m.map(x=>x[0]).join('／')+'）':''}　本區 ${rg.ids.length} 支`}
-      html=`<b>螺絲</b> ${esc(t.eu?('Eurotec '+t.spec):t.k)}${sp}<small>點一下：${S.mode==='joint'?'選這一區（結合部）':'選整個規格'}</small>`;
+      html=`<b>螺絲</b> ${esc(t.eu?('Eurotec '+t.spec+'（原 Rothoblaas '+t.k+'）'):t.k)}${sp}<small>點一下：${S.mode==='joint'?'選這一區（結合部）':'選整個規格'}</small>`;
       const P=S.data.p[sc.k],i=sc.i;hov=new THREE.Mesh(new THREE.SphereGeometry(Math.max(t.L/20,2),12,8),new THREE.MeshBasicMaterial({color:'#00e07a',transparent:true,opacity:.6,depthTest:false}));
       hov.position.set(P[i*6]/10-1718.419,P[i*6+1]/10-1775.155,P[i*6+2]/10);hov.renderOrder=13;scene.add(hov)}
     else{const h=hitSolid(px,py,w,hh);if(h)html=`<b>${esc(solidName(h.k,h.o))}</b><small>點一下：選這個構件</small>`}
