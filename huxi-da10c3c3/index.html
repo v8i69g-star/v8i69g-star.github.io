@@ -85,7 +85,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 #mres{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:var(--panel);border:1px solid #e4572e;border-radius:10px;padding:6px 12px;font-size:13px;z-index:3;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.12)}
 #mres b{font-size:16px;color:#e4572e}
 #scnav{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--panel);border:2px solid #e6a800;border-radius:10px;padding:6px 10px;font-size:13px;z-index:3;box-shadow:0 4px 16px rgba(0,0,0,.15);display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 24px)}
-#scnav .t{min-width:0}#scnav b{color:#b07d00}
+#scnav[hidden]{display:none}#scnav .t{min-width:0}#scnav b{color:#b07d00}
 #scnav button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;cursor:pointer;color:var(--ink)}
 #scnav button:hover{background:var(--chip)}
 .scloc{font-size:11.5px;margin-left:6px;padding:0 6px;border:1px solid #e6a800;border-radius:5px;background:transparent;color:#b07d00;cursor:pointer}
@@ -120,6 +120,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute)}
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
 #card dt{color:var(--mute)}#card dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-all}
 #card .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1;padding:0 2px}
+#card dd b{color:inherit}.scmode{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;margin:4px 0 6px;padding:6px 8px;background:var(--chip);border-radius:8px}.scmode label{display:flex;gap:4px;align-items:center;cursor:pointer;min-height:28px}
 #card .warnline{color:var(--todo);font-size:12px;margin-top:6px}
 @media (max-width:760px){.app{flex-direction:column;height:auto}main{height:50vh;height:50dvh;order:-1;flex:none;position:sticky;top:0;z-index:3;background:var(--bg)}aside{width:100%;border-right:0;overflow:visible}.hint{right:8px;bottom:8px;font-size:11px}#card{bottom:auto;top:48px;font-size:12.5px;max-height:calc(100% - 96px);overflow:auto}td,th{padding:6px 4px}.hide-s{display:none}}
 @media print{html,body{height:auto;background:#fff;color:#000;font-size:12px}.app{display:block;height:auto}main,.tabs,#pane-parts,#pane-issues,#pane-load{display:none!important}#pane-info{display:block!important}aside{width:auto;overflow:visible;border:0}.box{border:1px solid #bbb;background:none;break-inside:avoid}.b{border:1px solid currentColor;background:none!important}.muted,.tbd{color:#444}a{color:#000;text-decoration:none}.hide-s{display:table-cell!important}}
@@ -728,7 +729,7 @@ function setMeas(on){measOn=on;$('nvmeas').classList.toggle('on',on);if(on){if(t
 function setupPicking(){const ray=new THREE.Raycaster(),v=new THREE.Vector2();let down=null;
   canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
   canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
-    if(moved>6||dt>700)return;   // 拖曳旋轉不當成點選
+    if(moved>(e.pointerType!=='mouse'?14:6)||dt>(e.pointerType!=='mouse'?900:700))return;   // 拖曳旋轉不當成點選（手指容許較大晃動）
     if(measOn){measClick(e);return}
     const r=canvas.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);
     if(b1113){const hs=ray.intersectObjects(s1113Over,false)[0];if(hs){const r=s1113Row(hs.object,hs.faceIndex);if(r){select1113(r,false,true);return}}}
@@ -961,7 +962,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
 (function(){
   const LINES=['HSPT 沉頭','WB Strong','角片螺絲','KonstruX','其他（非 Eurotec 替代）'];
   const LCOL={'HSPT 沉頭':'#c0392b','WB Strong':'#1f6fb2','角片螺絲':'#2e8b57','KonstruX':'#8e44ad','其他（非 Eurotec 替代）':'#7f8c8d'};
-  const S={data:null,loading:null,on:{},mesh:{},open:{},sel:null};
+  const S={data:null,loading:null,on:{},mesh:{},open:{},sel:null,mode:'joint',rmap:{}};
   window.SCREW=S;
   const fmt=n=>n.toLocaleString('en-US');
   function load(){if(S.data)return Promise.resolve(S.data);if(S.loading)return S.loading;
@@ -987,17 +988,19 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     box.querySelectorAll('input[data-sl]').forEach(c=>triState(c,ty.filter(t=>t.line===c.dataset.sl).map(t=>t.k)));
     const m=box.querySelector('input[data-sall]');if(m)triState(m,ty.map(t=>t.k))})}
   window.screwPanel=function(box){const host=box.querySelector('.lyscrew');if(!host)return;
-    if(!S.data){host.innerHTML=`<div class="lys"><span>木構螺絲（Eurotec）</span></div><label class="lyi"><input type="checkbox" data-sall="1"><span class="sw" style="background:#c0392b"></span>木構螺絲 全部<small class="muted">（約 23,782 支，打開時下載約 0.13 MB）</small></label><div class="muted scmsg"></div>`;
+    if(!S.data){host.innerHTML=`<div class="lys"><span>木構螺絲（Eurotec）</span></div><label class="lyi"><input type="checkbox" data-sall="1"><span class="sw" style="background:#c0392b"></span>木構螺絲 全部<small class="muted">（約 23,782 支，打開時下載約 0.2 MB）</small></label><div class="muted scmsg"></div>`;
       host.querySelector('[data-sall]').onchange=e=>{set('*',e.target.checked);load().then(()=>screwPanel(box))};return}
     const ty=S.data.types,tot=ty.reduce((s,t)=>s+t.n,0);
     let h=`<div class="lys"><span>木構螺絲（Eurotec）</span><span><button class="lk" data-sa="1">開</button><button class="lk" data-sa="0">關</button></span></div>`;
+    h+=`<div class="scmode" role="radiogroup" aria-label="點螺絲時選取範圍"><span>點螺絲時選取：</span><label><input type="radio" name="scm${host.dataset.scm||(host.dataset.scm=Math.random().toString(36).slice(2,8))}" data-scm="1" value="joint"${S.mode==='joint'?' checked':''}>結合部（同間距一區）</label><label><input type="radio" name="scm${host.dataset.scm}" data-scm="1" value="type"${S.mode==='type'?' checked':''}>整個規格</label></div>`;
     h+=`<label class="lyi"><input type="checkbox" data-sall="1"><span class="sw" style="background:#c0392b"></span><b>木構螺絲 全部</b>　${fmt(tot)} 支</label>`;
     LINES.forEach(li=>{const ts=ty.filter(t=>t.line===li).sort((a,b)=>b.n-a.n);if(!ts.length)return;const n=ts.reduce((s,t)=>s+t.n,0),op=!!S.open[li];
       h+=`<div class="lyi" style="padding-left:14px"><button class="lk sctog" data-so="${esc(li)}" aria-expanded="${op}" style="padding:0 2px">${op?'▾':'▸'}</button><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sl="${esc(li)}"><span class="sw" style="background:${LCOL[li]}"></span>${esc(li)}　${fmt(n)} 支</label><button class="scloc" data-sloc="line:${esc(li)}" title="只顯示此產品線、放大並逐處瀏覽">定位</button></div>`;
       if(op)ts.forEach(t=>{h+=`<div class="lyi" style="padding-left:44px"><label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sk="${esc(t.k)}"><span>${esc(t.spec||t.name)}${t.eu?'<small class="muted">　'+t.eu+'</small>':''}<small class="muted">　原 ${esc(t.k)}</small>　<b>${fmt(t.n)}</b> 支</span></label><button class="scloc" data-sloc="${esc(t.k)}" title="只顯示此規格、放大並逐處瀏覽">定位</button></div>`})});
-    h+='<div class="muted scmsg"></div><div class="muted" style="margin-top:4px;font-size:12px">按「定位」只顯示該產品線，放大到第 1 處，下方工具列可上一處／下一處；點 ▸ 展開可單看某一規格。<br>位置取自 BG&amp;E REV09 模型（2026-04-21）；型號對照 Eurotec 替代 BOM。點 3D 上的螺絲看料號。A 梯梁非 Eurotec，以原型號為準。</div>';
+    h+='<div class="muted scmsg"></div><div class="muted" style="margin-top:4px;font-size:12px">按「定位」只顯示該產品線，放大到第 1 處，下方工具列可上一處／下一處；點 ▸ 展開可單看某一規格。<br>位置取自 BG&amp;E REV09 模型（2026-04-21）；型號對照 Eurotec 替代 BOM。點 3D 上的螺絲：選「結合部」只亮起同一排、同間距的那一區，並顯示 BG&amp;E 模型實測間距與送審圖規範；選「整個規格」亮起同規格全部螺絲。A 梯梁非 Eurotec，以原型號為準。</div>';
     host.innerHTML=h;
     host.querySelector('[data-sall]').onchange=e=>set('*',e.target.checked);
+    host.querySelectorAll('input[data-scm]').forEach(r=>r.onchange=()=>{S.mode=r.value;document.querySelectorAll('input[data-scm]').forEach(x=>x.checked=x.value===S.mode);if(S.sel)select(S.sel.k,S.sel.i)});
     host.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>set('*',b.dataset.sa==='1'));
     host.querySelectorAll('input[data-sl]').forEach(c=>c.onchange=()=>set(ty.filter(t=>t.line===c.dataset.sl).map(t=>t.k),c.checked));
     host.querySelectorAll('input[data-sk]').forEach(c=>c.onchange=()=>set([c.dataset.sk],c.checked));
@@ -1049,25 +1052,68 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(!S.data){msg('螺絲資料下載中…');load().then(()=>{msg('');go()}).catch(e=>msg(e.message))}else go()}
   window.screwLocate=locate;
   // ---- 點選螺絲 ----
-  let hl=null;
-  function clearSel(){S.sel=null;if(hl){scene.remove(hl);hl.geometry.dispose();hl=null}}
-  function card(t,i){const P=S.data.p[t.k],x=P[i*6],y=P[i*6+1],z=P[i*6+2];const c=$('card');
-    c.innerHTML=`<h4><span>${esc(t.eu?('Eurotec '+t.eu):t.k)}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>木構螺絲／${esc(t.line)}</dd>`+
-      (t.eu?`<dt>品名</dt><dd>${esc(t.name)}</dd><dt>規格</dt><dd>${esc(t.spec)} mm</dd>`:'')+`<dt>原型號</dt><dd>${esc(t.k)}（BG&amp;E 模型長 ${t.L} mm）</dd><dt>同規格</dt><dd>${fmt(t.n)} 支</dd><dt>位置</dt><dd>X ${x}　Y ${y}　Z ${z}（mm）</dd></dl>`+
-      `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="sconly">只顯示此規格</button><button class="btn" id="schide">隱藏此規格</button><button class="btn" id="scloc">逐處瀏覽此規格</button></div>`;
-    c.hidden=false;c.querySelector('.x').onclick=()=>{clearSel();c.hidden=true;requestRender()};
+  let hl=null,regM=null;
+  // ---- 結合部（同間距區）：screws.json 的 g 欄，依 BG&E 逐支位置自動分區（2026-12-25）----
+  // g[k] = [[種類 0=直線排 1=群組, 間距mm, 排數, 每排間距mm, 長度mm, [索引…]], …]
+  // 送審圖 V1.4 規範（A2-1、A2-2、A2-3 表格）。ts=兩側交錯（每側間距為表列 2 倍）。
+  const SPEC={
+    HBS880:[['FJ1A',200]],HBS8140:[['FJ1B',200]],HBS8220:[['FJ2A',150]],HBS8280:[['FJ2B',100],['FJ2D',150]],VGS9220:[['FJ2C',200]],
+    HBS8120:[['WJ1C',100],['WJ1D',75]],HBS8260:[['WJ2C',100],['WJ2D',75]],HBS8240:[['WJ2A',100],['WJ2B',75],['WJ5A',100]],
+    HBS10160:[['WJ3A／WJ4A',100,'ts'],['WJ3B／WJ4B',75,'ts']],HBSPL8140:[['FB1–FB6',200]],
+    LBS560:[['基礎鐵件立板（A2-3）',0,'m50']],LBS550:[['SB1A',0,'g30']]};
+  const JNOTE={HBSPL8100:'ST1',HBSPL880:'FB7／FB8／SB1B',HBSPL860:'FB8',VGS1180:'FB7',VGS9240:'GC4',VGS9360:'GC5','Pitzl Screw 99211.5100':'GC1',HBSPL10180:'BW1',VGS9320:'樓梯間中間平台（送審圖無大樣）'};
+  function region(k,i){const G=S.data.g&&S.data.g[k];if(!G)return null;let m=S.rmap[k];
+    if(!m){m=S.rmap[k]=new Int32Array(S.data.p[k].length/6).fill(-1);G.forEach((r,j)=>r[5].forEach(x=>m[x]=j))}
+    const j=m[i];return j<0?null:{j,kind:G[j][0],gap:G[j][1],rows:G[j][2],rg:G[j][3],L:G[j][4],ids:G[j][5]}}
+  function specLines(k,r){const sp=SPEC[k],out=[];
+    if(!sp){const jn=JNOTE[k];return jn?`<dd>${esc(jn)}（依型號對照；送審圖未列間距）</dd>`:'<dd class="muted">送審圖未列此型號的間距</dd>'}
+    if(sp[0][2]==='m50'){if(r.kind===0){const pm=Math.round(1000/r.gap);return `<dd>送審圖：每公尺 50 支<br><b>模型：每公尺約 ${pm} 支</b>（${r.rows===2?'2 排交錯、每排 @'+r.rg+'，':''}合計每 ${r.gap} mm 一支）<div class="warnline">送審圖與 BG&amp;E 模型不一致，待技師確認</div></dd>`}
+      return '<dd class="muted">此區非基礎鐵件立板直線排（可能為抗拉件等鐵件孔位）；送審圖未列本區間距</dd>'}
+    if(sp[0][2]==='g30')return `<dd>${esc(sp[0][0])}：每組 30 支　本區 ${r.ids.length} 支${r.ids.length===30?' ✓':'<div class="warnline">支數與送審圖不同，待技師確認</div>'}</dd>`;
+    const ok=sp.filter(([n,v,f])=>Math.abs((f==='ts'?v*2:v)-r.gap)<=8);
+    const all=sp.map(([n,v,f])=>esc(n)+' @'+v+(f==='ts'?'（兩側交錯，每側 @'+v*2+'）':'')).join('、');
+    if(ok.length)return `<dd><b>${ok.map(([n,v,f])=>esc(n)+' @'+v+' mm O/C'+(f==='ts'?'（兩側交錯，每側 @'+v*2+'）':'')).join(' 或 ')}</b>　與模型相符 ✓${sp.length>ok.length?'<br><small class="muted">同規格其他接點：'+all+'</small>':''}</dd>`;
+    return `<dd>送審圖：${all}<div class="warnline">本區模型實測 @${r.gap}，與送審圖不同，待技師確認</div></dd>`}
+  function regMesh(list){if(regM){regM.forEach(m=>{scene.remove(m);m.geometry.dispose()});regM=null}if(!list||!ready3d)return;
+    const by={};list.forEach(([k,i])=>(by[k]=by[k]||[]).push(i));regM=[];
+    const mat=new THREE.MeshBasicMaterial({color:'#00e07a',depthTest:false,transparent:true,opacity:.95}),mh=new THREE.MeshBasicMaterial({color:'#006b3a',depthTest:false,transparent:true,opacity:.95});
+    const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),p=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
+    for(const k in by){const t=typ(k),P=S.data.p[k],ids=by[k],n=ids.length,L=Math.max(t.L,5)/10,r=Math.max(t.hd/20*1.2,1.2);
+      const sh=new THREE.CylinderGeometry(r*0.55,r*0.55,L,8,1,false),hd=new THREE.CylinderGeometry(r*1.2,r*1.2,Math.max(L*0.12,0.8),12);hd.translate(0,L/2,0);
+      const ms=[new THREE.InstancedMesh(sh,mat,n),new THREE.InstancedMesh(hd,mh,n)];
+      ids.forEach((i,j)=>{p.set(toCm(P[i*6],0),toCm(P[i*6+1],1),P[i*6+2]/10);v.set(P[i*6+3],P[i*6+4],P[i*6+5]).normalize();q.setFromUnitVectors(up,v);m4.compose(p,q,one);ms[0].setMatrixAt(j,m4);ms[1].setMatrixAt(j,m4)});
+      ms.forEach(m=>{m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;m.renderOrder=12;scene.add(m);regM.push(m)})}}
+  function bbox(k,ids){const P=S.data.p[k],a=[1e12,1e12,1e12],b=[-1e12,-1e12,-1e12];ids.forEach(i=>{for(let j=0;j<3;j++){const v=P[i*6+j];if(v<a[j])a[j]=v;if(v>b[j])b[j]=v}});return [a,b]}
+  function clearSel(){S.sel=null;if(hl){scene.remove(hl);hl.geometry.dispose();hl=null}regMesh(null)}
+  function card(t,i){const P=S.data.p[t.k],x=P[i*6],y=P[i*6+1],z=P[i*6+2];const c=$('card');const r=S.mode==='joint'?region(t.k,i):null,hs=r?' class="hide-s"':'';
+    let h=`<h4><span>${esc(t.eu?('Eurotec '+t.eu):t.k)}${t.spec?' '+esc(t.spec):''}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt${hs}>類別</dt><dd${hs}>木構螺絲／${esc(t.line)}</dd>`+
+      (t.eu?`<dt${hs}>品名</dt><dd${hs}>${esc(t.name)}</dd>`:'')+`<dt${hs}>原型號</dt><dd${hs}>${esc(t.k)}（BG&amp;E 模型長 ${t.L} mm）</dd>`;
+    if(r){const n=r.ids.length;
+      const arr=n===1?'單支':r.kind===0?(r.rows===2?`2 排交錯，每排 @${r.rg}，合計每 ${r.gap} mm 一支`:'單排直線'):'孔位群組／曲線排（相鄰中心距）';
+      h+=`<dt>本區</dt><dd><b>${fmt(n)}</b> 支${n>1&&r.L?'，長約 '+(r.L/1000).toFixed(2)+' m':''}</dd>`+
+        (n>1?`<dt>模型間距</dt><dd><b style="font-size:15px">@${r.gap} mm</b>　${arr}${r.kind===0?'<br>每公尺約 '+Math.round(1000/r.gap)+' 支':''}</dd>`:'')+
+        `<dt>送審圖</dt>${specLines(t.k,r)}`}
+    else h+=`<dt>同規格</dt><dd>${fmt(t.n)} 支</dd>`;
+    h+=`<dt${hs}>位置</dt><dd${hs}>X ${x}　Y ${y}　Z ${z}（mm）</dd></dl>`;
+    if(r)h+='<div class="muted hide-s" style="font-size:11.5px;margin-top:4px">間距取自 BG&amp;E REV09 模型逐支位置（同規格、同方向、相鄰中心距）；亮綠色＝本區全部螺絲。</div>';
+    h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${r?'<button class="btn" id="scfit">放大到本區</button>':''}<button class="btn" id="sconly">只顯示此規格</button><button class="btn${hs?' hide-s':''}" id="schide">隱藏此規格</button><button class="btn${hs?' hide-s':''}" id="scloc">逐處瀏覽此規格</button></div>`;
+    c.innerHTML=h;c.hidden=false;c.querySelector('.x').onclick=()=>{clearSel();c.hidden=true;requestRender()};
+    if(r)$('scfit').onclick=()=>{const [a,b]=bbox(t.k,r.ids),pad=60;frame(new THREE.Vector3(toCm(a[0],0)-pad,toCm(a[1],1)-pad,a[2]/10-pad),new THREE.Vector3(toCm(b[0],0)+pad,toCm(b[1],1)+pad,b[2]/10+pad))};
     $('sconly').onclick=()=>{S.data.types.forEach(u=>S.on[u.k]=u.k===t.k);apply()};$('schide').onclick=()=>{S.on[t.k]=false;c.hidden=true;apply()};
     $('scloc').onclick=()=>{const cl=clusters(t.k,[t.k]),ci=cl.findIndex(g=>g.idx.some(e=>e[1]===i));c.hidden=true;clearSel();locate(t.k,ci<0?0:ci)}}
   function select(k,i){const t=S.data.types.find(u=>u.k===k);clearSel();S.sel={k,i};const ms=S.mesh[k],m4=new THREE.Matrix4();ms[0].getMatrixAt(i,m4);
     const g=new THREE.SphereGeometry(Math.max(t.L/20,2),12,8);hl=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffcc00',transparent:true,opacity:.55,depthTest:false}));
-    hl.position.setFromMatrixPosition(m4);hl.renderOrder=10;scene.add(hl);card(t,i);requestRender()}
+    hl.position.setFromMatrixPosition(m4);hl.renderOrder=10;scene.add(hl);
+    if(navM){navM.forEach(m=>{scene.remove(m);m.geometry.dispose()});navM=null}   // 定位的黃色先收起，工具列保留
+    if(S.mode==='joint'){const r=region(k,i);if(r)regMesh(r.ids.map(x=>[k,x]))}else regMesh(Array.from({length:t.n},(_,x)=>[k,x]));
+    card(t,i);requestRender()}
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2();let down=null;
   canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
-  canvas.addEventListener('pointerup',e=>{if(!down||!S.data)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;if(mv>6||dt>700)return;
-    // 螺絲很細，改用螢幕距離挑最近的一支（14 px 內）
+  canvas.addEventListener('pointerup',e=>{if(!down||!S.data)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;const touch=e.pointerType!=='mouse';if(mv>(touch?14:6)||dt>(touch?900:700))return;
+    // 螺絲很細，改用螢幕距離挑最近的一支（滑鼠 14 px、手指 30 px 內）
     const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,w=r.width,hh=r.height,vv=new THREE.Vector3();let best=null;
     for(const t of S.data.types){if(!S.on[t.k])continue;const P=S.data.p[t.k];for(let i=0;i<P.length;i+=6){vv.set(P[i]/10-1718.419,P[i+1]/10-1775.155,P[i+2]/10);const dc=vv.distanceTo(cam.position);vv.project(cam);if(vv.z>1)continue;
-      const d=Math.hypot((vv.x+1)/2*w-px,(1-vv.y)/2*hh-py);if(d<14&&(!best||d+dc*0.002<best.s))best={k:t.k,i:i/6,s:d+dc*0.002,dc}}}
+      const d=Math.hypot((vv.x+1)/2*w-px,(1-vv.y)/2*hh-py);if(d<(touch?30:14)&&(!best||d+dc*0.002<best.s))best={k:t.k,i:i/6,s:d+dc*0.002,dc}}}
     if(!best)return;
     v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const others=Object.keys(G).map(k=>G[k].mesh).filter(m=>m&&m.visible);const o=ray.intersectObjects(others,false)[0];
     if(o&&o.distance<best.dc-25&&!xray)return;   // 實體顯示時，被木構擋住超過 25 cm 的不選
