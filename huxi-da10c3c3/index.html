@@ -1329,12 +1329,18 @@ function setSetout(on){if(on===soOn)return;soOn=on;
 #wcross:before,#wcross:after{content:'';position:absolute;background:rgba(255,255,255,.7)}#wcross:before{left:6px;top:0;width:2px;height:14px}#wcross:after{top:6px;left:0;height:2px;width:14px}
 main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}main.walkarm canvas{cursor:crosshair}
 #wpanel[hidden],#wjoy[hidden],#wcross[hidden]{display:none!important}
+#wpanel .wintro{flex-basis:100%;border-bottom:1px solid #444;padding-bottom:6px;margin-bottom:2px}#wpanel .wintro summary{cursor:pointer;font-weight:600;color:#fff;font-size:13px}
+#wpanel .wintro dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;max-width:520px}#wpanel .wintro dt{color:#9aa}#wpanel .wintro dd{margin:0;color:#ddd}
 main.narrow #wpanel .wh{display:none}
 @media (max-width:760px){#wpanel{left:auto;right:8px;transform:none;bottom:8px;font-size:12px;gap:4px;padding:5px 6px;max-width:calc(100% - 130px)}#wpanel .wt{display:none}#wpanel button{padding:4px 7px;font-size:12px}#wjoy{left:10px;bottom:10px;width:104px;height:104px}#wjoy i{width:44px;height:44px;margin:-22px 0 0 -22px}}`;
   document.head.appendChild(css);
   const tb=$('tSec');const bt=document.createElement('button');bt.id='tWalk';bt.setAttribute('aria-pressed','false');bt.title='第一人稱步行：眼高 160 cm，WASD／方向鍵走、拖曳轉頭（Esc 離開）';bt.textContent='步行';tb.after(bt);
   const pn=document.createElement('div');pn.id='wpanel';pn.hidden=true;
-  pn.innerHTML=`<span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wOut">離開</button><span class="wh">WASD／方向鍵走・Shift 快走・拖曳轉頭・滾輪前後・雙擊地面瞬移・點物件看資料・Esc 離開</span>`;
+  pn.innerHTML=`<details class="wintro" id="wintro"><summary>案件介紹：湖西鄉立圖書館興建工程</summary><dl>
+<dt>地點</dt><dd>澎湖縣湖西鄉</dd><dt>業主</dt><dd>湖西鄉公所</dd><dt>建築師</dt><dd>王銘顯建築師事務所</dd><dt>營造</dt><dd>澎富營造工程有限公司</dd>
+<dt>構造</dt><dd>1F 鋼筋混凝土；2F 以上 CLT 牆板、樓板、屋頂板，搭配 GLT 梁與鋼柱梁</dd>
+<dt>木構</dt><dd>CLT／GLT 共 339 件，約 215 m³（Stora Enso）</dd>
+<dt>進度</dt><dd>木構材料 2026-07-21 全部到場；2026-12-23 開始木構安裝</dd></dl></details><span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wOut">離開</button><span class="wh">WASD／方向鍵走・Shift 快走・拖曳轉頭・滾輪前後・雙擊地面瞬移・點物件看資料・Esc 離開</span>`;
   const joy=document.createElement('div');joy.id='wjoy';joy.hidden=true;joy.innerHTML='<i></i>';
   const cross=document.createElement('div');cross.id='wcross';cross.hidden=true;
   main.append(pn,joy,cross);
@@ -1383,7 +1389,7 @@ main.narrow #wpanel .wh{display:none}
     W.saved={fov:cam.fov,p:cam.position.clone(),t:ctl.target.clone()};
     ctl.enabled=false;cam.fov=70;cam.updateProjectionMatrix();
     const v=new THREE.Vector3().subVectors(hit,cam.position);W.yaw=Math.atan2(v.y,v.x);W.pitch=0;
-    groundOn(true);standAt(hit.x,hit.y,hit.z+STEP);pn.hidden=false;cross.hidden=false;joy.hidden=!touch;bt.classList.add('on');bt.setAttribute('aria-pressed','true');
+    groundOn(true);standAt(hit.x,hit.y,hit.z+STEP);pn.hidden=false;cross.hidden=false;joy.hidden=!touch;if(!W.introSet){W.introSet=1;$('wintro').open=main.clientHeight>500}bt.classList.add('on');bt.setAttribute('aria-pressed','true');
     W.t=performance.now();sayW('步行中：'+(touch?'左下搖桿走、拖曳畫面轉頭':'WASD／方向鍵走、拖曳轉頭')+'，Esc 或「離開」回到環轉')}
   function exit(keepView){if(!W.on&&!W.arm)return;const was=W.on;W.on=false;W.arm=false;W.keys.clear();W.joy=null;main.classList.remove('walking','walkarm');
     pn.hidden=true;joy.hidden=true;cross.hidden=true;bt.classList.remove('on');bt.setAttribute('aria-pressed','false');
