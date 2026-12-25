@@ -337,7 +337,7 @@ select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);
   <div id="msnap" hidden><div class="t">吸附</div><label><input type="checkbox" data-s="end" checked>端點</label><label><input type="checkbox" data-s="mid" checked>中點</label><label><input type="checkbox" data-s="perp" checked>垂足（對第一點）</label><label><input type="checkbox" data-s="near" checked>最近點（表面）</label></div>
   <div id="mres" hidden></div><div id="scnav" hidden></div><div id="mlay"></div>
   <div id="nav" aria-label="導覽列"><button id="nvorbit" class="on" title="環轉（左鍵拖曳旋轉）">⟳</button><button id="nvpan" title="平移（左鍵拖曳平移）">✋</button><hr><button id="nvin" title="放大">＋</button><button id="nvout" title="縮小">－</button><button id="nvfit" title="縮放到全部">⤢</button><hr><button id="nvmeas" title="兩點量距（點兩下量距離；Esc 或再按一次結束）">📏</button><button id="nvsnap" title="吸附設定">⌖</button><hr><button id="nviso" title="等角視圖">◩</button><button id="nvbot" title="仰視（從下往上看）">下</button></div>
-  <div class="hint" id="hint">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・Ctrl／Shift＋點＝加選・中鍵＝快捷選單・右上視角方塊切換視圖・📏 兩點量距</div>
+  <div class="hint" id="hint">拖曳旋轉・滾輪縮放・右鍵平移・點物件看資料並設為旋轉中心・Ctrl／Shift＋點＝加選・中鍵點一下＝快捷選單（按住拖曳＝縮放）・右上視角方塊切換視圖・📏 兩點量距</div>
 </main>
 </div>
 <script>
@@ -1245,17 +1245,19 @@ function setSetout(on){if(on===soOn)return;soOn=on;
       return `<path class="sec" d="M${P(a0,r0)} L${P(a0,R)} A${R} ${R} 0 0 1 ${P(a1,R)} L${P(a1,r0)} A${r0} ${r0} 0 0 0 ${P(a0,r0)}Z"/><text x="${cx+Math.cos(am)*q}" y="${cy+Math.sin(am)*q}" font-size="${t.length>4?12:13}">${t}</text>`}).join('')+
       `<circle class="ctr" cx="${cx}" cy="${cy}" r="${r0*.92}"/><text id="rgT" x="${cx}" y="${cy}" font-size="13"></text><rect class="ctr" x="${cx-150}" y="${cy+R+10}" width="300" height="26" rx="13"/><text id="rgD" x="${cx}" y="${cy+R+23}" font-size="13"></text></svg>`;
     ringEl.style.display='block';ctl.enabled=false;setHot(-1)}
-  function setHot(j){ring.hot=j;ringEl.querySelectorAll('.sec').forEach((d,k)=>d.classList.toggle('hot',k===j));$('rgT').textContent=j<0?'選擇':RING[j][1];$('rgD').textContent=j<0?`移到格子放開執行；中央放開＝取消（已選 ${selList().length}）`:RING[j][2]}
+  function setHot(j){ring.hot=j;ringEl.querySelectorAll('.sec').forEach((d,k)=>d.classList.toggle('hot',k===j));$('rgT').textContent=j<0?'選擇':RING[j][1];$('rgD').textContent=j<0?`移到格子點一下執行；中央點一下或 Esc＝取消（已選 ${selList().length}）`:RING[j][2]}
   function closeRing(run){if(!ring)return;const j=ring.hot;ring=null;ringEl.style.display='none';ctl.enabled=true;if(run&&j>=0)ACT[RING[j][0]]()}
   function ringWheel(e){if(!ring)return;e.preventDefault();e.stopPropagation();const n=RING.length,s=e.deltaY>0?1:-1;setHot(ring.hot<0?(s>0?0:n-1):(ring.hot+s+n)%n)}
   [canvas,ringEl].forEach(x=>x.addEventListener('wheel',ringWheel,{capture:true,passive:false}));
-  canvas.addEventListener('pointerdown',e=>{if(e.button===1&&ready3d){e.preventDefault();openRing(e)}});
+  // 中鍵「點一下、沒拖曳」＝開輪盤；按住中鍵拖曳仍是原本的縮放
+  let mdown=null;canvas.addEventListener('pointerdown',e=>{if(e.button===1)mdown={x:e.clientX,y:e.clientY,t:performance.now()}});
+  canvas.addEventListener('pointerup',e=>{if(e.button!==1||!mdown)return;const d=mdown;mdown=null;if(ready3d&&!ring&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<=5&&performance.now()-d.t<600)openRing(e)});
   canvas.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});canvas.addEventListener('auxclick',e=>e.preventDefault());
   addEventListener('pointermove',e=>{if(!ring)return;const b=main.getBoundingClientRect(),dx=e.clientX-b.left-ring.cx,dy=e.clientY-b.top-ring.cy;
     const j=Math.hypot(dx,dy)<ring.r0?-1:Math.round(((Math.atan2(dy,dx)+Math.PI*2.5)%(Math.PI*2))/RST)%RING.length;if(j!==ring.hot)setHot(j)});
-  addEventListener('pointerup',e=>{if(e.button===1)closeRing(true)});
+  ringEl.addEventListener('pointerdown',e=>e.preventDefault());
+  ringEl.addEventListener('pointerup',e=>{if(ring&&(e.button===0||e.button===1))closeRing(true)});   // 移到格子點一下執行；中央點一下＝取消
   addEventListener('keydown',e=>{if(e.key==='Escape'&&ring)closeRing(false)});
-  (function noDolly(){if(ctl){ctl.mouseButtons.MIDDLE=-1}else setTimeout(noDolly,300)})();   // 中鍵改開輪盤；縮放用滾輪、平移用右鍵
 
   // ---- 剖切 X／Y／Z（可同時開；切面不填色，看得到構件內面）----
   const SEC=['x','y','z'].map((a,i)=>({a,i,on:false,flip:false,at:0,lo:0,hi:1,plane:null}));let patched=false;
