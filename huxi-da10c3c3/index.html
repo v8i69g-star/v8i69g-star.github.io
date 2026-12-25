@@ -1308,5 +1308,159 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   $('tSec').onclick=()=>{const box=$('secp');box.hidden=!box.hidden;if(!box.hidden)secPanel();secApply()};
 })();
 </script>
+<script>
+// ==== 步行模式（2026-12-25）====
+// 第一人稱：眼高 160 cm、貼著腳下的樓板／樓梯走（一步最多跨 45 cm）、碰到牆會沿牆滑開。
+// 只拿木構、鋼構、RC 當地板與牆（五金、螺絲太細不擋路）；隱藏的圖層與單件不算。原有環轉功能不動，離開步行就恢復。
+(function walkMode(){
+  const EYE=160, STEP=45, RAD=25, SPD=140, CELL=100;
+  const SOLID=k=>TIMBER.includes(k)||STEEL.includes(k)||/^RC /.test(k);
+  const W={on:false,arm:false,feet:0,yaw:0,pitch:0,vz:0,keys:new Set(),joy:null,coll:true,t:0,grid:null,sig:''};
+  window.__walk=W;
+  // ---- UI ----
+  const css=document.createElement('style');css.textContent=`
+#tWalk.on{background:#2e7d4f;color:#fff;border-color:#2e7d4f}
+#wpanel{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:rgba(20,21,24,.92);color:#eee;border:1px solid #444;border-radius:10px;padding:7px 10px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+#wpanel button{font:inherit;font-size:12.5px;border:1px solid #555;background:#2a2c31;color:#eee;border-radius:6px;padding:4px 9px;cursor:pointer}
+#wpanel button.on{background:#2e7d4f;border-color:#2e7d4f}#wpanel .wz{font-variant-numeric:tabular-nums;color:#bfe3cc}#wpanel .wh{color:#aaa}
+#wjoy{position:absolute;left:18px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);z-index:4;touch-action:none}
+#wjoy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.45)}
+#wcross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;z-index:3}
+#wcross:before,#wcross:after{content:'';position:absolute;background:rgba(255,255,255,.7)}#wcross:before{left:6px;top:0;width:2px;height:14px}#wcross:after{top:6px;left:0;height:2px;width:14px}
+main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}main.walkarm canvas{cursor:crosshair}
+#wpanel[hidden],#wjoy[hidden],#wcross[hidden]{display:none!important}
+main.narrow #wpanel .wh{display:none}
+@media (max-width:760px){#wpanel{left:auto;right:8px;transform:none;bottom:8px;font-size:12px;gap:4px;padding:5px 6px;max-width:calc(100% - 130px)}#wpanel .wt{display:none}#wpanel button{padding:4px 7px;font-size:12px}#wjoy{left:10px;bottom:10px;width:104px;height:104px}#wjoy i{width:44px;height:44px;margin:-22px 0 0 -22px}}`;
+  document.head.appendChild(css);
+  const tb=$('tSec');const bt=document.createElement('button');bt.id='tWalk';bt.setAttribute('aria-pressed','false');bt.title='第一人稱步行：眼高 160 cm，WASD／方向鍵走、拖曳轉頭（Esc 離開）';bt.textContent='步行';tb.after(bt);
+  const pn=document.createElement('div');pn.id='wpanel';pn.hidden=true;
+  pn.innerHTML=`<span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wOut">離開</button><span class="wh">WASD／方向鍵走・Shift 快走・拖曳轉頭・滾輪前後・雙擊地面瞬移・點物件看資料・Esc 離開</span>`;
+  const joy=document.createElement('div');joy.id='wjoy';joy.hidden=true;joy.innerHTML='<i></i>';
+  const cross=document.createElement('div');cross.id='wcross';cross.hidden=true;
+  main.append(pn,joy,cross);
+  const sayW=t=>{const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(W.sayT);W.sayT=setTimeout(()=>e.hidden=true,2600)};
+  // ---- 空間格網：XY 每 1 m 一格，記下落在格內的三角面 ----
+  function sigNow(){let s='';for(const k in G){const g=G[k];if(g.mesh&&g.mesh.visible&&SOLID(k)){const ix=g.mesh.geometry.index;s+=k+(ix?ix.count:0)+';'}}return s}
+  function buildGrid(){const ms=[];for(const k in G){const g=G[k];if(g.mesh&&g.mesh.visible&&SOLID(k))ms.push(g.mesh)}
+    const b=all,nx=Math.ceil((b.max.x-b.min.x)/CELL)+1,ny=Math.ceil((b.max.y-b.min.y)/CELL)+1,cnt=new Uint32Array(nx*ny+1);
+    const pass=(fill,at,T)=>{ms.forEach((m,mi)=>{const P=m.geometry.attributes.position.array,I=m.geometry.index.array,n=m.geometry.index.count;
+      for(let t=0;t<n;t+=3){const a=I[t]*3,b2=I[t+1]*3,c=I[t+2]*3;
+        const x0=Math.min(P[a],P[b2],P[c]),x1=Math.max(P[a],P[b2],P[c]),y0=Math.min(P[a+1],P[b2+1],P[c+1]),y1=Math.max(P[a+1],P[b2+1],P[c+1]);
+        const cl=(v,n)=>v<0?0:v>=n?n-1:v,i0=cl(Math.floor((x0-b.min.x)/CELL),nx),i1=cl(Math.floor((x1-b.min.x)/CELL),nx),j0=cl(Math.floor((y0-b.min.y)/CELL),ny),j1=cl(Math.floor((y1-b.min.y)/CELL),ny);
+        for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*nx+i;if(fill){T[at[q]++]=mi;T[at[q]++]=t}else cnt[q+1]+=2}}})};
+    pass(false);for(let q=0;q<nx*ny;q++)cnt[q+1]+=cnt[q];const at=cnt.slice(0,nx*ny),T=new Uint32Array(cnt[nx*ny]);pass(true,at,T);
+    W.grid={ms:ms.map(m=>({P:m.geometry.attributes.position.array,I:m.geometry.index.array})),nx,ny,ox:b.min.x,oy:b.min.y,off:cnt,T,stamp:new Uint32Array(0),sid:0};W.sig=sigNow()}
+  function grid(){if(!W.grid||W.sig!==sigNow())buildGrid();return W.grid}
+  // 射線對三角面（Möller–Trumbore），雙面；回傳距離與單位法向
+  function triHit(P,I,t,o,d,best){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;
+    const e1x=P[b]-P[a],e1y=P[b+1]-P[a+1],e1z=P[b+2]-P[a+2],e2x=P[c]-P[a],e2y=P[c+1]-P[a+1],e2z=P[c+2]-P[a+2];
+    const px=d.y*e2z-d.z*e2y,py=d.z*e2x-d.x*e2z,pz=d.x*e2y-d.y*e2x,det=e1x*px+e1y*py+e1z*pz;if(Math.abs(det)<1e-9)return -1;
+    const inv=1/det,sx=o.x-P[a],sy=o.y-P[a+1],sz=o.z-P[a+2],u=(sx*px+sy*py+sz*pz)*inv;if(u<0||u>1)return -1;
+    const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,v=(d.x*qx+d.y*qy+d.z*qz)*inv;if(v<0||u+v>1)return -1;
+    const s=(e2x*qx+e2y*qy+e2z*qz)*inv;if(s<0||s>=best)return -1;
+    let nx=e1y*e2z-e1z*e2y,ny=e1z*e2x-e1x*e2z,nz=e1x*e2y-e1y*e2x;const l=Math.hypot(nx,ny,nz)||1;hitN.set(nx/l,ny/l,nz/l);return s}
+  const hitN=new THREE.Vector3();
+  // 垂直線上所有的面（由上到下），用來找地板與上下樓層
+  function vline(x,y){const g=grid(),i=Math.floor((x-g.ox)/CELL),j=Math.floor((y-g.oy)/CELL),out=[];if(i<0||j<0||i>=g.nx||j>=g.ny)return out;
+    const q=j*g.nx+i,o=new THREE.Vector3(x,y,1e5),d=new THREE.Vector3(0,0,-1);
+    for(let a=g.off[q];a<g.off[q+1];a+=2){const m=g.ms[g.T[a]],s=triHit(m.P,m.I,g.T[a+1],o,d,Infinity);if(s>=0&&Math.abs(hitN.z)>0.35)out.push(1e5-s)}
+    return out.sort((a,b)=>b-a)}
+  // 水平射線最近的牆（只查經過的格子）
+  function hray(o,d,len){const g=grid(),best={s:len,n:new THREE.Vector3()},seen=new Set();
+    const steps=Math.ceil(len/(CELL/2))+1;
+    for(let k=0;k<=steps;k++){const x=o.x+d.x*len*k/steps,y=o.y+d.y*len*k/steps;
+      for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const i=Math.floor((x-g.ox)/CELL)+di,j=Math.floor((y-g.oy)/CELL)+dj;if(i<0||j<0||i>=g.nx||j>=g.ny)continue;const q=j*g.nx+i;if(seen.has(q))continue;seen.add(q);
+        for(let a=g.off[q];a<g.off[q+1];a+=2){const m=g.ms[g.T[a]],s=triHit(m.P,m.I,g.T[a+1],o,d,best.s);if(s>=0&&Math.abs(hitN.z)<0.7){best.s=s;best.n.copy(hitN)}}}}
+    return best.s<len?best:null}
+  function floorAt(x,y,top){const L=vline(x,y);for(const z of L)if(z<=top)return z;return null}
+  const GROUND=()=>0;   // 找不到樓板時，以 z=0（1F 地面）為地面
+  // ---- 相機 ----
+  function dir(){return new THREE.Vector3(Math.cos(W.pitch)*Math.cos(W.yaw),Math.cos(W.pitch)*Math.sin(W.yaw),Math.sin(W.pitch))}
+  function place(){const p=cam.position;p.z=W.feet+EYE;ctl.target.copy(p).add(dir());cam.lookAt(ctl.target)}
+  function zText(){$('wz').textContent='腳下 z = '+Math.round(W.feet)+' cm'}
+  function standAt(x,y,top){const f=floorAt(x,y,top);W.feet=f==null?GROUND():f;W.vz=0;cam.position.set(x,y,W.feet+EYE);place();zText();requestRender()}
+  function enter(hit){W.on=true;W.arm=false;main.classList.remove('walkarm');main.classList.add('walking');
+    W.saved={fov:cam.fov,p:cam.position.clone(),t:ctl.target.clone()};
+    ctl.enabled=false;cam.fov=70;cam.updateProjectionMatrix();
+    const v=new THREE.Vector3().subVectors(hit,cam.position);W.yaw=Math.atan2(v.y,v.x);W.pitch=0;
+    groundOn(true);standAt(hit.x,hit.y,hit.z+STEP);pn.hidden=false;cross.hidden=false;joy.hidden=!touch;bt.classList.add('on');bt.setAttribute('aria-pressed','true');
+    W.t=performance.now();sayW('步行中：'+(touch?'左下搖桿走、拖曳畫面轉頭':'WASD／方向鍵走、拖曳轉頭')+'，Esc 或「離開」回到環轉')}
+  function exit(keepView){if(!W.on&&!W.arm)return;const was=W.on;W.on=false;W.arm=false;W.keys.clear();W.joy=null;main.classList.remove('walking','walkarm');
+    pn.hidden=true;joy.hidden=true;cross.hidden=true;bt.classList.remove('on');bt.setAttribute('aria-pressed','false');
+    if(!was)return;groundOn(false);cam.fov=W.saved.fov;cam.updateProjectionMatrix();ctl.enabled=true;
+    if(keepView!==false){ctl.target.copy(cam.position).add(dir().multiplyScalar(500))}
+    cam.lookAt(ctl.target);requestRender()}
+  W.exit=exit;
+  // 地面：模型沒有 1F 地坪，步行時在 z=0 鋪一片深灰地面＋1 m 格線（5 m 粗線），離開步行就拿掉
+  let ground=null;function groundOn(on){if(on&&!ground){const c=new THREE.Vector3();all.getCenter(c);const S=Math.ceil(Math.max(all.max.x-all.min.x,all.max.y-all.min.y)/500)*500+4000;
+      ground=new THREE.Group();const pl=new THREE.Mesh(new THREE.PlaneGeometry(S,S),new THREE.MeshBasicMaterial({color:0x2a2c30,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));ground.add(pl);
+      const g1=new THREE.GridHelper(S,S/100,0x3a3d43,0x3a3d43),g5=new THREE.GridHelper(S,S/500,0x50545c,0x50545c);[g1,g5].forEach(g=>{g.rotation.x=Math.PI/2;g.position.z=g===g5?0.4:0.2;ground.add(g)});
+      ground.position.set(Math.round(c.x/500)*500,Math.round(c.y/500)*500,GROUND());}
+    if(ground){if(on)scene.add(ground);else scene.remove(ground)}}
+  bt.onclick=()=>{if(!ready3d)return;if(W.on||W.arm){exit();return}
+    W.arm=true;main.classList.add('walkarm');bt.classList.add('on');sayW('點 3D 上要站的位置（地面、樓板或樓梯）；Esc 取消')};
+  $('wOut').onclick=()=>exit();
+  $('wCol').onclick=e=>{W.coll=!W.coll;e.target.classList.toggle('on',W.coll);sayW(W.coll?'碰撞開：會被牆擋住':'碰撞關：可以穿牆')};
+  function level(up){const p=cam.position,L=vline(p.x,p.y);let z=null;
+    if(up){for(let i=L.length-1;i>=0;i--)if(L[i]>W.feet+150){z=L[i];break}}else{for(const v of L)if(v<W.feet-150){z=v;break}if(z==null&&W.feet>GROUND()+150)z=GROUND()}
+    if(z==null){sayW(up?'這個位置上方沒有樓板':'已經在最下層');return}W.feet=z;W.vz=0;place();zText();requestRender()}
+  $('wUp').onclick=()=>level(true);$('wDn').onclick=()=>level(false);
+  // ---- 點選站立位置、雙擊瞬移 ----
+  const ray=new THREE.Raycaster(),nv=new THREE.Vector2();
+  function screenHit(e){const r=canvas.getBoundingClientRect();nv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(nv,cam);
+    const ms=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible).map(k=>G[k].mesh);return ray.intersectObjects(ms,false)[0]}
+  let dn=null;
+  canvas.addEventListener('pointerdown',e=>{if(W.arm){dn={x:e.clientX,y:e.clientY};e.stopImmediatePropagation();return}
+    if(!W.on||e.button>0)return;if(e.pointerType==='touch'&&W.look&&W.look.id!==e.pointerId)return;
+    W.look={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId)}catch(_){}} ,true);
+  canvas.addEventListener('pointermove',e=>{if(!W.on||!W.look||W.look.id!==e.pointerId)return;
+    const k=(touch?0.006:0.004)*(70/cam.fov);W.yaw-=(e.clientX-W.look.x)*k;W.pitch=Math.max(-1.45,Math.min(1.45,W.pitch-(e.clientY-W.look.y)*k));W.look.x=e.clientX;W.look.y=e.clientY;place();requestRender()},true);
+  const endLook=e=>{if(W.look&&W.look.id===e.pointerId)W.look=null};
+  canvas.addEventListener('pointercancel',endLook,true);
+  canvas.addEventListener('pointerup',e=>{endLook(e);if(!W.arm)return;e.stopImmediatePropagation();
+    if(!dn||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8){dn=null;return}dn=null;
+    const h=screenHit(e);if(!h){sayW('沒點到東西，請點地面或樓板');return}enter(h.point)},true);
+  canvas.addEventListener('dblclick',e=>{if(!W.on)return;const h=screenHit(e);if(!h)return;
+    const p=h.point,horiz=h.face&&Math.abs(h.face.normal.z)>0.7;standAt(p.x,p.y,(horiz?p.z:p.z)+STEP)});
+  canvas.addEventListener('wheel',e=>{if(!W.on)return;e.preventDefault();e.stopImmediatePropagation();move(-Math.sign(e.deltaY)*50,0)},{capture:true,passive:false});
+  // ---- 鍵盤 ----
+  const typing=e=>e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select');
+  const KEYS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&(W.on||W.arm)){exit();return}if(!W.on||typing(e))return;
+    if(e.code==='PageUp'){level(true);e.preventDefault();return}if(e.code==='PageDown'){level(false);e.preventDefault();return}
+    if(KEYS.includes(e.code)){W.keys.add(e.code);e.preventDefault();requestRender()}},true);
+  addEventListener('keyup',e=>W.keys.delete(e.code));addEventListener('blur',()=>W.keys.clear());
+  // ---- 手機搖桿 ----
+  joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);W.joy={id:e.pointerId,cx:joy.getBoundingClientRect().left+joy.offsetWidth/2,cy:joy.getBoundingClientRect().top+joy.offsetHeight/2,x:0,y:0};jmove(e)});
+  function jmove(e){if(!W.joy||W.joy.id!==e.pointerId)return;let x=(e.clientX-W.joy.cx)/50,y=(e.clientY-W.joy.cy)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}W.joy.x=x;W.joy.y=y;joy.firstChild.style.transform=`translate(${x*35}px,${y*35}px)`;requestRender()}
+  joy.addEventListener('pointermove',jmove);
+  const jend=()=>{W.joy=null;joy.firstChild.style.transform=''};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+  // ---- 走一步：f 前進、s 右移（cm）----
+  function move(f,s){const p=cam.position,fw=new THREE.Vector3(Math.cos(W.yaw),Math.sin(W.yaw),0),rt=new THREE.Vector3(Math.sin(W.yaw),-Math.cos(W.yaw),0);
+    const d=fw.multiplyScalar(f).add(rt.multiplyScalar(s));let len=d.length();if(len<1e-6)return;
+    if(W.coll){for(let it=0;it<2&&len>1e-3;it++){const u=d.clone().normalize();let hit=null;
+      for(const h of [STEP+10,120]){const o=new THREE.Vector3(p.x,p.y,W.feet+h),r=hray(o,u,len+RAD);if(r&&(!hit||r.s<hit.s))hit=r}
+      if(!hit)break;const n=hit.n.clone().setZ(0);if(n.lengthSq()<1e-6)break;n.normalize();if(n.dot(u)>0)n.negate();
+      const allow=Math.max(0,hit.s-RAD);const go=u.clone().multiplyScalar(Math.min(allow,len));p.add(go);
+      const rest=d.clone().normalize().multiplyScalar(len-go.length());rest.addScaledVector(n,-rest.dot(n));d.copy(rest);len=d.length()}
+    }
+    p.add(d);
+    const f2=floorAt(p.x,p.y,W.feet+STEP);if(f2!=null&&f2>=W.feet-1)W.feet=f2}
+  // 取代 OrbitControls.update：步行時由這裡更新相機，回傳 true 表示還要下一幀
+  const orig=ctl.update.bind(ctl);
+  ctl.update=function(){if(!W.on)return orig();if(fly){exit(false);return orig()}
+    const now=performance.now(),dt=Math.min((now-W.t)/1000,0.1);W.t=now;
+    const K=W.keys,run=K.has('ShiftLeft')||K.has('ShiftRight')?3:1;let f=0,s=0;
+    if(K.has('KeyW')||K.has('ArrowUp'))f+=1;if(K.has('KeyS')||K.has('ArrowDown'))f-=1;if(K.has('KeyD'))s+=1;if(K.has('KeyA'))s-=1;
+    if(K.has('ArrowLeft'))W.yaw+=1.6*dt;if(K.has('ArrowRight'))W.yaw-=1.6*dt;
+    if(W.joy){f-=W.joy.y;s+=W.joy.x}
+    if(f||s){const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}move(f*SPD*run*dt,s*SPD*run*dt)}
+    // 重力：腳下沒樓板就往下掉
+    const p=cam.position,fl=floorAt(p.x,p.y,W.feet+STEP);const fz=fl==null?GROUND():fl;let falling=false;
+    if(W.feet>fz+0.5){W.vz+=980*dt;W.feet=Math.max(fz,W.feet-W.vz*dt);falling=W.feet>fz}else{W.feet=Math.max(W.feet,fz);W.vz=0}
+    place();zText();
+    return !!(f||s||falling||K.has('ArrowLeft')||K.has('ArrowRight')||W.joy)};
+})();
+</script>
 </body>
 </html>
