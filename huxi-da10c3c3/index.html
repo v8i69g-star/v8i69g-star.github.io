@@ -526,7 +526,7 @@ const HWP={
   TTS240:{eu:'954180',name:'CLT 系統角片',spec:'230 × 120 × 80 × 4 mm',orig:'Rothoblaas TTS240',om:'240 × 130 × 130',n:4,ord:4,scr:'原廠規格書：角片螺絲 Ø5，直肢 43 支、橫肢 43 支，共 86 支，長度 40～70 待確認。原設計 TTS240 是 8×80，這款的孔是 Ø5 鎖不進去'},
   WHTPT600:{eu:'954190',name:'HighLoad 拉力連接板 HH640',spec:'634 × 90 × 3 mm',orig:'Rothoblaas WHTPT600',om:'594 × 91',n:25,ord:25,scr:'Eurotec 建議 WB Strong 8×100 每件 30 支（975817）'},
   WHTPT720:{eu:'954191',name:'HighLoad 拉力連接板 HH760',spec:'762 × 115 × 4 mm',orig:'Rothoblaas WHTPT720',om:'722 × 118',n:37,ord:37,scr:'Eurotec 建議 WB Strong 8×100 每件 56 支（975817）'},
-  PITZL:{orig:'Pitzl HVP 88318.1000（隱藏式接頭）',om:'180 × 80 × 12',n:3,todo:'原設計的 Pitzl 接頭已改用 Rothoblaas 接頭，型號待補。畫面上仍是 Pitzl 的造型與孔位，不可拿來認實物或定孔位。'},
+  PITZL:{orig:'Pitzl HVP 88318.1000（隱藏式接頭）',om:'180 × 80 × 12',n:3,buy:'Rothoblaas UV-T UVT60215',bs:'60 × 215 × 16 mm',scr:'原廠規格書全鎖，每組 LBS 5×70 共 34 支（牆側 30、梁側 4）、VGS 6×160 共 9 支（梁側斜鎖 8、牆側 1）',todo:'原設計的 Pitzl 接頭已改用 Rothoblaas，型號依採購資料判讀，安裝前核對實物。畫面上仍是 Pitzl 的造型與孔位，不可拿來定孔位。先量梁端凹槽：模型的凹槽寬 80、高 250、深 10 mm，加上梁端 3 mm 縫只有 13 mm；UVT60215 厚 16 mm，會差 3 mm。'},
   HD01:{orig:'Soltech HD01-130x340',n:4,own:'抗拉 L 型件（隨基礎鐵件由啟誠出貨），非 Eurotec／Rothoblaas'},
   HD02:{orig:'Soltech HD02-130x540',n:35,own:'抗拉 L 型件（隨基礎鐵件由啟誠出貨），非 Eurotec／Rothoblaas'},
   HD03:{orig:'Soltech HD03-130x700',n:30,own:'抗拉 L 型件（隨基礎鐵件由啟誠出貨），非 Eurotec／Rothoblaas'},
@@ -537,7 +537,7 @@ function compDims(k,p){const P=G[k].mesh.geometry.attributes.position.array,I=p.
   const th=0.5*Math.atan2(2*b,a-c),ux=Math.cos(th),uy=Math.sin(th);let l0=1e9,l1=-1e9,w0=1e9,w1=-1e9,z0=1e9,z1=-1e9;
   seen.forEach(v=>{const x=P[v*3]-mx,y=P[v*3+1]-my,z=P[v*3+2],l=x*ux+y*uy,w=-x*uy+y*ux;if(l<l0)l0=l;if(l>l1)l1=l;if(w<w0)w0=w;if(w>w1)w1=w;if(z<z0)z0=z;if(z>z1)z1=z});
   const L=(l1-l0)*10,W=(w1-w0)*10,H=(z1-z0)*10;return L>=W?[L,W,H]:[W,L,H]}
-const HWLAB={'角托架':'Eurotec 954088 剪力角片 ×39、954180 CLT 系統角片 ×4（原 Rothoblaas TTF200／TTS240）','牆面鋼板':'Eurotec HH640 ×25、HH760 ×37（原 Rothoblaas WHTPT600／WHTPT720）','接頭':'已改用 Rothoblaas ×3，型號待補（原 Pitzl HVP 88318.1000）','抗拉五金 Hold Down':'抗拉 L 型件 69（啟誠出貨，非 Eurotec）','開槽鋼板':'抗拉件墊板 69（啟誠出貨，非 Eurotec）'};
+const HWLAB={'角托架':'Eurotec 954088 剪力角片 ×39、954180 CLT 系統角片 ×4（原 Rothoblaas TTF200／TTS240）','牆面鋼板':'Eurotec HH640 ×25、HH760 ×37（原 Rothoblaas WHTPT600／WHTPT720）','接頭':'Rothoblaas UV-T UVT60215 ×3（原 Pitzl HVP 88318.1000）','抗拉五金 Hold Down':'抗拉 L 型件 69（啟誠出貨，非 Eurotec）','開槽鋼板':'抗拉件墊板 69（啟誠出貨，非 Eurotec）'};
 const HWCATS=['角托架','牆面鋼板','接頭','抗拉五金 Hold Down','開槽鋼板'];
 function hwKey(k,p){if(!HWCATS.includes(k))return null;
   if(!p._d)p._d=compDims(k,p);const [L,W,H]=p._d,m=Math.max(L,W,H);
@@ -546,19 +546,19 @@ function hwKey(k,p){if(!HWCATS.includes(k))return null;
   if(k==='接頭')return 'PITZL';
   if(k==='抗拉五金 Hold Down')return m>620?'HD03':m>440?'HD02':m>280?'HD01':null;
   if(k==='開槽鋼板')return m<160?'PAD':null;return null}
-function hwShort(id){const d=HWP[id];if(!d)return '';return d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}（原 ${d.orig}）`:d.todo?`已改用 Rothoblaas，型號待補（原 ${d.orig}）`:`${d.orig.replace(/^Soltech /,'BG&E ')}　非 Eurotec`}
+function hwShort(id){const d=HWP[id];if(!d)return '';return d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}（原 ${d.orig}）`:d.todo?`${d.buy}（原 ${d.orig}）`:`${d.orig.replace(/^Soltech /,'BG&E ')}　非 Eurotec`}
 function hwCardRows(k,p){const id=hwKey(k,p),d=HWP[id];if(!d)return null;const dm=p._d.map(Math.round).sort((a,b)=>b-a);
   let h='';
   if(d.eu)h+=`<dt>實際採購</dt><dd><b>Eurotec ${d.eu}</b><br>${esc(d.name)}<br>${esc(d.spec)}（型錄規格）</dd>`;
-  else if(d.todo)h+=`<dt>實際採購</dt><dd>Rothoblaas <span class="warnline" style="display:inline">型號待補</span></dd>`;
+  else if(d.todo)h+=`<dt>實際採購</dt><dd>${d.buy}　${d.bs}</dd>`;
   else h+=`<dt>實際</dt><dd>${esc(d.own)}</dd>`;
   h+=`<dt>原設計</dt><dd>${esc(d.orig)}（BG&amp;E REV09 模型）</dd>`;
   const eu=!!(p._eu&&d.eu);h+=`<dt>${eu?'實購尺寸':'模型尺寸'}</dt><dd>${dm[0]} × ${dm[1]} × ${dm[2]} mm（${eu?'原廠 IFC，大→小':'大→小，沿構件方向量'}）</dd>`;
   h+=`<dt>數量</dt><dd>模型 ${d.n} 件${d.ord!=null?`／訂購 ${d.ord} 件${d.ord===d.n?'（無備品）':''}`:''}</dd>`;
   if(d.scr)h+=`<dt>螺絲</dt><dd>${esc(d.scr)}</dd>`;
-  let note=!d.eu?'':eu?'主畫面這一件已換成實購的 Eurotec 造型，擺放位置是示意（對齊方式見「顯示」分頁）。3D 上的螺絲也換到這款的孔位。'+(Math.hypot((p.bmin[0]+p.bmax[0])/2+680.5,(p.bmin[1]+p.bmax[1])/2+899.8)<6?'<br><b>這一片要先確認位置：</b>BG&E 原模型的 56 支螺絲離這片鐵件約 105 mm，不確定是鐵件還是螺絲畫錯，這裡先以鐵件位置為準。':''):'主畫面這一件是原設計 Rothoblaas 的造型；現場實物是 Eurotec，外形與孔位不同，以實物為準。';
+  let note=!d.eu?'':eu?'主畫面這一件已換成實購的 Eurotec 造型，擺放位置是示意（對齊方式見「顯示」分頁）。3D 上的螺絲也換到這款的孔位。'+(Math.hypot((p.bmin[0]+p.bmax[0])/2+680.5,(p.bmin[1]+p.bmax[1])/2+899.8)<6?'這一片要先確認位置：BG&E 原模型的 56 支螺絲離這片鐵件約 105 mm，不確定是鐵件還是螺絲畫錯，這裡先以鐵件位置為準。':''):'主畫面這一件是原設計 Rothoblaas 的造型；現場實物是 Eurotec，外形與孔位不同，以實物為準。';
   if(d.todo)note=d.todo;
-  return {title:d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:id==='PITZL'?'Pitzl 隱藏式接頭':d.orig.replace(/^Soltech /,''),rows:h,note}}
+  return {title:d.eu?`Eurotec ${d.eu} ${d.name.replace(/^HighLoad 拉力連接板 /,'')}`:id==='PITZL'?'Rothoblaas UVT60215 隱藏式接頭':d.orig.replace(/^Soltech /,''),rows:h,note}}
 function compCard(k,p){const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*10));const hw=hwCardRows(k,p);
   if(hw)return `<h4><span>${esc(hw.title)}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>${esc(k)}</dd>${hw.rows}</dl>`+(hw.note?`<div class="muted" style="margin-top:6px">${esc(hw.note)}</div>`:'');
   return `<h4><span>${esc(k)}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>${esc(k)}</dd><dt>外框</dt><dd>${s[0]} × ${s[1]} × ${s[2]} mm（X×Y×Z，依網格）</dd><dt>三角面</dt><dd>${p.tris.length}</dd></dl>`+
@@ -1810,7 +1810,7 @@ main .top,#nav{display:none!important}
     if(o.p){   // 沒有原廠 IFC 的鐵件：直接看主模型上的這一件
       const g=G[o.k],P=g.mesh.geometry.attributes.position.array,I=o.p.comp?o.p.idx:g.fullIdx.slice(o.p.t0*3,o.p.t1*3),mp=new Map(),ps=[],ix=new Uint32Array(I.length);
       for(let i=0;i<I.length;i++){let n=mp.get(I[i]);if(n===undefined){n=ps.length/3;mp.set(I[i],n);for(let j=0;j<3;j++)ps.push((P[I[i]*3+j]-(o.p.bmin[j]+o.p.bmax[j])/2)*10)}ix[i]=n}
-      const el=mount(c,`<div class="hd"><span>模型造型</span><small>拖曳旋轉・滾輪縮放</small></div><div class="vp"></div>`+btns([['all','整件'],['end','端部'],['top','上方'],['side','側面']])+`<div class="ft">沒有原廠 IFC。這是主畫面模型上的同一件，${o.todo?'實物已改用 Rothoblaas，造型不同，不能拿來認實物。':'形狀以加工圖與實物為準。'}</div>`);
+      const el=mount(c,`<div class="hd"><span>模型造型</span><small>拖曳旋轉・滾輪縮放</small></div><div class="vp"></div>`+btns([['all','整件'],['end','端部'],['top','上方'],['side','側面']])+`<div class="ft">沒有原廠 IFC。這是主畫面模型上的同一件，${o.todo?'實物已改用 Rothoblaas UVT60215，造型不同，不能拿來認實物。':'形狀以加工圖與實物為準。'}</div>`);
       const V=view();V.set(solid(new Float32Array(ps),ix,0xb9c3ca,false));el.querySelector('.vp').replaceChildren(V.cv);const B=V.box,ax=B.max.x-B.min.x>B.max.y-B.min.y?'x':'y',eb=B.clone();if(B.max[ax]-B.min[ax]>600)eb.max[ax]=B.min[ax]+320;wire(el,{end:[eb,ax==='x'?[-1,-.7,.5]:[-.7,-1,.5]],all:[V.box,[-.7,-1,.7]],top:[V.box,[0,-.001,1]],side:[V.box,[-.001,-1,.02]]});return}
     if(o.name)mount(c,`<div class="ft" style="padding-top:9px">${o.name.startsWith('9541')?'長度還沒確認，先不顯示螺絲圖。':'不是 Eurotec 品項，沒有螺絲圖。'}</div>`)};
   const _show=showCard;showCard=function(k,p){_show(k,p);const c=$('card');
