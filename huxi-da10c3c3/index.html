@@ -15,7 +15,10 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.6}
 .app{display:flex;height:100vh;height:100dvh}
 aside{width:420px;flex:none;overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
-main{flex:1;position:relative;min-width:0;background:#141518}
+main{flex:1;position:relative;min-width:0;background:#141518;overflow:hidden}
+#sbt{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:6;width:18px;height:64px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 8px 8px 0;background:var(--panel);color:var(--ink);cursor:pointer;font-size:12px;line-height:1;opacity:.85}#sbt:hover{opacity:1}
+.app.sbcol aside{display:none}
+@media (max-width:760px){#sbt{top:auto;bottom:0;left:50%;transform:translateX(-50%);width:64px;height:20px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0}.app.sbcol main{height:100vh;height:100dvh}}
 #c{width:100%;height:100%;display:block;touch-action:none}
 a{color:var(--accent)}
 header{padding:16px 16px 8px}
@@ -212,6 +215,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 </div>
 </aside>
 <main>
+  <button id="sbt" title="收合左側欄位" aria-label="收合左側欄位" aria-expanded="true">◀</button>
   <canvas id="c"></canvas>
   <div id="load"><span id="loadt">模型載入中…</span><div id="bar"><i></i></div></div>
   <div class="top"><button id="reset" title="取消隱藏、半透明與只顯示所選">全部顯示</button><button id="xray" title="整棟半透明">半透明</button><button id="bso" aria-pressed="false">放樣模式</button><button id="blayer" aria-pressed="false">圖層</button><span class="tsep"></span><button id="tHide" class="needsel" title="把所選構件藏起來">隱藏所選</button><button id="tGhost" class="needsel" title="所選構件變半透明">所選半透明</button><button id="tIso" class="needsel" title="其他構件全部藏起">只顯示所選</button><button id="tClr" class="needsel" title="取消目前選取">清除選取</button><button id="tZoom" title="鏡頭移到所選構件或螺絲區並放大，視角方向不變（快捷鍵 Z）">縮放至所選</button><button id="tHome" title="鏡頭回到整棟全景">全景</button><button id="tSec" aria-pressed="false" title="X／Y／Z 剖切">剖切</button><span id="selN" hidden></span></div><div id="say" hidden></div><div id="secp" hidden></div><div id="ring"></div>
@@ -1585,6 +1589,14 @@ vec3 woodTone(){
   if(window.ready3d||(typeof ready3d!=='undefined'&&ready3d)){WD.done=true;setup()}
   sync();
 })();
+</script>
+<script>
+// ==== 左側欄位收合（2026-12-25）：3D 區左緣（手機在 3D 區下緣）的小按鈕；記住上次狀態 ====
+(function sidebarToggle(){const app=document.querySelector('.app'),b=document.getElementById('sbt'),mob=matchMedia('(max-width:760px)');
+  function set(col){app.classList.toggle('sbcol',col);b.setAttribute('aria-expanded',String(!col));const t=col?'展開左側欄位':'收合左側欄位';b.title=t;b.setAttribute('aria-label',t);
+    b.textContent=mob.matches?(col?'▲':'▼'):(col?'▶':'◀');try{localStorage.setItem('huxiSbCol',col?'1':'0')}catch(e){}}
+  b.onclick=()=>set(!app.classList.contains('sbcol'));mob.addEventListener('change',()=>set(app.classList.contains('sbcol')));
+  let c=false;try{c=localStorage.getItem('huxiSbCol')==='1'}catch(e){}set(c)})();
 </script>
 </body>
 </html>
