@@ -187,7 +187,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 <header>
   <h1>湖西鄉立圖書館｜木構工程現場資訊</h1>
   <p>3D 模型圖層、放樣、構件與裝載計畫。</p>
-  <span class="upd">最後更新：2026-12-26</span>
+  <span class="upd">最後更新：2026-12-27</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="layers" aria-selected="true">圖層</button>
@@ -203,9 +203,10 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <h3>構件（點選定位，右側「隱藏」可關閉；在 3D 上點木構件或 CLT 基礎鐵件可看單件資料）</h3>
   <div class="box" style="margin:0 0 10px">
     <label style="font-size:13.5px"><input type="checkbox" id="ilbl"> 顯示鐵件編號（3D 上只標示離視角較近的鐵件）</label>
-    <div style="display:flex;gap:6px;margin-top:8px"><input id="q2" list="qlist" placeholder="鐵件編號（如 018A）或原廠編號" style="flex:1;min-width:0;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)"><button id="q2go" class="btn">定位</button></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><input id="q2" list="qlist" placeholder="鋼構（如 G1X2）、鐵件（如 018A）或原廠編號" style="flex:1;min-width:0;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)"><button id="q2go" class="btn">定位</button></div>
     <div id="q2msg" class="muted" style="margin-top:4px"></div>
   </div>
+  <div class="box" id="stbox" style="margin:0 0 10px" hidden></div>
   <div id="groups"></div>
 </div>
 <div class="pane" id="pane-props" role="tabpanel" hidden><p class="muted" id="noprop">尚未選取。點 3D 上的構件、五金或螺絲，這裡會顯示它的資料。</p><div id="card" hidden></div></div>
@@ -288,6 +289,7 @@ META.forEach(d=>(d.named||[]).forEach(x=>{IRN[x[0]]=x}));
 META.forEach(d=>{G[d.key]={mesh:null,n:d.n,unit:d.unit||'件',sub:d.sub||'',vol:d.vol,vis:true,bmin:d.bmin,bmax:d.bmax}});
 
 // ---- 3D 狀態 ----
+const FOV=40;   // 一般檢視的視角；步行用 70，離開步行時保留，下次縮放定位才平順回到 40
 let renderer=null, scene, cam, ctl, all=null, fly=null, need=false, ready3d=false;
 function loadMsg(t,isErr){const l=$('load');if(!l)return;$('loadt').textContent=t;l.classList.toggle('err',!!isErr);if(isErr){const b=$('bar');if(b)b.remove()}}
 function progress(f){const b=$('bar');if(b)b.firstChild.style.width=Math.round(f*100)+'%'}
@@ -295,11 +297,11 @@ let inTick=false;
 function requestRender(){if(renderer&&!need&&!inTick){need=true;requestAnimationFrame(tick)}}
 function tick(){need=false;
   if(fly){const k=Math.min((performance.now()-fly.s)/700,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-    cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null}
+    cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(fly.f1){if(fly.f0===undefined)fly.f0=cam.fov;if(cam.fov!==fly.f1){cam.fov=fly.f0+(fly.f1-fly.f0)*e;cam.updateProjectionMatrix()}}if(k>=1)fly=null}
   const p0=cam.position.clone(),t0=ctl.target.clone();
   inTick=true;let moving=ctl.update();inTick=false;   // 阻尼仍在滑動時回傳 true（update 內觸發的 change 不另排程）
   // 模型尺度數千公分，阻尼尾巴要好幾秒才低於 OrbitControls 的門檻；每幀移動 <0.2 cm 就視為靜止
-  if(moving&&!fly&&cam.position.distanceTo(p0)<0.2&&ctl.target.distanceTo(t0)<0.2)moving=false;
+  if(moving&&!fly&&!(window.__walk&&__walk.on)&&cam.position.distanceTo(p0)<0.2&&ctl.target.distanceTo(t0)<0.2)moving=false;
   renderer.render(scene,cam);placeLabels();vcSync();measSync();
   if(fly||moving)requestRender();
 }
@@ -314,7 +316,7 @@ async function init3d(){
   catch(e){renderer=null;throw new Error('此裝置或瀏覽器無法建立 WebGL，3D 無法顯示')}
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   scene=new THREE.Scene();
-  cam=new THREE.PerspectiveCamera(40,1,10,50000); cam.up.set(0,0,1);
+  cam=new THREE.PerspectiveCamera(FOV,1,10,50000); cam.up.set(0,0,1);
   ctl=new THREE.OrbitControls(cam,canvas); ctl.enableDamping=true; ctl.dampingFactor=0.12;   // 較快停下，低幀率手機也不會拖很久
   ctl.addEventListener('change',requestRender);
   scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.95));
@@ -396,11 +398,11 @@ function frame(bmin,bmax,instant){
   if(!ready3d)return;
   const c=new THREE.Vector3().addVectors(bmin,bmax).multiplyScalar(.5);
   const r=Math.max(new THREE.Vector3().subVectors(bmax,bmin).length()/2,150);
-  const vh=cam.fov*Math.PI/360,d=r/Math.sin(Math.min(vh,Math.atan(Math.tan(vh)*cam.aspect)))*1.05;   // 畫面比較窄時改用水平視角算
+  const vh=FOV*Math.PI/360,d=r/Math.sin(Math.min(vh,Math.atan(Math.tan(vh)*cam.aspect)))*1.05;   // 畫面比較窄時改用水平視角算
   const dir=new THREE.Vector3(-0.55,-0.9,0.62).normalize();
   const to=c.clone().addScaledVector(dir,d);
-  if(reduce||instant){cam.position.copy(to);ctl.target.copy(c);requestRender();return}
-  fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,s:performance.now()};requestRender();
+  if(reduce||instant){cam.fov=FOV;cam.updateProjectionMatrix();cam.position.copy(to);ctl.target.copy(c);requestRender();return}
+  fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,f1:FOV,s:performance.now()};requestRender();
 }
 function apply(){
   const any=sel.size>0;
@@ -577,12 +579,12 @@ function pick(k,p,fly){selPiece={k,p};if(overlay){scene.remove(overlay);overlay.
 
 // ==== 選取物件為旋轉中心、視角方塊、導覽列（2026-11-18）====
 // 選到物件時，相機位置不動，把環轉中心（OrbitControls target）平順移到物件中心
-function pivotTo(bmin,bmax){if(!ready3d||!bmin)return;const c=new THREE.Vector3((bmin[0]+bmax[0])/2,(bmin[1]+bmax[1])/2,(bmin[2]+bmax[2])/2);
+function pivotTo(bmin,bmax){if(!ready3d||!bmin||(window.__walk&&__walk.on))return;const c=new THREE.Vector3((bmin[0]+bmax[0])/2,(bmin[1]+bmax[1])/2,(bmin[2]+bmax[2])/2);
   if(reduce){ctl.target.copy(c);requestRender();return}
   fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:cam.position.clone(),t1:c,s:performance.now()};requestRender()}
 // 視角：以目前環轉中心與距離換方向；北＝+Y、東＝+X
 const VDIR={T:[0,-0.0015,1],B:[0,-0.0015,-1],N:[0,1,0.0001],S:[0,-1,0.0001],E:[1,0,0.0001],W:[-1,0,0.0001],I:[-0.55,-0.9,0.62]};
-function setView(v){if(!ready3d)return;const d=cam.position.distanceTo(ctl.target),t=ctl.target.clone();
+function setView(v){if(!ready3d)return;if(window.__walk&&__walk.on)__walk.exit();const d=cam.position.distanceTo(ctl.target),t=ctl.target.clone();
   const to=t.clone().addScaledVector(new THREE.Vector3(...VDIR[v]).normalize(),d);
   if(reduce){cam.position.copy(to);requestRender();return}
   fly={p0:cam.position.clone(),t0:t.clone(),p1:to,t1:t,s:performance.now()};requestRender()}
@@ -738,7 +740,7 @@ function findPiece(id){for(const k of TIMBER){const g=G[k];if(g.pieces){const p=
   const s=LP.summary, B=s['貨櫃'];
   pane.innerHTML=`<p class="sub">原廠裝載計畫（${esc(s['資料日期'])}）與模型逐件對照：<b>配對 ${s['配對']} 件</b>（可信度高 ${s['可信度']['高']||0}、中 ${s['可信度']['中']||0}）；模型未配對 ${s['模型未配對']} 件；原廠未配對 ${s['原廠未配對']} 件（原廠共 ${s['原廠件數']} 件，含開口切料、樣品、墊料等非模型構件）。材料已於 2026-07-21 全數到場，櫃號、包裝號可用來在現場找板件。</p>
   <div class="box"><h2>上色</h2><div class="filters" id="cmodes"></div><div id="legend" class="muted"></div></div>
-  <div class="box"><h2>搜尋編號（原廠板件／基礎鐵件）</h2><div style="display:flex;gap:6px"><input id="q" list="qlist" placeholder="原廠編號（如 05WA_W07-200）或鐵件編號（如 018A）" style="flex:1;min-width:0;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)"><button id="qgo" class="btn">定位</button></div><datalist id="qlist"></datalist><div id="qmsg" class="muted" style="margin-top:4px"></div></div>
+  <div class="box"><h2>搜尋編號（原廠板件／基礎鐵件／鋼構）</h2><div style="display:flex;gap:6px"><input id="q" list="qlist" placeholder="原廠編號（如 05WA_W07-200）、鐵件（如 018A）或鋼構（如 G1X2）" style="flex:1;min-width:0;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)"><button id="qgo" class="btn">定位</button></div><datalist id="qlist"></datalist><div id="qmsg" class="muted" style="margin-top:4px"></div></div>
   <div class="box"><h2>依貨櫃／包裝篩選</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">貨櫃 <select id="fbox"><option value="">全部</option></select> 包裝 <select id="fpkg"><option value="">全部</option></select> <button id="fclr" class="btn">清除</button></div><div class="muted" style="margin-top:4px">篩選時只顯示符合的木構板件，其他類別暫時隱藏。</div></div>
   <div class="box"><h2>安裝順序</h2><div style="display:flex;gap:8px;align-items:center"><input type="range" id="seq" min="0" max="${MOMAX}" value="${MOMAX}" style="flex:1"><button id="play" class="btn">播放</button></div><div id="seqlbl" class="muted">全部顯示</div></div>
   <div class="box"><h2>貨櫃一覽</h2><table><tr><th>櫃號</th><th>件數</th><th>包裝</th><th class="hide-s">安裝順序</th></tr>${Object.entries(B).map(([b,v])=>`<tr><td><span class="sw" style="display:inline-block;background:${BOXC[(b-1)%7]}"></span> ${b}</td><td>${v['件數']}</td><td>${v['包裝'].join('、')}</td><td class="hide-s">${v['安裝順序'][0]}～${v['安裝順序'][1]}</td></tr>`).join('')}</table></div>
@@ -857,10 +859,10 @@ function soBuild(){if(soObj||!ready3d)return;soObj=new THREE.Group();
   [[s2.length?s2:s1,'樓梯錨栓']].forEach(function(pair){const a=pair[0];if(!a.length)return;const el=document.createElement('div');el.className='slbl st';el.textContent=pair[1];
     el._p=new THREE.Vector3(a.reduce((x,s)=>x+s.c[0],0)/a.length,a.reduce((x,s)=>x+s.c[1],0)/a.length,a[0].z+45);labels.appendChild(el);soLbl.push(el)});
 }
-function soTop(cx,cy,r,instant){if(!ready3d)return;const c=new THREE.Vector3(cx,cy,400);const d=r/Math.tan(cam.fov*Math.PI/360)*1.1;
+function soTop(cx,cy,r,instant){if(!ready3d)return;const c=new THREE.Vector3(cx,cy,400);const d=r/Math.tan(FOV*Math.PI/360)*1.1;
   const to=new THREE.Vector3(cx,cy-d*0.02,400+d);
   if(reduce||instant){cam.position.copy(to);ctl.target.copy(c);requestRender();return}
-  fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,s:performance.now()};requestRender()}
+  fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,f1:FOV,s:performance.now()};requestRender()}
 function soAll(){const xs=[],ys=[];SETOUT.plates.forEach(p=>{xs.push(p.c[0]);ys.push(p.c[1])});
   SO_KEEP.forEach(k=>{const g=G[k];if(g){xs.push(g.bmin[0],g.bmax[0]);ys.push(g.bmin[1],g.bmax[1])}});
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -1074,7 +1076,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     return best}
   function hitSolid(px,py,w,hh){v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible);
     const o=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];if(!o)return null;const k=keys.find(x=>G[x].mesh===o.object);return {k,o}}
-  function solidName(k,o){const g=G[k];if(!g.pieces&&typeof hwKey==='function'&&HWCATS.includes(k)){const t=g.triMap?g.triMap[o.faceIndex]:o.faceIndex,C=g._hwc=g._hwc||new Map();let id=C.get(t);if(id===undefined){const p=compPiece(k,t);id=hwKey(k,p)||'';p.tris.forEach(u=>C.set(u,id))}if(id)return k+'　'+hwShort(id)}
+  function solidName(k,o){const g=G[k];const sn=window.steelName&&steelName(k,g.triMap?g.triMap[o.faceIndex]:o.faceIndex);if(sn)return sn;if(!g.pieces&&typeof hwKey==='function'&&HWCATS.includes(k)){const t=g.triMap?g.triMap[o.faceIndex]:o.faceIndex,C=g._hwc=g._hwc||new Map();let id=C.get(t);if(id===undefined){const p=compPiece(k,t);id=hwKey(k,p)||'';p.tris.forEach(u=>C.set(u,id))}if(id)return k+'　'+hwShort(id)}
     if(g.visList){const p=pieceAt(g,o.faceIndex);if(p){if(k==='CLT 基礎鐵件')return k+'　'+(p.name||'');const d=(typeof LPI!=='undefined'&&LPI[p.id])||{};return k+(d.no?'　'+d.no:'')}}return k}
   let tip=null,hov=null,hovT=0,hovE=null;
   function tipEl(){if(tip)return tip;tip=document.createElement('div');tip.id='hovtip';tip.hidden=true;canvas.parentNode.appendChild(tip);return tip}
@@ -1237,11 +1239,11 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   new MutationObserver(()=>{if(!$('scnav').hidden&&hw)hwClose()}).observe($('scnav'),{attributes:true,attributeFilter:['hidden']});
   const _unhide=unhideAll;unhideAll=function(){ghosts.splice(0).forEach(drop);for(const k in G)hwSubReset(k);_unhide();requestRender()};
   // 縮放至所選（同 Rhino Zoom Selected）：視角方向不變，依外包盒八角在畫面上的投影算距離，約佔畫面八成
-  function fitBox(b){if(!ready3d)return;const V=THREE.Vector3,c=b.getCenter(new V()),d=cam.position.clone().sub(ctl.target).normalize(),tv=Math.tan(cam.fov*Math.PI/360)*.8,th=tv*cam.aspect,
+  function fitBox(b){if(!ready3d)return;const V=THREE.Vector3,c=b.getCenter(new V()),d=cam.position.clone().sub(ctl.target).normalize(),tv=Math.tan(FOV*Math.PI/360)*.8,th=tv*cam.aspect,
     x=new V().crossVectors(cam.up,d).normalize(),y=new V().crossVectors(d,x);let L=0;
     for(let i=0;i<8;i++){const q=new V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).sub(c);L=Math.max(L,q.dot(d)+Math.max(Math.abs(q.dot(x))/th,Math.abs(q.dot(y))/tv))}
     const to=c.clone().addScaledVector(d,Math.max(L,60));if(reduce){cam.position.copy(to);ctl.target.copy(c);requestRender();return}
-    fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,s:performance.now()};requestRender()}
+    fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:to,t1:c,f1:FOV,s:performance.now()};requestRender()}
   let sayT=0;function say(t){const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>e.hidden=true,2000)}
   addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!ring&&!(e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select')))ACT.zoom()});
   $('tZoom').onclick=$('mzoom').onclick=()=>ACT.zoom();$('tHide').onclick=ACT.hide;$('tGhost').onclick=ACT.ghost;$('tIso').onclick=ACT.iso;$('tClr').onclick=ACT.clear;$('tHome').onclick=ACT.home;selUI();
@@ -1323,6 +1325,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   const css=document.createElement('style');css.textContent=`
 #tWalk.on{background:#2e7d4f;color:#fff;border-color:#2e7d4f}
 #wpanel{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:rgba(20,21,24,.92);color:#eee;border:1px solid #444;border-radius:10px;padding:7px 10px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+@media (min-width:761px){#wpanel:has(#wintro[open]){left:12px;transform:none;max-width:min(390px,calc(50% - 30px))}}
 #wpanel button{font:inherit;font-size:12.5px;border:1px solid #555;background:#2a2c31;color:#eee;border-radius:6px;padding:4px 9px;cursor:pointer}
 #wpanel button.on{background:#2e7d4f;border-color:#2e7d4f}#wpanel .wz{font-variant-numeric:tabular-nums;color:#bfe3cc}#wpanel .wh{color:#aaa}
 #wjoy{position:absolute;left:18px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);z-index:4;touch-action:none}
@@ -1331,19 +1334,19 @@ function setSetout(on){if(on===soOn)return;soOn=on;
 #wcross:before,#wcross:after{content:'';position:absolute;background:rgba(255,255,255,.7)}#wcross:before{left:6px;top:0;width:2px;height:14px}#wcross:after{top:6px;left:0;height:2px;width:14px}
 main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}main.walkarm canvas{cursor:crosshair}
 #wpanel[hidden],#wjoy[hidden],#wcross[hidden]{display:none!important}
-#wpanel .wintro{flex-basis:100%;border-bottom:1px solid #444;padding-bottom:6px;margin-bottom:2px}#wpanel .wintro summary{cursor:pointer;font-weight:600;color:#fff;font-size:13px}
+#wpanel .wintro{flex-basis:100%;border-bottom:1px solid #444;padding-bottom:6px;margin-bottom:2px}#wpanel .wintro summary{cursor:pointer;padding:3px 2px;font-weight:600;color:#fff;font-size:13px}
 #whelp{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:6px 0 0;max-width:460px;align-items:center}#whelp .k{white-space:nowrap;text-align:right}#whelp kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid #666;border-bottom-width:2px;border-radius:4px;background:#33363c;color:#fff;font:inherit;font-size:11.5px;text-align:center;margin:0 1px}#whelp .d{color:#ddd}
 @media (max-width:760px){#wpanel{left:auto;right:8px;transform:none;bottom:8px;font-size:12px;gap:4px;padding:5px 6px;max-width:calc(100% - 130px)}#wpanel .wt{display:none}#wpanel button{padding:4px 7px;font-size:12px}#wjoy{left:10px;bottom:10px;width:104px;height:104px}#wjoy i{width:44px;height:44px;margin:-22px 0 0 -22px}}`;
   document.head.appendChild(css);
-  const tb=$('tSec');const bt=document.createElement('button');bt.id='tWalk';bt.setAttribute('aria-pressed','false');bt.title='第一人稱步行：眼高 160 cm，WASD／方向鍵走、拖曳轉頭（Esc 離開）';bt.textContent='步行';tb.after(bt);
+  const tb=$('tSec');const bt=document.createElement('button');bt.id='tWalk';bt.setAttribute('aria-pressed','false');bt.title='第一人稱步行：眼高 160 cm，WASD／方向鍵走，點一下畫面後移動滑鼠轉頭（Esc 離開，視角不變）';bt.textContent='步行';tb.after(bt);
   const pn=document.createElement('div');pn.id='wpanel';pn.hidden=true;
-  pn.innerHTML=`<details class="wintro" id="wintro"><summary>操作說明</summary><div id="whelp"></div></details><span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wHelp" class="on" title="收起或顯示上方的操作說明">收起說明</button><button id="wOut">離開</button>`;
+  pn.innerHTML=`<details class="wintro" id="wintro"><summary title="點一下收起或展開">操作說明</summary><div id="whelp"></div></details><span class="wt">🚶 步行中</span><span class="wz" id="wz"></span><button id="wUp" title="垂直往上找下一層樓板（PageUp）">上一層</button><button id="wDn" title="垂直往下找下一層樓板（PageDown）">下一層</button><button id="wCol" class="on" title="關掉可穿牆">碰撞</button><button id="wOut">離開</button>`;
   const joy=document.createElement('div');joy.id='wjoy';joy.hidden=true;joy.innerHTML='<i></i>';
   const cross=document.createElement('div');cross.id='wcross';cross.hidden=true;
   main.append(pn,joy,cross);
   {const K=t=>t.split(' ').map(x=>'<kbd>'+x+'</kbd>').join('');
    const rows=touch?[['左下搖桿','往搖桿方向走（推越遠越快）'],['單指拖曳畫面','轉頭看四周'],['點兩下地面','直接移到那裡'],['點物件','看構件資料'],['上一層／下一層','跳到正上方／正下方的樓板'],['碰撞','關掉可以穿牆'],['離開','回到一般檢視']]
-    :[[K('W')+' '+K('↑'),'往前走'],[K('S')+' '+K('↓'),'往後退'],[K('A')+' '+K('D'),'往左／往右橫移'],[K('←')+' '+K('→'),'原地左轉／右轉'],['按住 '+K('Shift'),'走快一點'],['按住左鍵拖曳','轉頭看四周'],['滾輪','往前／往後一步'],['左鍵點兩下地面','直接移到那裡'],['左鍵點物件','看構件資料'],[K('PgUp')+' '+K('PgDn'),'上一層／下一層樓板'],[K('Esc'),'離開步行']];
+    :[[K('W')+' '+K('↑'),'往前走'],[K('S')+' '+K('↓'),'往後退'],[K('A')+' '+K('D'),'往左／往右橫移'],[K('←')+' '+K('→'),'原地左轉／右轉'],['按住 '+K('Shift'),'走快一點'],['點一下畫面','之後移動滑鼠就轉頭，不用按住'],['按右鍵','放開游標，可以按下方按鈕'],['滾輪','往前／往後一步'],['十字對準地面點兩下','直接移到那裡'],['十字對準物件點一下','看構件資料'],[K('PgUp')+' '+K('PgDn'),'上一層／下一層樓板'],[K('Esc'),'離開步行，視角不變']];
    $('whelp').innerHTML=rows.map(r=>'<span class="k">'+r[0]+'</span><span class="d">'+r[1]+'</span>').join('')}
   const sayW=t=>{const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(W.sayT);W.sayT=setTimeout(()=>e.hidden=true,2600)};
   // ---- 空間格網：XY 每 1 m 一格，記下落在格內的三角面 ----
@@ -1387,16 +1390,17 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
   function zText(){$('wz').textContent='腳下 z = '+Math.round(W.feet)+' cm'}
   function standAt(x,y,top){const f=floorAt(x,y,top);W.feet=f==null?GROUND():f;W.vz=0;cam.position.set(x,y,W.feet+EYE);place();zText();requestRender()}
   function enter(hit){W.on=true;W.arm=false;main.classList.remove('walkarm');main.classList.add('walking');
-    W.saved={fov:cam.fov,p:cam.position.clone(),t:ctl.target.clone()};
-    ctl.enabled=false;cam.fov=70;cam.updateProjectionMatrix();
+    fly=null;ctl.enabled=false;cam.fov=70;cam.updateProjectionMatrix();
     const v=new THREE.Vector3().subVectors(hit,cam.position);W.yaw=Math.atan2(v.y,v.x);W.pitch=0;
     groundOn(true);standAt(hit.x,hit.y,hit.z+STEP);pn.hidden=false;cross.hidden=false;joy.hidden=!touch;$('wintro').open=true;bt.classList.add('on');bt.setAttribute('aria-pressed','true');
-    W.t=performance.now();sayW('步行中：'+(touch?'左下搖桿走、拖曳畫面轉頭':'WASD／方向鍵走、拖曳轉頭')+'，Esc 或「離開」回到環轉')}
+    W.t=performance.now();sayW('步行中：'+(touch?'左下搖桿走、拖曳畫面轉頭':'點一下畫面，移動滑鼠就轉頭；WASD／方向鍵走')+'，'+(touch?'按「離開」':'按 Esc ')+'結束')}
   function exit(keepView){if(!W.on&&!W.arm)return;const was=W.on;W.on=false;W.arm=false;W.keys.clear();W.joy=null;main.classList.remove('walking','walkarm');
     pn.hidden=true;joy.hidden=true;cross.hidden=true;bt.classList.remove('on');bt.setAttribute('aria-pressed','false');
-    if(!was)return;groundOn(false);cam.fov=W.saved.fov;cam.updateProjectionMatrix();ctl.enabled=true;
-    if(keepView!==false){ctl.target.copy(cam.position).add(dir().multiplyScalar(500))}
-    cam.lookAt(ctl.target);requestRender()}
+    if(!was)return;unlock();W.free=false;W.edge=0;groundOn(false);ctl.enabled=true;
+    if(keepView===false){requestRender();return}   // 由縮放定位觸發：鏡頭交給飛行動畫
+    // 位置、方向、視角（fov）都留在離開的那一刻；先清掉環轉殘留的阻尼，畫面才不會再滑動
+    const p=cam.position.clone(),d=ctl.enableDamping;ctl.enableDamping=false;orig();ctl.enableDamping=d;
+    cam.position.copy(p);ctl.target.copy(p).add(dir().multiplyScalar(500));cam.lookAt(ctl.target);requestRender()}
   W.exit=exit;
   // 地面：模型沒有 1F 地坪，步行時在 z=0 鋪一片深灰地面＋1 m 格線（5 m 粗線），離開步行就拿掉
   let ground=null;function groundOn(on){if(on&&!ground){const c=new THREE.Vector3();all.getCenter(c);const S=Math.ceil(Math.max(all.max.x-all.min.x,all.max.y-all.min.y)/500)*500+4000;
@@ -1407,7 +1411,6 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
   bt.onclick=()=>{if(!ready3d)return;if(W.on||W.arm){exit();return}
     W.arm=true;main.classList.add('walkarm');bt.classList.add('on');sayW('點 3D 上要站的位置（地面、樓板或樓梯）；Esc 取消')};
   $('wOut').onclick=()=>exit();
-  $('wHelp').onclick=()=>{const d=$('wintro');d.open=!d.open};$('wintro').addEventListener('toggle',()=>{const o=$('wintro').open,b=$('wHelp');b.textContent=o?'收起說明':'顯示說明';b.classList.toggle('on',o)});
   $('wCol').onclick=e=>{W.coll=!W.coll;e.target.classList.toggle('on',W.coll);sayW(W.coll?'碰撞開：會被牆擋住':'碰撞關：可以穿牆')};
   function level(up){const p=cam.position,L=vline(p.x,p.y);let z=null;
     if(up){for(let i=L.length-1;i>=0;i--)if(L[i]>W.feet+150){z=L[i];break}}else{for(const v of L)if(v<W.feet-150){z=v;break}if(z==null&&W.feet>GROUND()+150)z=GROUND()}
@@ -1417,8 +1420,43 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
   const ray=new THREE.Raycaster(),nv=new THREE.Vector2();
   function screenHit(e){const r=canvas.getBoundingClientRect();nv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(nv,cam);
     const ms=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible).map(k=>G[k].mesh);return ray.intersectObjects(ms,false)[0]}
+  // ---- 滑鼠視角（2026-12-28）：步行中點一下畫面就鎖住游標，移動滑鼠即轉頭；Esc 離開步行，右鍵只放開游標 ----
+  // 瀏覽器不准鎖游標時（例如嵌在別的網頁裡）改用 W.free：游標在畫面上移動就轉頭，靠近左右上下邊緣會持續轉
+  const locked=()=>document.pointerLockElement===canvas;
+  const centre=()=>{const r=canvas.getBoundingClientRect();return {clientX:r.left+r.width/2,clientY:r.top+r.height/2}};
+  const turn=(dx,dy)=>{const k=0.0025;W.yaw-=dx*k;W.pitch=Math.max(-1.45,Math.min(1.45,W.pitch-dy*k));place();requestRender()};
+  function unlock(){clearTimeout(W.restT);if(locked()){W.rel=true;document.exitPointerLock()}}
+  function goFree(){if(!W.on||W.free||locked())return;if(W.lockOK){sayW('請再點一下畫面');return}   // 曾經鎖成功：只是瀏覽器要求稍等
+    W.free=true;W.fx=null;sayW('移動滑鼠就轉頭；游標靠近邊緣會持續轉，按右鍵停止')}
+  function lock(){if(!canvas.requestPointerLock){goFree();return}
+    try{const q=canvas.requestPointerLock();if(q&&q.catch)q.catch(goFree)}catch(_){goFree()}}
+  document.addEventListener('pointerlockerror',goFree);
+  document.addEventListener('pointerlockchange',()=>{if(locked()){W.lockOK=true;W.rel=false;W.look=null;W.free=false;if(!W.on)unlock();return}
+    clearTimeout(W.restT);if(W.rel){W.rel=false;return}
+    // 鎖定時按 Esc，瀏覽器只通知「游標已放開」。視窗還在前景才算離開；切到別的視窗則留在步行
+    setTimeout(()=>{if(W.on&&!locked()&&document.hasFocus())exit()},80)});
+  // 鎖定時游標座標不會動，把事件改成從畫面正中央（十字）發出，點選、量距、螺絲都照原本的程式走
+  const fake=(type,e)=>{const c=centre(),v=new PointerEvent(type,{clientX:c.clientX,clientY:c.clientY,button:e.button,buttons:e.buttons,pointerId:e.pointerId,pointerType:'mouse',ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,metaKey:e.metaKey,bubbles:true,cancelable:true});v.wfake=true;canvas.dispatchEvent(v)};
+  canvas.addEventListener('pointermove',e=>{if(!W.on||e.wfake||e.pointerType!=='mouse')return;
+    if(locked()){e.stopImmediatePropagation();if(!e.movementX&&!e.movementY)return;turn(e.movementX,e.movementY);
+      if(!W.moving){W.moving=true;canvas.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}))}
+      clearTimeout(W.restT);W.restT=setTimeout(()=>{W.moving=false;if(W.on&&locked())fake('pointermove',{button:-1,buttons:0,pointerId:e.pointerId})},160);return}   // 停下來才顯示十字所指的構件名稱
+    if(W.free&&!W.look){if(W.fx!=null)turn((e.clientX-W.fx)*1.6,(e.clientY-W.fy)*1.6);W.fx=e.clientX;W.fy=e.clientY;
+      const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,g=v=>v<.08?(v-.08)/.08:v>.92?(v-.92)/.08:0;W.ex=g(x);W.ey=g(y);W.edge=W.ex||W.ey?1:0;if(W.edge)requestRender()}},true);
+  canvas.addEventListener('pointerleave',()=>{W.fx=null;W.edge=0});
+  canvas.addEventListener('contextmenu',e=>{if(W.on)e.preventDefault()});
+  canvas.addEventListener('pointerdown',e=>{if(!W.on||e.wfake||e.pointerType!=='mouse')return;
+    if(e.button===2){e.stopImmediatePropagation();if(locked()||W.free){unlock();W.free=false;W.edge=0;sayW('游標已放開；點一下畫面可繼續轉頭')}return}
+    if(locked()){e.stopImmediatePropagation();fake('pointerdown',e);return}
+    if(e.button===0)W.cl={x:e.clientX,y:e.clientY}},true);
+  canvas.addEventListener('pointerup',e=>{if(!W.on||e.wfake||e.pointerType!=='mouse')return;
+    if(locked()){e.stopImmediatePropagation();fake('pointerup',e);if(e.button===1)unlock();return}   // 中鍵輪盤要用游標選
+    W.fx=null;const c=W.cl;W.cl=null;if(e.button!==0||!c||W.free||Math.hypot(e.clientX-c.x,e.clientY-c.y)>6)return;
+    e.stopImmediatePropagation();W.look=null;lock()},true);
+  // 點到說明面板的空白或文字也算點畫面；三角形與按鈕照常
+  pn.addEventListener('click',e=>{if(W.on&&!touch&&!W.free&&!locked()&&!e.target.closest('button,summary'))lock()});
   let dn=null;
-  canvas.addEventListener('pointerdown',e=>{if(W.arm){dn={x:e.clientX,y:e.clientY};e.stopImmediatePropagation();return}
+  canvas.addEventListener('pointerdown',e=>{if(e.wfake)return;if(W.arm){dn={x:e.clientX,y:e.clientY};e.stopImmediatePropagation();return}
     if(!W.on||e.button>0)return;if(e.pointerType==='touch'&&W.look&&W.look.id!==e.pointerId)return;
     W.look={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId)}catch(_){}} ,true);
   canvas.addEventListener('pointermove',e=>{if(!W.on||!W.look||W.look.id!==e.pointerId)return;
@@ -1428,7 +1466,7 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
   canvas.addEventListener('pointerup',e=>{endLook(e);if(!W.arm)return;e.stopImmediatePropagation();
     if(!dn||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8){dn=null;return}dn=null;
     const h=screenHit(e);if(!h){sayW('沒點到東西，請點地面或樓板');return}enter(h.point)},true);
-  canvas.addEventListener('dblclick',e=>{if(!W.on)return;const h=screenHit(e);if(!h)return;
+  canvas.addEventListener('dblclick',e=>{if(!W.on)return;const h=screenHit(locked()?centre():e);if(!h)return;
     const p=h.point,horiz=h.face&&Math.abs(h.face.normal.z)>0.7;standAt(p.x,p.y,(horiz?p.z:p.z)+STEP)});
   canvas.addEventListener('wheel',e=>{if(!W.on)return;e.preventDefault();e.stopImmediatePropagation();move(-Math.sign(e.deltaY)*50,0)},{capture:true,passive:false});
   // ---- 鍵盤 ----
@@ -1466,8 +1504,9 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
     // 重力：腳下沒樓板就往下掉
     const p=cam.position,fl=floorAt(p.x,p.y,W.feet+STEP);const fz=fl==null?GROUND():fl;let falling=false;
     if(W.feet>fz+0.5){W.vz+=980*dt;W.feet=Math.max(fz,W.feet-W.vz*dt);falling=W.feet>fz}else{W.feet=Math.max(W.feet,fz);W.vz=0}
+    if(W.free&&W.edge){W.yaw-=W.ex*1.4*dt;W.pitch=Math.max(-1.45,Math.min(1.45,W.pitch-W.ey*0.9*dt))}
     place();zText();
-    return !!(f||s||falling||K.has('ArrowLeft')||K.has('ArrowRight')||W.joy)};
+    return !!(W.edge||f||s||falling||K.has('ArrowLeft')||K.has('ArrowRight')||W.joy)};
 })();
 </script>
 <script>
@@ -1641,7 +1680,7 @@ main .top,#nav{display:none!important}
 (function tabDrag(){const bar=document.querySelector('.tabs');if(!bar)return;const KEY='huxiTabOrder';
   const css=document.createElement('style');css.textContent='.tabs button.tdrag{opacity:.55;background:var(--chip)}.tabs.tdragging{cursor:grabbing}.tabs.tdragging button{cursor:grabbing}';document.head.appendChild(css);
   const btns=()=>[...bar.querySelectorAll('button[data-tab]')];
-  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(o))o.forEach(t=>{const b=bar.querySelector('[data-tab="'+t+'"]');if(b)bar.appendChild(b)})}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(o))o.forEach(t=>{const b=bar.querySelector('[data-tab="'+t+'"]');if(b)bar.appendChild(b)});if(Array.isArray(o))btns().filter(b=>!o.includes(b.dataset.tab)).forEach(b=>bar.appendChild(b))}catch(e){}   // 後來新增的分頁排最後
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(btns().map(b=>b.dataset.tab)))}catch(e){}};
   let d=null,eat=false;
   bar.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-tab]');if(!b||e.button>0)return;
@@ -1875,11 +1914,11 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     ['找螺絲','圖層最下面是木構螺絲。第一次打開要下載一下。\n按「定位」會放大到第 1 區，可逐區看支數和間距。','layers',()=>document.querySelector('#lypane .lyscrew')],
     ['顯示方式','「半透明」看穿整棟，「全部顯示」恢復隱藏的東西，「全景」回到整棟。','view',grp('xray')],
     ['處理選到的構件','選好構件後，可以放大、隱藏、變半透明，或只顯示它。'+(touch?'':'\n也可以在 3D 上按一下滑鼠中鍵，叫出快捷選單；按 Z 鍵直接放大。'),'view',grp('tHide')],
-    ['步行','像走進房子一樣看現場，可以上下樓。按下後先點要站的位置。'+(touch?'用左下角搖桿走，拖曳畫面轉頭。':'用 W、A、S、D 走，按住左鍵拖曳轉頭，Esc 離開。'),'view',()=>$('tWalk')],
+    ['步行','像走進房子一樣看現場，可以上下樓。按下後先點要站的位置。'+(touch?'用左下角搖桿走，拖曳畫面轉頭。':'用 W、A、S、D 走，點一下畫面後移動滑鼠就轉頭，Esc 離開。'),'view',()=>$('tWalk')],
     ['剖切','把建物從 X、Y、Z 方向切開看裡面。拉滑桿移動切面，「反向」看另一側。','view',()=>$('tSec')],
     ['兩點量距','按下後在 3D 上點兩點，就會顯示距離。「吸附設定」可選端點、中點、垂足、最近點。'+(touch?'\n再按一次結束。':'\n按 Esc 結束。'),'view',()=>$('nvmeas')],
     ['放樣','只顯示基礎鐵件、錨栓和放樣板，並由上往下看。這一頁也有座標表和放樣圖檔下載。',null,()=>tab('setout')],
-    ['構件','看各類構件的數量，也可以輸入鐵件編號（例如 018A）直接找到位置。','parts',()=>$('q2').closest('.box')],
+    ['構件','看各類構件的數量，也可以輸入鋼構編號（例如 G1X2）或鐵件編號（例如 018A）直接找到位置。','parts',()=>$('q2').closest('.box')],
     ['裝載計畫','輸入原廠編號找板件，或依貨櫃、包裝、安裝順序上色和篩選。按「播放」可以看安裝順序。','load',()=>tab('load')],
     ['左側欄位','按這個小按鈕可以收起左側欄位，讓 3D 畫面變大，再按一次打開。\n上方分頁'+(touch?'長按後':'按住')+'左右拖曳，可以換順序。',null,()=>$('sbt')]];
   const el=document.createElement('div');el.id='tour';
@@ -1902,6 +1941,110 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
   box.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const v=b.dataset.t;if(v==='x'||(v==='1'&&i===ST.length-1))close();else go(i+ +v)};
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden&&!main.classList.contains('walking')&&!measOn&&$('ring').style.display!=='block')close()},true);
   window.__tour={ST,go,close};
+})();
+</script>
+<script>
+// ==== 鋼構編號（2026-12-27）：依豐達 7/24 拆圖清單與安裝圖，把模型裡的每件鋼料對到構件編號、零件編號 ====
+// 資料：STEEL_FILE；g[類別] 的順序＝模型三角面順序：[三角面數, 構件, 第幾支, 零件編號, 待確認, 說明, 附近構件, 模型尺寸, 待確認分組]
+(function(){
+  const STEEL_FILE='steel.0690e942db.json',KS=['鋼柱','鋼梁','其他鋼件'];let D=null;const IX={};   // IX[類別]＝{e:資料, t:每件的起始三角面, own:三角面→第幾件}
+  const at=(k,t)=>{const x=IX[k];return x?x.own[t]:-1},tmin=p=>{let m=Infinity;for(const t of p.tris)if(t<m)m=t;return m};
+  const mk=(k,js)=>{const g=G[k],{e,t}=IX[k],P=g.mesh.geometry.attributes.position.array,a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];let n=0;js.forEach(j=>n+=e[j][0]);
+    const tris=new Array(n),idx=new Uint32Array(n*3);let o=0;
+    js.forEach(j=>{for(let u=t[j];u<t[j]+e[j][0];u++){tris[o]=u;for(let c=0;c<3;c++){const v=g.fullIdx[u*3+c];idx[o*3+c]=v;for(let q=0;q<3;q++){const x=P[v*3+q];if(x<a[q])a[q]=x;if(x>b[q])b[q]=x}}o++}});
+    return {comp:true,tris,idx,bmin:a,bmax:b,_st:js,_min:js.length>1?t[js[0]]+.5:null}};   // _min：整支和它的第一件不能被當成同一件
+  // 有編號的件：點到就選整件，不再依網格相連去猜
+  const _comp=compPiece;compPiece=function(k,t){const j=at(k,t);return j>=0&&(IX[k].e[j][1]>=0||IX[k].e[j][3])?mk(k,[j]):_comp(k,t)};
+  const info=(k,p)=>{const j=at(k,tmin(p));if(j<0)return null;const [,m,i,no,c,n,near,sz]=IX[k].e[j];return {j,sz:p.tris.length===IX[k].e[j][0]?sz:null,m:m<0?null:D.mem[m],mi:m,i,no,c,note:D.notes[n]||'',near:near||[]}};
+  const tag=x=>x.m?x.m[0]+(x.m[4]>1?`（第 ${x.i+1} 支）`:''):x.no;
+  window.steelName=(k,t)=>{const j=at(k,t);if(j<0)return '';const [,m,,no,c]=IX[k].e[j];return m>=0?'鋼構　'+D.mem[m][0]+(no?'　零件 '+no:'')+(c?'（待確認）':''):no?'鋼構　'+no+(c?'（待確認）':''):''};
+  // 同一支構件的零件分散在三個類別：每個類別合成一件，再用原本的加選功能一起選
+  const members=(mi,i)=>KS.map(k=>[k,IX[k].e.reduce((a,x,j)=>{if(x[1]===mi&&(i==null||x[2]===i))a.push(j);return a},[])]).filter(x=>x[1].length);
+  const byPart=no=>KS.map(k=>[k,IX[k].e.reduce((a,x,j)=>{if(x[3]===no||x[3].split('／').includes(no))a.push(j);return a},[])]).filter(x=>x[1].length);
+  let whole=null,autoFrame=false;   // autoFrame：3F 鋼架是搜尋時自動打開的，按全部顯示要關回去
+  const _fs=window.frameShow;if(_fs)window.frameShow=on=>{autoFrame=false;_fs(on)};
+  {const b=$('reset');if(b)b.addEventListener('click',()=>{if(autoFrame)frameShow(false)})}
+  function choose(L,w){   // L＝[[類別,[第幾件…]]…]；要看的件若被關掉或隱藏就先叫回來
+    let frame=false;const ch=new Set();L.forEach(([k,js])=>{const g=G[k],{t,e}=IX[k];if(!g.vis){g.vis=true;ch.add(k)}
+      const F=window.__frameOff?new Set(frameTrisOf(k)):null;js.forEach(j=>{if(F&&F.has(t[j]))frame=true;const H=HID[k];if(H&&H.has(t[j])){for(let u=t[j];u<t[j]+e[j][0];u++)H.delete(u);H._n=Math.max(1,(H._n||1)-1);if(!H.size)delete HID[k];ch.add(k)}})});
+    if(frame&&window.frameShow){frameShow(true);autoFrame=true}ch.forEach(rebuildGroup);if(ch.size){syncEyes();apply();layerSync()}
+    clearPick();whole=w;const was=new Set(scene.children);const Q=L.map(([k,js])=>[k,mk(k,js)]).sort((a,b)=>a[1].tris.length-b[1].tris.length);Q.forEach(([k,p])=>addPick(k,p));
+    scene.children.filter(m=>m.isMesh&&!was.has(m)).forEach(seeThru);   // 被木構擋住也看得到
+    if(selPiece){showCard(selPiece.k,selPiece.p);const h=$('hideone');if(h&&w){h.textContent=w.part||w.tube?'隱藏這些零件':'隱藏整支';h.onclick=()=>$('tHide').click()}}whole=null}
+  const frameTrisOf=k=>G[k]._frame||[];
+  const go=(L,w)=>{choose(L,w);const b=$('tZoom');if(b&&!b.disabled)b.click()};
+  const kg=v=>v==null?'—':v+' kg',row=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`,X='<button class="x" aria-label="關閉">×</button>';
+  // 清單的 150×100×12、150×150×12 方管單位重約等於 9 mm 厚，比 12 mm 理論值低約 22～27%（看圓角怎麼算）
+  const light=s=>/TUBE150X1[05]0X12/.test(s||'');
+  function memRows(m){return row('構件編號',`<b>${esc(m[0])}</b>　${esc(m[1])}`)+row('構件規格',esc(m[2]))+(m[3]?row('長度',m[3]+' mm'):'')+row('數量',m[4]+' 支')+row('構件重量',kg(m[5])+'（清單，每支）')}
+  function steelCard(k,p){const x=info(k,p);if(!x)return null;const w=p._st&&p._st.length>1||whole;let h,note=[];
+    if(w&&x.m||whole){const q=whole||{};if(q.part){h=`<h4><span>零件 ${esc(q.part)}</span>${X}</h4><dl>${partRows(q.part,-1)}${row('模型件數',q.c?`${q.n-q.c} 件已對到、${q.c} 件待確認`:q.n+' 件')}</dl>`}
+      else if(q.tube){h=`<h4><span>方管 ${esc(q.tube.slice(4).replace(/X/g,'×'))}</span>${X}</h4><dl>${row('已選',q.n+' 件（同規格全部）')}</dl><div class="warnline">待確認：清單寫 12 mm 厚，重量卻接近 9 mm 厚。確認前，吊裝重量請用 12 mm 厚計算。</div>`}
+      else{h=`<h4><span>${esc(q.all?x.m[0]:tag(x))}</span>${X}</h4><dl>${memRows(x.m)}${row('已選',q.n?q.n+' 個零件（'+(q.all?x.m[4]+' 支全部':'整支')+'）':'整支')}</dl>`;const nos=q.nos;if(nos)h+=`<details style="margin-top:6px"><summary>零件編號（${nos.length} 種）</summary><div class="stchips">${nos.map(([n,c])=>`<button class="btn" data-stp="${esc(n)}">${esc(n)}${c>1?' ×'+c:''}</button>`).join('')}</div></details>`}}
+    else{const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*10)),t=x.m?tag(x):x.no?'零件 '+x.no:'鋼構附件';
+      h=`<h4><span>${esc(t)}</span>${X}</h4><dl>${x.m?memRows(x.m):''}${x.no?partRows(x.no,x.mi):x.m?row('零件編號','不確定'):''}`+
+        (x.near.length?row('附近構件',x.near.map(i=>`<button class="btn" data-stm="${i}">${esc(D.mem[i][0])}</button>`).join(' ')):'')+
+        (x.no?'':x.sz?row('模型尺寸',`${x.sz.join(' × ')} mm（沿構件方向量）`):row('外框',`${s[0]} × ${s[1]} × ${s[2]} mm（X×Y×Z，依網格）`))+'</dl>';
+      if(x.m)h+=`<div style="margin-top:8px"><button class="btn" data-stw="${x.mi},${x.i}">選取整支 ${esc(tag(x))}</button></div>`;
+      if(x.note)note.push(x.note+'。')}
+    const pp=!w&&x.no&&D.parts[x.no.split('／')[0]];if(x.m&&light(x.m[2])||pp&&light(pp[0]))note.push('清單的方管重量偏低（約等於 9 mm 厚），吊裝請以 12 mm 厚另行計算。');
+    if(w&&whole&&whole.c)h+=`<div class="warnline">待確認：${whole.part?'標示的零件':'這支構件'}有 ${whole.c} 件還不能確定編號，單獨點該零件可看原因。</div>`;
+    if(x.c&&!w)h+=`<div class="warnline">待確認：${esc(note.shift()||'')}</div>`;
+    h+=note.map(t=>`<div class="muted" style="margin-top:6px">${esc(t)}</div>`).join('');
+    return h+`<div class="muted" style="margin-top:6px">編號來源：${esc(D.src)}（構件清單、零件清單、安裝圖）。</div>`}
+  const spec=(n,mi)=>{const g=D.parts[n]||[''];return D.mp[mi+'|'+n]||(g[0]&&g[1]?g[0]+'*'+g[1]:g[0])||'—'};
+  function partRows(no,mi){return no.split('／').map(n=>{const g=D.parts[n]||[''],q=g.slice();q[0]=spec(n,mi);return row('零件編號',`<b>${esc(n)}</b>`)+row('零件規格',esc(q[0]||'—')+(q[3]?'　'+esc(q[3]):''))+(q[2]!=null?row('零件重量',kg(q[2])+'（清單，每件）'):'')}).join('')}
+  const _card=compCard;compCard=function(k,p){return D&&KS.includes(k)&&steelCard(k,p)||_card(k,p)};
+  function pickMember(mi,i){const L=members(mi,i);if(!L.length)return false;const c=new Map();let n=0,u=0;L.forEach(([k,js])=>js.forEach(j=>{n++;u+=IX[k].e[j][4];const p=IX[k].e[j][3]||'編號不確定';c.set(p,(c.get(p)||0)+1)}));
+    go(L,{n,c:u,all:i==null&&D.mem[mi][4]>1,nos:[...c].sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}))});return true}
+  function pickPart(no){const L=byPart(no);if(!L.length)return false;go(L,{part:no,n:L.reduce((a,x)=>a+x[1].length,0),c:L.reduce((a,[k,js])=>a+js.filter(j=>IX[k].e[j][4]).length,0)});return true}
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stw],[data-stm],[data-stp]');if(!b||!D||!ready3d)return;const d=b.dataset;
+    if(d.stw){const [m,i]=d.stw.split(',');pickMember(+m,+i)}else if(d.stp)pickPart(d.stp);else if(!pickMember(+d.stm,null)){const m=$('stmsg');if(m)m.textContent=none(D.mem[+d.stm])}
+    else{const m=$('stmsg');if(m)m.textContent=''}});
+  const none=m=>`${m[0]}（${m[1]}，${m[2]}，${m[4]} 支）：清單有這個編號，但網站的 3D 模型裡沒有這件。`;
+  const _search=searchAny;searchAny=function(q,m){const u=q.trim().toUpperCase();if(D&&u){const mi=D.mem.findIndex(x=>x[0]===u);
+      if(mi>=0){const x=D.mem[mi];if(ready3d&&!pickMember(mi,null)){m.textContent=none(x);return}m.textContent=`${x[0]}：${x[1]}，${x[2]}，${x[4]} 支`;return}
+      const no=Object.keys(D.parts).find(n=>n.toUpperCase()===u);if(no){m.textContent=`鋼構零件 ${no}：${D.parts[no][0]}`;if(ready3d&&!pickPart(no))m.textContent+='。清單有這個編號，但網站的 3D 模型裡沒有這件。';return}}
+    return _search(q,m)};
+  function panel(){const b=$('stbox');if(!b)return;const ks=[...new Set(D.mem.map(x=>x[1]))],has=new Set();KS.forEach(k=>IX[k].e.forEach(x=>has.add(x[1])));
+    b.innerHTML=`<details><summary><b>鋼構編號</b>（${D.mem.length} 種、${D.mem.reduce((a,x)=>a+x[4],0)} 支，點編號就選取整支）</summary>`+ks.map(t=>`<div class="muted" style="margin-top:8px">${esc(t)}</div><div class="stchips">${D.mem.map((x,i)=>x[1]===t?`<button class="btn" data-stm="${i}"${has.has(i)?'':' style="opacity:.55" title="模型裡沒有這件"'}>${esc(x[0])}${x[4]>1?' ×'+x[4]:''}</button>`:'').join('')}</div>`).join('')+
+      `<div id="stmsg" class="muted" style="margin-top:6px" role="status"></div><div class="muted" style="margin-top:6px">來源：${esc(D.src)}。灰色的編號清單有，但 3D 模型裡沒有。</div></details>`;b.hidden=false;
+    const l=$('qlist');if(l)D.mem.forEach(x=>{const o=document.createElement('option');o.value=x[0];l.appendChild(o)})}
+  // ---- 「鋼構待確認」分頁：逐件列出，點一列就放大到那一件，原因寫在列下面 ----
+  const CAT=[['尺寸和清單不同','模型（5/23）比 7/24 清單舊，可能是改過圖，要向豐達確認。'],['夾在兩支構件之間','兩邊都有同尺寸的零件，分不出屬於哪一支。'],['兩個編號尺寸幾乎一樣','分不出是哪一號。'],['模型片數比清單多','編號對得上，但多出來的是哪一片分不出。'],['清單找不到編號','清單裡沒有對應的零件。'],['依位置推定','圖上沒有直接標到，依斷面、長度和位置判定。']];
+  let TL=[],ti=-1;
+  function todo(){const b=$('todobox');if(!b)return;const gs=CAT.map(()=>[]);TL=[];KS.forEach(k=>IX[k].e.forEach((x,j)=>{if(x[8]>=0)gs[x[8]].push({k,j,x})}));
+    const nm=x=>(x[1]>=0?D.mem[x[1]][0]+(x[3]?'　零件 '+x[3]:''):x[3]?'零件 '+x[3]:/吊桿/.test(D.notes[x[5]])?'樓梯吊桿 Ø30（沒有編號）':/牙條/.test(D.notes[x[5]])?'基礎牙條 Ø25（沒有編號）':'（沒有編號）');
+    gs.forEach(g=>g.sort((a,b)=>!a.x[3]-!b.x[3]||nm(a.x).localeCompare(nm(b.x),'en',{numeric:true})));
+    const row=(o,t,s)=>{TL.push(o);return `<button class="tdr" data-td="${TL.length-1}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`};
+    const sec=(t,d,n,h,open)=>`<details class="tdg"${open?' open':''}><summary><b>${esc(t)}</b>　${n}</summary><div class="muted">${esc(d)}</div>${h}</details>`;
+    const tube=['TUBE150X100X12','TUBE150X150X12'].map(s=>{const L=KS.map(k=>[k,IX[k].e.reduce((a,x,j)=>{if(x[3]&&x[3].split('／').some(n=>D.parts[n]&&D.parts[n][0]===s))a.push(j);return a},[])]).filter(x=>x[1].length),n=L.reduce((a,x)=>a+x[1].length,0);
+      return row({tube:s,L,n},'方管 '+s.slice(4).replace(/X/g,'×'),`${n} 件，點一下全部標出`)}).join('');
+    let h=sec('方管厚度','清單寫 12 mm 厚，重量卻接近 9 mm 厚。要向豐達確認；確認前吊裝重量請用 12 mm 厚計算。','2 種',tube,true);
+    gs.forEach((g,c)=>{if(g.length)h+=sec(CAT[c][0],CAT[c][1],g.length+' 件',g.map(o=>row(o,nm(o.x),o.x[7].join(' × ')+' mm')).join(''),c===0)});
+    const ms=D.miss.map(m=>row({miss:m},`${D.mem[m[0]][0]}${D.mem[m[0]][4]>1?`（第 ${m[1]} 支）`:''}　零件 ${m[2]}`,`${m[3]}，缺 ${m[4]} 件`)).join(''),ls=D.loose.map(m=>`<div class="tdr off"><b>散件 ${esc(m[0])}</b><small>${esc(m[1]?m[1]+'，':'')}${m[2]>0?'清單比模型多 '+m[2]:'模型比清單多 '+-m[2]} 件</small></div>`).join('');
+    h+=sec('清單有、模型沒有','3D 裡看不到這些件。點構件零件會標出它所屬的構件；散件沒有位置可看。',D.miss.length+D.loose.length+' 項',ms+ls,false);
+    const n=gs.reduce((a,g)=>a+g.length,0);
+    b.innerHTML=`<p class="sub">鋼構編號還不能確定的地方，共 ${n} 件模型件，另外有方管厚度和模型缺件。點一列，3D 會放大到那一件並標成橘紅色。</p><div class="tdnav"><button class="btn" data-tdn="-1">◀ 上一件</button><span id="tdpos" class="muted">尚未選取</span><button class="btn" data-tdn="1">下一件 ▶</button></div>${h}<div class="muted" style="margin-top:8px">編號來源：${esc(D.src)}。</div>`;
+    const t=document.querySelector('.tabs [data-tab="stodo"]');if(t)t.textContent='鋼構待確認 '+n}
+  function tdShow(i){const b=$('todobox');if(!b||!TL.length||!ready3d)return;ti=(i+TL.length)%TL.length;const o=TL[ti];b.querySelectorAll('.tdr.on').forEach(e=>e.classList.remove('on'));const old=b.querySelector('.tdd');if(old)old.remove();
+    const r=b.querySelector(`[data-td="${ti}"]`),d=document.createElement('div');d.className='tdd';let h='';
+    if(o.tube){go(o.L,{part:null,n:o.n,tube:o.tube});h=`目前標出全部 ${o.n} 件。`}
+    else if(o.miss){const [mi,j,no,sp,n]=o.miss,ok=pickMember(mi,j-1);if(!ok)clearPick();h=ok?`模型裡沒有這個零件。橘紅色的是它所屬的 ${esc(D.mem[mi][0])}。`:`${esc(D.mem[mi][0])} 整支都不在模型裡，3D 上看不到。`}
+    else{choose([[o.k,[o.j]]],null);const {p}=selPiece,V=THREE.Vector3;frame(new V(...p.bmin).addScalar(-60),new V(...p.bmax).addScalar(60));
+      h=`${esc(D.notes[o.x[5]]||'')}。`+(o.x[3]?o.x[3].split('／').map(q=>`<br>清單 ${esc(q)}：${esc(spec(q,o.x[1]))}`).join(''):'')+`<br>模型：${o.x[7].join(' × ')} mm`+(o.x[6].length?`<br>附近構件：${o.x[6].map(m=>esc(D.mem[m][0])).join('、')}`:'')+(o.x[1]>=0?`<div style="margin-top:6px"><button class="btn" data-stw="${o.x[1]},${o.x[2]}">選取整支 ${esc(D.mem[o.x[1]][0])}</button></div>`:'')}
+    b.style.setProperty('--tdtop',main.getBoundingClientRect().height+'px');d.innerHTML=h;r.classList.add('on');r.closest('details').open=true;r.after(d);$('tdpos').textContent=`第 ${ti+1}／${TL.length} 項`;
+    if(matchMedia('(max-width:760px)').matches){const y=r.getBoundingClientRect().top,top=main.getBoundingClientRect().height+60;if(y<top||d.getBoundingClientRect().bottom>innerHeight-8)scrollBy(0,y-top);return}
+    const a=r.closest('aside'),q=r.getBoundingClientRect(),z=a.getBoundingClientRect(),nav=b.querySelector('.tdnav').getBoundingClientRect();
+    if(a.scrollHeight>a.clientHeight+4&&(q.top<nav.bottom+4||d.getBoundingClientRect().bottom>z.bottom-8))a.scrollTop+=q.top-nav.bottom-60}
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-td],[data-tdn]');if(!b||!D)return;if(b.dataset.td!=null)tdShow(+b.dataset.td);else tdShow(ti<0?0:ti+ +b.dataset.tdn)});
+  const css=document.createElement('style');css.textContent='.tdnav{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:38px;background:var(--panel);padding:8px 0;z-index:1}@media(max-width:760px){.tdnav{top:var(--tdtop,50vh)}}.tdg{border-top:1px solid var(--line);padding:8px 0}.tdg summary{cursor:pointer;padding:2px 0}.tdr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;width:100%;text-align:left;font:inherit;font-size:13.5px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:8px 6px;cursor:pointer}.tdr:hover{background:var(--chip)}.tdr.on{background:var(--chip);box-shadow:inset 3px 0 0 #e4572e}.tdr.off{cursor:default;opacity:.7;background:none}.tdr small{color:var(--mute)}.tdd{font-size:13px;padding:6px 6px 10px 12px;border-bottom:1px solid var(--line)}.stchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.stchips .btn{padding:3px 8px;font-size:13px}#stbox summary{cursor:pointer}';document.head.appendChild(css);
+  (async function load(n){while(!ready3d)await new Promise(r=>setTimeout(r,200));
+    try{const r=await fetch(STEEL_FILE);if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
+      for(const k of KS){const g=G[k];if(!g)throw new Error('模型沒有「'+k+'」');const e=d.g[k],nt=g.fullIdx.length/3;if(e.reduce((a,x)=>a+x[0],0)!==nt)throw new Error('「'+k+'」與模型版本不符');
+        const own=new Int16Array(nt),t=[];let o=0;e.forEach((x,j)=>{t.push(o);own.fill(j,o,o+x[0]);o+=x[0]});IX[k]={e,t,own}}
+      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steelReady=true}
+    catch(e){KS.forEach(k=>delete IX[k]);if(n<2){setTimeout(()=>load(n+1),4000);return}console.warn('鋼構編號載入失敗：'+e.message);const b=$('stbox');if(b){b.hidden=false;b.textContent='鋼構編號資料下載失敗，重新整理再試。'}}})(0);
 })();
 </script>
 </body>
