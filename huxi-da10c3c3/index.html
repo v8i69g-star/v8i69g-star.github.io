@@ -195,6 +195,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <button role="tab" data-tab="setout" aria-selected="false">放樣</button>
   <button role="tab" data-tab="parts" aria-selected="false">構件</button>
   <button role="tab" data-tab="load" aria-selected="false">裝載計畫</button>
+  <button role="tab" data-tab="stodo" aria-selected="false">待確認</button>
 </nav>
 <div class="pane" id="pane-layers" role="tabpanel"><div id="lypane" class="lybox"><p class="muted">模型載入後顯示圖層。</p></div></div>
 <div class="pane" id="pane-parts" role="tabpanel" hidden>
@@ -210,6 +211,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <div id="groups"></div>
 </div>
 <div class="pane" id="pane-props" role="tabpanel" hidden><p class="muted" id="noprop">尚未選取。點 3D 上的構件、五金或螺絲，這裡會顯示它的資料。</p><div id="card" hidden></div></div>
+<div class="pane" id="pane-stodo" role="tabpanel" hidden><div id="todobox"><p class="muted">3D 模型載入後會列出鋼構編號待確認的地方。</p></div></div>
 <div class="pane" id="pane-setout" role="tabpanel" hidden><div id="sopane"></div><h3>下載（放樣板與鋼構預埋圖檔）</h3><div id="dl"></div><p class="muted" id="dlmsg"></p></div>
 <div class="pane" id="pane-load" role="tabpanel" hidden>
   <p class="sub">原廠裝載資料（貨櫃、包裝、安裝順序）整理中，尚未併入本頁。</p>
@@ -480,7 +482,7 @@ function showTab(t){const cur=document.querySelector('.tabs [aria-selected="true
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+t);
   if(cur!==t)tabScroll(t==='props'||TABSCR[t]===undefined?Math.min(tabScroll(),document.querySelector('header').offsetHeight):TABSCR[t])}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);try{history.replaceState(null,'','#'+b.dataset.tab)}catch(e){}});
-{const h=(location.hash||'').slice(1);if(['layers','props','setout','parts','load'].includes(h))showTab(h)}
+{const h=(location.hash||'').slice(1);if(['layers','props','setout','parts','load','stodo'].includes(h))showTab(h)}
 
 // ==== 屬性分頁（2026-12-25）：資料卡放在左側，不擋 3D。在 3D 上點到東西才自動切過來；從清單定位時停在原分頁，只在「屬性」旁亮點 ====
 {let tap=-1e9;const c=$('card'),tb=document.querySelector('.tabs [data-tab="props"]');
@@ -1642,7 +1644,7 @@ main .top,#nav{display:none!important}
 (function tabDrag(){const bar=document.querySelector('.tabs');if(!bar)return;const KEY='huxiTabOrder';
   const css=document.createElement('style');css.textContent='.tabs button.tdrag{opacity:.55;background:var(--chip)}.tabs.tdragging{cursor:grabbing}.tabs.tdragging button{cursor:grabbing}';document.head.appendChild(css);
   const btns=()=>[...bar.querySelectorAll('button[data-tab]')];
-  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(o))o.forEach(t=>{const b=bar.querySelector('[data-tab="'+t+'"]');if(b)bar.appendChild(b)})}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(o))o.forEach(t=>{const b=bar.querySelector('[data-tab="'+t+'"]');if(b)bar.appendChild(b)});if(Array.isArray(o))btns().filter(b=>!o.includes(b.dataset.tab)).forEach(b=>bar.appendChild(b))}catch(e){}   // 後來新增的分頁排最後
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(btns().map(b=>b.dataset.tab)))}catch(e){}};
   let d=null,eat=false;
   bar.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-tab]');if(!b||e.button>0)return;
@@ -1882,6 +1884,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     ['放樣','只顯示基礎鐵件、錨栓和放樣板，並由上往下看。這一頁也有座標表和放樣圖檔下載。',null,()=>tab('setout')],
     ['構件','看各類構件的數量，也可以輸入鋼構編號（例如 G1X2）或鐵件編號（例如 018A）直接找到位置。','parts',()=>$('q2').closest('.box')],
     ['裝載計畫','輸入原廠編號找板件，或依貨櫃、包裝、安裝順序上色和篩選。按「播放」可以看安裝順序。','load',()=>tab('load')],
+    ['待確認','鋼構編號還不能確定的地方。點一列，3D 就放大到那一件，下面寫原因；也可以按「上一件、下一件」逐件看。','stodo',()=>tab('stodo')],
     ['左側欄位','按這個小按鈕可以收起左側欄位，讓 3D 畫面變大，再按一次打開。\n上方分頁'+(touch?'長按後':'按住')+'左右拖曳，可以換順序。',null,()=>$('sbt')]];
   const el=document.createElement('div');el.id='tour';
   el.innerHTML='<button id="tgo">功能導覽</button><div class="tbox" role="region" aria-label="功能導覽" hidden><div class="th"><b></b><span></span><button data-t="x" aria-label="關閉功能導覽">關閉</button></div><div class="tt" aria-live="polite"></div><div class="tf"><button data-t="-1">上一項</button><span class="sp"></span><button data-t="1">下一項</button></div></div>';
@@ -1907,9 +1910,9 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
 </script>
 <script>
 // ==== 鋼構編號（2026-12-27）：依豐達 7/24 拆圖清單與安裝圖，把模型裡的每件鋼料對到構件編號、零件編號 ====
-// 資料：STEEL_FILE；g[類別] 的順序＝模型三角面順序：[三角面數, 構件, 第幾支, 零件編號, 待確認, 說明, 附近構件, 模型尺寸]
+// 資料：STEEL_FILE；g[類別] 的順序＝模型三角面順序：[三角面數, 構件, 第幾支, 零件編號, 待確認, 說明, 附近構件, 模型尺寸, 待確認分組]
 (function(){
-  const STEEL_FILE='steel.f1e0949eef.json',KS=['鋼柱','鋼梁','其他鋼件'];let D=null;const IX={};   // IX[類別]＝{e:資料, t:每件的起始三角面, own:三角面→第幾件}
+  const STEEL_FILE='steel.0690e942db.json',KS=['鋼柱','鋼梁','其他鋼件'];let D=null;const IX={};   // IX[類別]＝{e:資料, t:每件的起始三角面, own:三角面→第幾件}
   const at=(k,t)=>{const x=IX[k];return x?x.own[t]:-1},tmin=p=>{let m=Infinity;for(const t of p.tris)if(t<m)m=t;return m};
   const mk=(k,js)=>{const g=G[k],{e,t}=IX[k],P=g.mesh.geometry.attributes.position.array,a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];let n=0;js.forEach(j=>n+=e[j][0]);
     const tris=new Array(n),idx=new Uint32Array(n*3);let o=0;
@@ -1932,7 +1935,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     if(frame&&window.frameShow){frameShow(true);autoFrame=true}ch.forEach(rebuildGroup);if(ch.size){syncEyes();apply();layerSync()}
     clearPick();whole=w;const was=new Set(scene.children);const Q=L.map(([k,js])=>[k,mk(k,js)]).sort((a,b)=>a[1].tris.length-b[1].tris.length);Q.forEach(([k,p])=>addPick(k,p));
     scene.children.filter(m=>m.isMesh&&!was.has(m)).forEach(seeThru);   // 被木構擋住也看得到
-    if(selPiece){showCard(selPiece.k,selPiece.p);const h=$('hideone');if(h){h.textContent=w.part?'隱藏這些零件':'隱藏整支';h.onclick=()=>$('tHide').click()}}whole=null}
+    if(selPiece){showCard(selPiece.k,selPiece.p);const h=$('hideone');if(h&&w){h.textContent=w.part||w.tube?'隱藏這些零件':'隱藏整支';h.onclick=()=>$('tHide').click()}}whole=null}
   const frameTrisOf=k=>G[k]._frame||[];
   const go=(L,w)=>{choose(L,w);const b=$('tZoom');if(b&&!b.disabled)b.click()};
   const kg=v=>v==null?'—':v+' kg',row=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`,X='<button class="x" aria-label="關閉">×</button>';
@@ -1941,6 +1944,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
   function memRows(m){return row('構件編號',`<b>${esc(m[0])}</b>　${esc(m[1])}`)+row('構件規格',esc(m[2]))+(m[3]?row('長度',m[3]+' mm'):'')+row('數量',m[4]+' 支')+row('構件重量',kg(m[5])+'（清單，每支）')}
   function steelCard(k,p){const x=info(k,p);if(!x)return null;const w=p._st&&p._st.length>1||whole;let h,note=[];
     if(w&&x.m||whole){const q=whole||{};if(q.part){h=`<h4><span>零件 ${esc(q.part)}</span>${X}</h4><dl>${partRows(q.part,-1)}${row('模型件數',q.c?`${q.n-q.c} 件已對到、${q.c} 件待確認`:q.n+' 件')}</dl>`}
+      else if(q.tube){h=`<h4><span>方管 ${esc(q.tube.slice(4).replace(/X/g,'×'))}</span>${X}</h4><dl>${row('已選',q.n+' 件（同規格全部）')}</dl><div class="warnline">待確認：清單寫 12 mm 厚，重量卻接近 9 mm 厚。確認前，吊裝重量請用 12 mm 厚計算。</div>`}
       else{h=`<h4><span>${esc(q.all?x.m[0]:tag(x))}</span>${X}</h4><dl>${memRows(x.m)}${row('已選',q.n?q.n+' 個零件（'+(q.all?x.m[4]+' 支全部':'整支')+'）':'整支')}</dl>`;const nos=q.nos;if(nos)h+=`<details style="margin-top:6px"><summary>零件編號（${nos.length} 種）</summary><div class="stchips">${nos.map(([n,c])=>`<button class="btn" data-stp="${esc(n)}">${esc(n)}${c>1?' ×'+c:''}</button>`).join('')}</div></details>`}}
     else{const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*10)),t=x.m?tag(x):x.no?'零件 '+x.no:'鋼構附件';
       h=`<h4><span>${esc(t)}</span>${X}</h4><dl>${x.m?memRows(x.m):''}${x.no?partRows(x.no,x.mi):x.m?row('零件編號','不確定'):''}`+
@@ -1953,7 +1957,8 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     if(x.c&&!w)h+=`<div class="warnline">待確認：${esc(note.shift()||'')}</div>`;
     h+=note.map(t=>`<div class="muted" style="margin-top:6px">${esc(t)}</div>`).join('');
     return h+`<div class="muted" style="margin-top:6px">編號來源：${esc(D.src)}（構件清單、零件清單、安裝圖）。</div>`}
-  function partRows(no,mi){return no.split('／').map(n=>{const g=D.parts[n]||[''],q=g.slice(),o=D.mp[mi+'|'+n];q[0]=o||(g[0]&&g[1]?g[0]+'*'+g[1]:g[0]);return row('零件編號',`<b>${esc(n)}</b>`)+row('零件規格',esc(q[0]||'—')+(q[3]?'　'+esc(q[3]):''))+(q[2]!=null?row('零件重量',kg(q[2])+'（清單，每件）'):'')}).join('')}
+  const spec=(n,mi)=>{const g=D.parts[n]||[''];return D.mp[mi+'|'+n]||(g[0]&&g[1]?g[0]+'*'+g[1]:g[0])||'—'};
+  function partRows(no,mi){return no.split('／').map(n=>{const g=D.parts[n]||[''],q=g.slice();q[0]=spec(n,mi);return row('零件編號',`<b>${esc(n)}</b>`)+row('零件規格',esc(q[0]||'—')+(q[3]?'　'+esc(q[3]):''))+(q[2]!=null?row('零件重量',kg(q[2])+'（清單，每件）'):'')}).join('')}
   const _card=compCard;compCard=function(k,p){return D&&KS.includes(k)&&steelCard(k,p)||_card(k,p)};
   function pickMember(mi,i){const L=members(mi,i);if(!L.length)return false;const c=new Map();let n=0,u=0;L.forEach(([k,js])=>js.forEach(j=>{n++;u+=IX[k].e[j][4];const p=IX[k].e[j][3]||'編號不確定';c.set(p,(c.get(p)||0)+1)}));
     go(L,{n,c:u,all:i==null&&D.mem[mi][4]>1,nos:[...c].sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}))});return true}
@@ -1970,12 +1975,40 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     b.innerHTML=`<details><summary><b>鋼構編號</b>（${D.mem.length} 種、${D.mem.reduce((a,x)=>a+x[4],0)} 支，點編號就選取整支）</summary>`+ks.map(t=>`<div class="muted" style="margin-top:8px">${esc(t)}</div><div class="stchips">${D.mem.map((x,i)=>x[1]===t?`<button class="btn" data-stm="${i}"${has.has(i)?'':' style="opacity:.55" title="模型裡沒有這件"'}>${esc(x[0])}${x[4]>1?' ×'+x[4]:''}</button>`:'').join('')}</div>`).join('')+
       `<div id="stmsg" class="muted" style="margin-top:6px" role="status"></div><div class="muted" style="margin-top:6px">來源：${esc(D.src)}。灰色的編號清單有，但 3D 模型裡沒有。</div></details>`;b.hidden=false;
     const l=$('qlist');if(l)D.mem.forEach(x=>{const o=document.createElement('option');o.value=x[0];l.appendChild(o)})}
-  const css=document.createElement('style');css.textContent='.stchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.stchips .btn{padding:3px 8px;font-size:13px}#stbox summary{cursor:pointer}';document.head.appendChild(css);
+  // ---- 「待確認」分頁：逐件列出，點一列就放大到那一件，原因寫在列下面 ----
+  const CAT=[['尺寸和清單不同','模型（5/23）比 7/24 清單舊，可能是改過圖，要向豐達確認。'],['夾在兩支構件之間','兩邊都有同尺寸的零件，分不出屬於哪一支。'],['兩個編號尺寸幾乎一樣','分不出是哪一號。'],['模型片數比清單多','編號對得上，但多出來的是哪一片分不出。'],['清單找不到編號','清單裡沒有對應的零件。'],['依位置推定','圖上沒有直接標到，依斷面、長度和位置判定。']];
+  let TL=[],ti=-1;
+  function todo(){const b=$('todobox');if(!b)return;const gs=CAT.map(()=>[]);TL=[];KS.forEach(k=>IX[k].e.forEach((x,j)=>{if(x[8]>=0)gs[x[8]].push({k,j,x})}));
+    const nm=x=>(x[1]>=0?D.mem[x[1]][0]+(x[3]?'　零件 '+x[3]:''):x[3]?'零件 '+x[3]:/吊桿/.test(D.notes[x[5]])?'樓梯吊桿 Ø30（沒有編號）':/牙條/.test(D.notes[x[5]])?'基礎牙條 Ø25（沒有編號）':'（沒有編號）');
+    gs.forEach(g=>g.sort((a,b)=>!a.x[3]-!b.x[3]||nm(a.x).localeCompare(nm(b.x),'en',{numeric:true})));
+    const row=(o,t,s)=>{TL.push(o);return `<button class="tdr" data-td="${TL.length-1}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`};
+    const sec=(t,d,n,h,open)=>`<details class="tdg"${open?' open':''}><summary><b>${esc(t)}</b>　${n}</summary><div class="muted">${esc(d)}</div>${h}</details>`;
+    const tube=['TUBE150X100X12','TUBE150X150X12'].map(s=>{const L=KS.map(k=>[k,IX[k].e.reduce((a,x,j)=>{if(x[3]&&x[3].split('／').some(n=>D.parts[n]&&D.parts[n][0]===s))a.push(j);return a},[])]).filter(x=>x[1].length),n=L.reduce((a,x)=>a+x[1].length,0);
+      return row({tube:s,L,n},'方管 '+s.slice(4).replace(/X/g,'×'),`${n} 件，點一下全部標出`)}).join('');
+    let h=sec('方管厚度','清單寫 12 mm 厚，重量卻接近 9 mm 厚。要向豐達確認；確認前吊裝重量請用 12 mm 厚計算。','2 種',tube,true);
+    gs.forEach((g,c)=>{if(g.length)h+=sec(CAT[c][0],CAT[c][1],g.length+' 件',g.map(o=>row(o,nm(o.x),o.x[7].join(' × ')+' mm')).join(''),c===0)});
+    const ms=D.miss.map(m=>row({miss:m},`${D.mem[m[0]][0]}${D.mem[m[0]][4]>1?`（第 ${m[1]} 支）`:''}　零件 ${m[2]}`,`${m[3]}，缺 ${m[4]} 件`)).join(''),ls=D.loose.map(m=>`<div class="tdr off"><b>散件 ${esc(m[0])}</b><small>${esc(m[1]?m[1]+'，':'')}${m[2]>0?'清單比模型多 '+m[2]:'模型比清單多 '+-m[2]} 件</small></div>`).join('');
+    h+=sec('清單有、模型沒有','3D 裡看不到這些件。點構件零件會標出它所屬的構件；散件沒有位置可看。',D.miss.length+D.loose.length+' 項',ms+ls,false);
+    const n=gs.reduce((a,g)=>a+g.length,0);
+    b.innerHTML=`<p class="sub">鋼構編號還不能確定的地方，共 ${n} 件模型件，另外有方管厚度和模型缺件。點一列，3D 會放大到那一件並標成橘紅色。</p><div class="tdnav"><button class="btn" data-tdn="-1">◀ 上一件</button><span id="tdpos" class="muted">尚未選取</span><button class="btn" data-tdn="1">下一件 ▶</button></div>${h}<div class="muted" style="margin-top:8px">編號來源：${esc(D.src)}。</div>`;
+    const t=document.querySelector('.tabs [data-tab="stodo"]');if(t)t.textContent='待確認 '+n}
+  function tdShow(i){const b=$('todobox');if(!b||!TL.length||!ready3d)return;ti=(i+TL.length)%TL.length;const o=TL[ti];b.querySelectorAll('.tdr.on').forEach(e=>e.classList.remove('on'));const old=b.querySelector('.tdd');if(old)old.remove();
+    const r=b.querySelector(`[data-td="${ti}"]`),d=document.createElement('div');d.className='tdd';let h='';
+    if(o.tube){go(o.L,{part:null,n:o.n,tube:o.tube});h=`目前標出全部 ${o.n} 件。`}
+    else if(o.miss){const [mi,j,no,sp,n]=o.miss,ok=pickMember(mi,j-1);if(!ok)clearPick();h=ok?`模型裡沒有這個零件。橘紅色的是它所屬的 ${esc(D.mem[mi][0])}。`:`${esc(D.mem[mi][0])} 整支都不在模型裡，3D 上看不到。`}
+    else{choose([[o.k,[o.j]]],null);const {p}=selPiece,V=THREE.Vector3;frame(new V(...p.bmin).addScalar(-60),new V(...p.bmax).addScalar(60));
+      h=`${esc(D.notes[o.x[5]]||'')}。`+(o.x[3]?o.x[3].split('／').map(q=>`<br>清單 ${esc(q)}：${esc(spec(q,o.x[1]))}`).join(''):'')+`<br>模型：${o.x[7].join(' × ')} mm`+(o.x[6].length?`<br>附近構件：${o.x[6].map(m=>esc(D.mem[m][0])).join('、')}`:'')+(o.x[1]>=0?`<div style="margin-top:6px"><button class="btn" data-stw="${o.x[1]},${o.x[2]}">選取整支 ${esc(D.mem[o.x[1]][0])}</button></div>`:'')}
+    b.style.setProperty('--tdtop',main.getBoundingClientRect().height+'px');d.innerHTML=h;r.classList.add('on');r.closest('details').open=true;r.after(d);$('tdpos').textContent=`第 ${ti+1}／${TL.length} 項`;
+    if(matchMedia('(max-width:760px)').matches){const y=r.getBoundingClientRect().top,top=main.getBoundingClientRect().height+60;if(y<top||d.getBoundingClientRect().bottom>innerHeight-8)scrollBy(0,y-top);return}
+    const a=r.closest('aside'),q=r.getBoundingClientRect(),z=a.getBoundingClientRect(),nav=b.querySelector('.tdnav').getBoundingClientRect();
+    if(a.scrollHeight>a.clientHeight+4&&(q.top<nav.bottom+4||d.getBoundingClientRect().bottom>z.bottom-8))a.scrollTop+=q.top-nav.bottom-60}
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-td],[data-tdn]');if(!b||!D)return;if(b.dataset.td!=null)tdShow(+b.dataset.td);else tdShow(ti<0?0:ti+ +b.dataset.tdn)});
+  const css=document.createElement('style');css.textContent='.tdnav{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:38px;background:var(--panel);padding:8px 0;z-index:1}@media(max-width:760px){.tdnav{top:var(--tdtop,50vh)}}.tdg{border-top:1px solid var(--line);padding:8px 0}.tdg summary{cursor:pointer;padding:2px 0}.tdr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;width:100%;text-align:left;font:inherit;font-size:13.5px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:8px 6px;cursor:pointer}.tdr:hover{background:var(--chip)}.tdr.on{background:var(--chip);box-shadow:inset 3px 0 0 #e4572e}.tdr.off{cursor:default;opacity:.7;background:none}.tdr small{color:var(--mute)}.tdd{font-size:13px;padding:6px 6px 10px 12px;border-bottom:1px solid var(--line)}.stchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.stchips .btn{padding:3px 8px;font-size:13px}#stbox summary{cursor:pointer}';document.head.appendChild(css);
   (async function load(n){while(!ready3d)await new Promise(r=>setTimeout(r,200));
     try{const r=await fetch(STEEL_FILE);if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
       for(const k of KS){const g=G[k];if(!g)throw new Error('模型沒有「'+k+'」');const e=d.g[k],nt=g.fullIdx.length/3;if(e.reduce((a,x)=>a+x[0],0)!==nt)throw new Error('「'+k+'」與模型版本不符');
         const own=new Int16Array(nt),t=[];let o=0;e.forEach((x,j)=>{t.push(o);own.fill(j,o,o+x[0]);o+=x[0]});IX[k]={e,t,own}}
-      D=d;panel();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steelReady=true}
+      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steelReady=true}
     catch(e){KS.forEach(k=>delete IX[k]);if(n<2){setTimeout(()=>load(n+1),4000);return}console.warn('鋼構編號載入失敗：'+e.message);const b=$('stbox');if(b){b.hidden=false;b.textContent='鋼構編號資料下載失敗，重新整理再試。'}}})(0);
 })();
 </script>
