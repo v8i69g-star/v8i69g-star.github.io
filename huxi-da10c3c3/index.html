@@ -195,7 +195,6 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <button role="tab" data-tab="setout" aria-selected="false">放樣</button>
   <button role="tab" data-tab="parts" aria-selected="false">構件</button>
   <button role="tab" data-tab="load" aria-selected="false">裝載計畫</button>
-  <button role="tab" data-tab="stodo" aria-selected="false">鋼構待確認</button>
 </nav>
 <div class="pane" id="pane-layers" role="tabpanel"><div id="lypane" class="lybox"><p class="muted">模型載入後顯示圖層。</p></div></div>
 <div class="pane" id="pane-parts" role="tabpanel" hidden>
@@ -211,7 +210,6 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <div id="groups"></div>
 </div>
 <div class="pane" id="pane-props" role="tabpanel" hidden><p class="muted" id="noprop">尚未選取。點 3D 上的構件、五金或螺絲，這裡會顯示它的資料。</p><div id="card" hidden></div></div>
-<div class="pane" id="pane-stodo" role="tabpanel" hidden><div id="todobox"><p class="muted">3D 模型載入後會列出鋼構編號待確認的地方。</p></div></div>
 <div class="pane" id="pane-setout" role="tabpanel" hidden><div id="sopane"></div><h3>下載（放樣板與鋼構預埋圖檔）</h3><div id="dl"></div><p class="muted" id="dlmsg"></p></div>
 <div class="pane" id="pane-load" role="tabpanel" hidden>
   <p class="sub">原廠裝載資料（貨櫃、包裝、安裝順序）整理中，尚未併入本頁。</p>
@@ -483,7 +481,7 @@ function showTab(t){const cur=document.querySelector('.tabs [aria-selected="true
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+t);
   if(cur!==t)tabScroll(t==='props'||TABSCR[t]===undefined?Math.min(tabScroll(),document.querySelector('header').offsetHeight):TABSCR[t])}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);try{history.replaceState(null,'','#'+b.dataset.tab)}catch(e){}});
-{const h=(location.hash||'').slice(1);if(['layers','props','setout','parts','load','stodo'].includes(h))showTab(h)}
+{const h=(location.hash||'').slice(1);if(['layers','props','setout','parts','load'].includes(h))showTab(h)}
 
 // ==== 屬性分頁（2026-12-25）：資料卡放在左側，不擋 3D。在 3D 上點到東西才自動切過來；從清單定位時停在原分頁，只在「屬性」旁亮點 ====
 {let tap=-1e9;const c=$('card'),tb=document.querySelector('.tabs [data-tab="props"]');
@@ -1922,7 +1920,6 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     ['放樣','只顯示基礎鐵件、錨栓和放樣板，並由上往下看。這一頁也有座標表和放樣圖檔下載。',null,()=>tab('setout')],
     ['構件','看各類構件的數量，也可以輸入鋼構編號（例如 G1X2）或鐵件編號（例如 018A）直接找到位置。','parts',()=>$('q2').closest('.box')],
     ['裝載計畫','輸入原廠編號找板件，或依貨櫃、包裝、安裝順序上色和篩選。按「播放」可以看安裝順序。','load',()=>tab('load')],
-    ['鋼構待確認','鋼構編號還不能確定的地方。點一列，3D 就放大到那一件，下面寫原因；也可以按「上一件、下一件」逐件看。','stodo',()=>tab('stodo')],
     ['左側欄位','按這個小按鈕可以收起左側欄位，讓 3D 畫面變大，再按一次打開。\n上方分頁'+(touch?'長按後':'按住')+'左右拖曳，可以換順序。',null,()=>$('sbt')]];
   const el=document.createElement('div');el.id='tour';
   el.innerHTML='<button id="tgo">功能導覽</button><div class="tbox" role="region" aria-label="功能導覽" hidden><div class="th"><b></b><span></span><button data-t="x" aria-label="關閉功能導覽">關閉</button></div><div class="tt" aria-live="polite"></div><div class="tf"><button data-t="-1">上一項</button><span class="sp"></span><button data-t="1">下一項</button></div></div>';
