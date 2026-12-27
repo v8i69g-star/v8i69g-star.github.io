@@ -1907,9 +1907,9 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
 </script>
 <script>
 // ==== 鋼構編號（2026-12-27）：依豐達 7/24 拆圖清單與安裝圖，把模型裡的每件鋼料對到構件編號、零件編號 ====
-// 資料：STEEL_FILE；g[類別] 的順序＝模型三角面順序：[三角面數, 構件, 第幾支, 零件編號, 待確認, 說明, 附近構件]
+// 資料：STEEL_FILE；g[類別] 的順序＝模型三角面順序：[三角面數, 構件, 第幾支, 零件編號, 待確認, 說明, 附近構件, 模型尺寸]
 (function(){
-  const STEEL_FILE='steel.aa4dd23840.json',KS=['鋼柱','鋼梁','其他鋼件'];let D=null;const IX={};   // IX[類別]＝{e:資料, t:每件的起始三角面, own:三角面→第幾件}
+  const STEEL_FILE='steel.f1e0949eef.json',KS=['鋼柱','鋼梁','其他鋼件'];let D=null;const IX={};   // IX[類別]＝{e:資料, t:每件的起始三角面, own:三角面→第幾件}
   const at=(k,t)=>{const x=IX[k];return x?x.own[t]:-1},tmin=p=>{let m=Infinity;for(const t of p.tris)if(t<m)m=t;return m};
   const mk=(k,js)=>{const g=G[k],{e,t}=IX[k],P=g.mesh.geometry.attributes.position.array,a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];let n=0;js.forEach(j=>n+=e[j][0]);
     const tris=new Array(n),idx=new Uint32Array(n*3);let o=0;
@@ -1917,7 +1917,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     return {comp:true,tris,idx,bmin:a,bmax:b,_st:js,_min:js.length>1?t[js[0]]+.5:null}};   // _min：整支和它的第一件不能被當成同一件
   // 有編號的件：點到就選整件，不再依網格相連去猜
   const _comp=compPiece;compPiece=function(k,t){const j=at(k,t);return j>=0&&(IX[k].e[j][1]>=0||IX[k].e[j][3])?mk(k,[j]):_comp(k,t)};
-  const info=(k,p)=>{const j=at(k,tmin(p));if(j<0)return null;const [,m,i,no,c,n,near]=IX[k].e[j];return {j,m:m<0?null:D.mem[m],mi:m,i,no,c,note:D.notes[n]||'',near:near||[]}};
+  const info=(k,p)=>{const j=at(k,tmin(p));if(j<0)return null;const [,m,i,no,c,n,near,sz]=IX[k].e[j];return {j,sz:p.tris.length===IX[k].e[j][0]?sz:null,m:m<0?null:D.mem[m],mi:m,i,no,c,note:D.notes[n]||'',near:near||[]}};
   const tag=x=>x.m?x.m[0]+(x.m[4]>1?`（第 ${x.i+1} 支）`:''):x.no;
   window.steelName=(k,t)=>{const j=at(k,t);if(j<0)return '';const [,m,,no,c]=IX[k].e[j];return m>=0?'鋼構　'+D.mem[m][0]+(no?'　零件 '+no:'')+(c?'（待確認）':''):no?'鋼構　'+no+(c?'（待確認）':''):''};
   // 同一支構件的零件分散在三個類別：每個類別合成一件，再用原本的加選功能一起選
@@ -1945,7 +1945,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     else{const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*10)),t=x.m?tag(x):x.no?'零件 '+x.no:'鋼構附件';
       h=`<h4><span>${esc(t)}</span>${X}</h4><dl>${x.m?memRows(x.m):''}${x.no?partRows(x.no,x.mi):x.m?row('零件編號','不確定'):''}`+
         (x.near.length?row('附近構件',x.near.map(i=>`<button class="btn" data-stm="${i}">${esc(D.mem[i][0])}</button>`).join(' ')):'')+
-        row('外框',`${s[0]} × ${s[1]} × ${s[2]} mm（X×Y×Z，依網格）`)+'</dl>';
+        (x.sz?row('模型尺寸',`${x.sz.join(' × ')} mm（沿構件方向量）`):row('外框',`${s[0]} × ${s[1]} × ${s[2]} mm（X×Y×Z，依網格）`))+'</dl>';
       if(x.m)h+=`<div style="margin-top:8px"><button class="btn" data-stw="${x.mi},${x.i}">選取整支 ${esc(tag(x))}</button></div>`;
       if(x.note)note.push(x.note+'。')}
     const pp=!w&&x.no&&D.parts[x.no.split('／')[0]];if(x.m&&light(x.m[2])||pp&&light(pp[0]))note.push('清單的方管重量偏低（約等於 9 mm 厚），吊裝請以 12 mm 厚另行計算。');
