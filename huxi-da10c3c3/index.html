@@ -195,7 +195,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
   <button role="tab" data-tab="setout" aria-selected="false">放樣</button>
   <button role="tab" data-tab="parts" aria-selected="false">構件</button>
   <button role="tab" data-tab="load" aria-selected="false">裝載計畫</button>
-  <button role="tab" data-tab="stodo" aria-selected="false">待確認</button>
+  <button role="tab" data-tab="stodo" aria-selected="false">鋼構待確認</button>
 </nav>
 <div class="pane" id="pane-layers" role="tabpanel"><div id="lypane" class="lybox"><p class="muted">模型載入後顯示圖層。</p></div></div>
 <div class="pane" id="pane-parts" role="tabpanel" hidden>
@@ -1884,7 +1884,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     ['放樣','只顯示基礎鐵件、錨栓和放樣板，並由上往下看。這一頁也有座標表和放樣圖檔下載。',null,()=>tab('setout')],
     ['構件','看各類構件的數量，也可以輸入鋼構編號（例如 G1X2）或鐵件編號（例如 018A）直接找到位置。','parts',()=>$('q2').closest('.box')],
     ['裝載計畫','輸入原廠編號找板件，或依貨櫃、包裝、安裝順序上色和篩選。按「播放」可以看安裝順序。','load',()=>tab('load')],
-    ['待確認','鋼構編號還不能確定的地方。點一列，3D 就放大到那一件，下面寫原因；也可以按「上一件、下一件」逐件看。','stodo',()=>tab('stodo')],
+    ['鋼構待確認','鋼構編號還不能確定的地方。點一列，3D 就放大到那一件，下面寫原因；也可以按「上一件、下一件」逐件看。','stodo',()=>tab('stodo')],
     ['左側欄位','按這個小按鈕可以收起左側欄位，讓 3D 畫面變大，再按一次打開。\n上方分頁'+(touch?'長按後':'按住')+'左右拖曳，可以換順序。',null,()=>$('sbt')]];
   const el=document.createElement('div');el.id='tour';
   el.innerHTML='<button id="tgo">功能導覽</button><div class="tbox" role="region" aria-label="功能導覽" hidden><div class="th"><b></b><span></span><button data-t="x" aria-label="關閉功能導覽">關閉</button></div><div class="tt" aria-live="polite"></div><div class="tf"><button data-t="-1">上一項</button><span class="sp"></span><button data-t="1">下一項</button></div></div>';
@@ -1975,7 +1975,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     b.innerHTML=`<details><summary><b>鋼構編號</b>（${D.mem.length} 種、${D.mem.reduce((a,x)=>a+x[4],0)} 支，點編號就選取整支）</summary>`+ks.map(t=>`<div class="muted" style="margin-top:8px">${esc(t)}</div><div class="stchips">${D.mem.map((x,i)=>x[1]===t?`<button class="btn" data-stm="${i}"${has.has(i)?'':' style="opacity:.55" title="模型裡沒有這件"'}>${esc(x[0])}${x[4]>1?' ×'+x[4]:''}</button>`:'').join('')}</div>`).join('')+
       `<div id="stmsg" class="muted" style="margin-top:6px" role="status"></div><div class="muted" style="margin-top:6px">來源：${esc(D.src)}。灰色的編號清單有，但 3D 模型裡沒有。</div></details>`;b.hidden=false;
     const l=$('qlist');if(l)D.mem.forEach(x=>{const o=document.createElement('option');o.value=x[0];l.appendChild(o)})}
-  // ---- 「待確認」分頁：逐件列出，點一列就放大到那一件，原因寫在列下面 ----
+  // ---- 「鋼構待確認」分頁：逐件列出，點一列就放大到那一件，原因寫在列下面 ----
   const CAT=[['尺寸和清單不同','模型（5/23）比 7/24 清單舊，可能是改過圖，要向豐達確認。'],['夾在兩支構件之間','兩邊都有同尺寸的零件，分不出屬於哪一支。'],['兩個編號尺寸幾乎一樣','分不出是哪一號。'],['模型片數比清單多','編號對得上，但多出來的是哪一片分不出。'],['清單找不到編號','清單裡沒有對應的零件。'],['依位置推定','圖上沒有直接標到，依斷面、長度和位置判定。']];
   let TL=[],ti=-1;
   function todo(){const b=$('todobox');if(!b)return;const gs=CAT.map(()=>[]);TL=[];KS.forEach(k=>IX[k].e.forEach((x,j)=>{if(x[8]>=0)gs[x[8]].push({k,j,x})}));
@@ -1991,7 +1991,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     h+=sec('清單有、模型沒有','3D 裡看不到這些件。點構件零件會標出它所屬的構件；散件沒有位置可看。',D.miss.length+D.loose.length+' 項',ms+ls,false);
     const n=gs.reduce((a,g)=>a+g.length,0);
     b.innerHTML=`<p class="sub">鋼構編號還不能確定的地方，共 ${n} 件模型件，另外有方管厚度和模型缺件。點一列，3D 會放大到那一件並標成橘紅色。</p><div class="tdnav"><button class="btn" data-tdn="-1">◀ 上一件</button><span id="tdpos" class="muted">尚未選取</span><button class="btn" data-tdn="1">下一件 ▶</button></div>${h}<div class="muted" style="margin-top:8px">編號來源：${esc(D.src)}。</div>`;
-    const t=document.querySelector('.tabs [data-tab="stodo"]');if(t)t.textContent='待確認 '+n}
+    const t=document.querySelector('.tabs [data-tab="stodo"]');if(t)t.textContent='鋼構待確認 '+n}
   function tdShow(i){const b=$('todobox');if(!b||!TL.length||!ready3d)return;ti=(i+TL.length)%TL.length;const o=TL[ti];b.querySelectorAll('.tdr.on').forEach(e=>e.classList.remove('on'));const old=b.querySelector('.tdd');if(old)old.remove();
     const r=b.querySelector(`[data-td="${ti}"]`),d=document.createElement('div');d.className='tdd';let h='';
     if(o.tube){go(o.L,{part:null,n:o.n,tube:o.tube});h=`目前標出全部 ${o.n} 件。`}
