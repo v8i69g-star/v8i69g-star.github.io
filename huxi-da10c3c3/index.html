@@ -1514,10 +1514,10 @@ main.walking #hint,main.walking #mzoom,main.walking #nav{display:none!important}
 // 不用貼圖檔：木紋在著色器裡即時算。每片板依原廠料號（Load Planner）取厚度、層數與主紋方向（L＝長向），
 // 板面畫板條拼縫、淡木紋、木節；板邊看得到一層一層（順紋層畫直紋、橫紋層畫端面年輪）；GLT 畫 4 cm 層板與端面年輪。
 // 板子的方向由該片最大平面（厚度方向）與最大側面推得；沒有原廠料號或不是平板的件只畫素面（原色）。
-// 工具列「木紋」開關；手機（觸控為主）預設關閉。原有上色模式（類別／貨櫃／安裝順序）照舊，木紋只調明暗。
+// 工具列「木紋」開關；預設關閉，電腦與手機相同，不記住上次狀態（2026-12-28）。原有上色模式（類別／貨櫃／安裝順序）照舊，木紋只調明暗。
 (function woodGrain(){
   const BW=15, GLAM=4;                    // 假設：CLT 板條寬 15 cm、GLT 層板厚 4 cm；各層等厚（原廠層厚未取得）
-  const WD={on:!matchMedia('(pointer:coarse)').matches,u:{value:0},stat:null};
+  const WD={on:false,u:{value:0},stat:null};
   window.__wood=WD;
   const css=document.createElement('style');css.textContent='#tWood.on{background:#8a5a2b;color:#fff;border-color:#8a5a2b}';document.head.appendChild(css);
   const bt=document.createElement('button');bt.id='tWood';bt.title='CLT／GLT 木紋（程式產生，不另外下載檔案）';bt.textContent='木紋';
