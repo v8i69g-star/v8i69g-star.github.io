@@ -2049,9 +2049,9 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
 </script>
 <script>
 // ==== 安裝紀錄（2026-12-29）：現場人員標記已安裝板片、寫註記；存 Firebase Realtime Database，所有人同步看得到 ====
-// 下面兩個值是公開識別資訊，不是密碼。密碼不在網頁裡：由 Firebase 驗證，寫入權限由資料庫安全規則把關（firebase-rules.json）。
+// 下面兩個值是公開識別資訊，不是密碼。帳號由管理者在 Firebase 主控台逐一新增，已關閉自行註冊；寫入權限由資料庫安全規則把關（firebase-rules.json）。
 // url 留空時整個功能不出現。資料：huxi/live/pieces/{板片 id}＝{d 安裝日期, by 填寫人, at 登錄時間}（有這筆＝已安裝）、huxi/live/notes/{板片 id}/{編號}＝{t, by, at}、huxi/log＝異動紀錄（只能新增）
-const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatabase.app',key:'AIzaSyD3BcBJSIHZpNQrHZduLStmGce3AdiGWl4',email:'huxi-site@example.com'};
+const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatabase.app',key:'AIzaSyD3BcBJSIHZpNQrHZduLStmGce3AdiGWl4'};
 (function install(){
   if(!INSTDB.url||!LP)return;
   const NOW={'.sv':'timestamp'}, LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -2064,7 +2064,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
 
   // ---- 資料：S＝伺服器內容；Q＝還沒上傳的異動（存在這台裝置，連線後自動補傳）；V＝畫面用的合併結果 ----
   let S={pieces:{},notes:{}}, V=S, Q=LS.get('huxiInstQ')||[], loaded=false, live=false, busy=false, err='';
-  let me=LS.get('huxiInstMe'), idt=null, exp=0;      // me＝{name, rt}
+  let me=LS.get('huxiInstMe'), idt=null, exp=0;      // me＝{name, rt, uid}
   function put(root,path,val){const ks=path.split('/').filter(Boolean);if(!ks.length)return val||{};let o=root;
     for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]]}
     if(val===null)delete o[ks[ks.length-1]];else o[ks[ks.length-1]]=val;return root}
@@ -2084,13 +2084,13 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
 
   // ---- 登入 ----
   const post=(u,b)=>fetch(u+'?key='+encodeURIComponent(INSTDB.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>({ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))}));
-  async function login(name,pw){let r;try{r=await post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',{email:INSTDB.email,password:pw,returnSecureToken:true})}catch(e){return '連不上網路，請稍後再試。'}
-    if(!r.ok){const m=String(r.j.error&&r.j.error.message||'');return /TOO_MANY/.test(m)?'試太多次，請過幾分鐘再試。':/PASSWORD|CREDENTIAL|EMAIL/.test(m)?'密碼不對。':'登入失敗（'+(m||r.st)+'）'}
-    idt=r.j.idToken;exp=Date.now()+(+r.j.expiresIn-120)*1000;me={name,rt:r.j.refreshToken};LS.set('huxiInstMe',me);err='';return ''}
+  async function login(mail,name,pw){let r;try{r=await post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',{email:mail,password:pw,returnSecureToken:true})}catch(e){return '連不上網路，請稍後再試。'}
+    if(!r.ok){const m=String(r.j.error&&r.j.error.message||'');return /TOO_MANY/.test(m)?'試太多次，請過幾分鐘再試。':/PASSWORD|CREDENTIAL|EMAIL/.test(m)?'Email 或密碼不對。':/DISABLED/.test(m)?'這個帳號已停用。':'登入失敗（'+(m||r.st)+'）'}
+    idt=r.j.idToken;exp=Date.now()+(+r.j.expiresIn-120)*1000;me={name,rt:r.j.refreshToken,uid:r.j.localId};LS.set('huxiInstMe',me);err='';return ''}
   async function token(force){if(!me)return null;if(idt&&!force&&Date.now()<exp)return idt;
     const r=await post('https://securetoken.googleapis.com/v1/token',{grant_type:'refresh_token',refresh_token:me.rt});
     if(r.ok){idt=r.j.id_token;exp=Date.now()+(+r.j.expires_in-120)*1000;me.rt=r.j.refresh_token||me.rt;LS.set('huxiInstMe',me);return idt}
-    if(r.st===400||r.st===403){logout();err='登入已失效（密碼可能改過），請重新輸入密碼。還沒上傳的紀錄會保留。';draw();return null}
+    if(r.st===400||r.st===403){logout();err='登入已失效（密碼可能改過），請重新登入。還沒上傳的紀錄會保留。';draw();return null}
     throw new Error('HTTP '+r.st)}
   function logout(){me=null;idt=null;LS.set('huxiInstMe',null)}
 
@@ -2105,7 +2105,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
         Q.shift();LS.set('huxiInstQ',Q);refresh()}}
     catch(e){}finally{busy=false;draw()}}
   addEventListener('online',flush);setInterval(flush,20000);
-  const log=(p,id,a)=>{p['log/'+uid()]={id,a,by:me.name,at:NOW}};
+  const log=(p,id,a)=>{p['log/'+uid()]={id,a,by:me.name,u:me.uid,at:NOW}};
   function mark(ids,d){const p={};ids.forEach(id=>{p['live/pieces/'+id]={d,by:me.name,at:NOW};log(p,id,'installed')});send(p)}
   function unmark(ids){const p={};ids.forEach(id=>{p['live/pieces/'+id]=null;log(p,id,'removed')});send(p)}
   function addNote(id,t){const p={};p['live/notes/'+id+'/'+uid()]={t,by:me.name,at:NOW};log(p,id,'note');send(p)}
@@ -2139,13 +2139,13 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
     if(fid&&$(fid)){$(fid).focus({preventScroll:true});try{$(fid).setSelectionRange(ss,ss)}catch(e){}}return true}
   function drawMe(){const st=Q.length?`<span class="b wait">${Q.length} 筆待上傳</span>`:live?'<span class="b ok">已同步</span>':loaded?'<span class="b wait">連線中斷，重新連線中</span>':'<span class="b wait">讀取中</span>';
     const h=(me?`<div class="r" style="margin-top:0"><span>填寫人：<b>${esc(me.name)}</b></span>${st}<button class="btn" id="iOut" style="margin-left:auto">換人／登出</button></div>`:
-      `<h2>登入後才能填寫　${st}</h2><form id="iLog"><div class="r"><input id="iName" data-for="" placeholder="姓名" aria-label="姓名" maxlength="20" autocomplete="name" style="flex:1 1 110px"><input id="iPw" data-for="" type="password" placeholder="填寫密碼" aria-label="填寫密碼" autocomplete="current-password" style="flex:1 1 130px"><button class="btn go">登入</button></div></form><div class="muted" style="margin-top:6px">姓名和註記會公開顯示，任何有網址的人都看得到。</div>`)+
+      `<h2>登入後才能填寫　${st}</h2><form id="iLog"><div class="r"><input id="iMail" data-for="" type="email" placeholder="Email" aria-label="Email" autocomplete="username" style="flex:1 1 100%"><input id="iName" data-for="" placeholder="姓名" aria-label="姓名" maxlength="20" autocomplete="name" style="flex:1 1 110px"><input id="iPw" data-for="" type="password" placeholder="密碼" aria-label="密碼" autocomplete="current-password" style="flex:1 1 130px"><button class="btn go">登入</button></div></form><div class="muted" style="margin-top:6px">帳號由管理者開設。姓名和註記會公開顯示，任何有網址的人都看得到；Email 不會顯示。</div>`)+
       (err?`<div class="e" role="alert">${esc(err)}</div>`:'');
     if(!html('iMe',h))return;
     if(me)$('iOut').onclick=()=>{if(Q.length){err='還有紀錄沒上傳，連上網路傳完再登出。';draw();return}logout();err='';draw()};
-    else{if(!$('iName').value)$('iName').value=LS.get('huxiInstName')||'';
-      $('iLog').onsubmit=async e=>{e.preventDefault();const n=$('iName').value.trim(),w=$('iPw').value,b=e.target.querySelector('button');if(!n||!w){err='姓名和密碼都要填。';draw();return}
-        b.disabled=true;LS.set('huxiInstName',n);const m=await login(n,w);if(m){b.disabled=false;err=m}draw();flush()}}}
+    else{if(!$('iName').value)$('iName').value=LS.get('huxiInstName')||'';if(!$('iMail').value)$('iMail').value=LS.get('huxiInstMail')||'';
+      $('iLog').onsubmit=async e=>{e.preventDefault();const a=$('iMail').value.trim(),n=$('iName').value.trim(),w=$('iPw').value,b=e.target.querySelector('button');if(!a||!n||!w){err='Email、姓名和密碼都要填。';draw();return}
+        b.disabled=true;LS.set('huxiInstName',n);LS.set('huxiInstMail',a);const m=await login(a,n,w);if(m){b.disabled=false;err=m}draw();flush()}}}
   function drawSel(){const all=window.selList?selList():[],ids=curIds(),b=$('iSel'),one=ids.length===1&&ids[0];b._for=ids.join();
     const inn=ids.filter(i=>V.pieces[i]),out=ids.filter(i=>!V.pieces[i]);
     let h=`<div class="r" style="margin:0 0 8px"><label><input type="checkbox" id="iMul"${multi?' checked':''}> 一次選多片（點一下加入，再點一下取消）</label></div>`;
@@ -2195,7 +2195,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
   const _show=showCard;showCard=function(k,p){_show(k,p);if(!p.id||!OKID.has(p.id))return;const r=V.pieces[p.id],n=notesOf(p.id),d=document.createElement('div');d.className='box';d.style.margin='10px 0 0';
     d.innerHTML=`<b>安裝紀錄</b>　${r?`<span class="b ok">已安裝</span> ${esc(r.d)}　<span class="muted">${esc(r.by)}</span>`:'<span class="b wait">未標記安裝</span>'}${n.map(x=>`<div class="inote">${esc(x[1].t)}<small>${esc(x[1].by)}　${when(x[1].at)}</small></div>`).join('')}<div style="margin-top:8px"><button class="btn">標記或寫註記</button></div>`;
     d.querySelector('button').onclick=()=>tb.onclick();$('card').querySelector('dl').before(d)};
-  if(window.__tour){const T=__tour.ST,i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['安裝紀錄','點一片板片，標記已安裝或寫註記，大家同步看得到。填寫前要輸入姓名和密碼。\n綠色是已安裝。可以一次選多片。','inst',()=>tabs.querySelector('[data-tab="inst"]')])}
+  if(window.__tour){const T=__tour.ST,i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['安裝紀錄','點一片板片，標記已安裝或寫註記，大家同步看得到。填寫前要先登入。\n綠色是已安裝。可以一次選多片。','inst',()=>tabs.querySelector('[data-tab="inst"]')])}
   merge();listen();
   if((location.hash||'').slice(1)==='inst')showTab('inst');
   (async()=>{while(!ready3d)await new Promise(r=>setTimeout(r,200));if(shown)recolor();tags()})();
