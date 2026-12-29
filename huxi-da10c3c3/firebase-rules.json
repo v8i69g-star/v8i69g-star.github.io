@@ -1,0 +1,44 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "huxi": {
+      "live": {
+        ".read": true,
+        "pieces": {
+          "$id": {
+            ".write": "auth != null && auth.token.email === 'huxi-site@example.com'",
+            ".validate": "$id.length === 36 && newData.hasChildren(['d', 'by', 'at'])",
+            "d": { ".validate": "newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-1][0-9]-[0-3][0-9]$/)" },
+            "by": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "notes": {
+          "$id": {
+            "$note": {
+              ".write": "auth != null && auth.token.email === 'huxi-site@example.com'",
+              ".validate": "$id.length === 36 && $note.length === 15 && newData.hasChildren(['t', 'by', 'at'])",
+              "t": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500" },
+              "by": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+              "at": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      },
+      "log": {
+        "$entry": {
+          ".write": "auth != null && auth.token.email === 'huxi-site@example.com' && (!data.exists() || (newData.child('id').val() === data.child('id').val() && newData.child('a').val() === data.child('a').val() && newData.child('by').val() === data.child('by').val()))",
+          ".validate": "$entry.length === 15 && newData.hasChildren(['id', 'a', 'by', 'at'])",
+          "id": { ".validate": "newData.isString() && newData.val().length === 36" },
+          "a": { ".validate": "newData.isString() && newData.val().matches(/^(installed|removed|note|note-removed)$/)" },
+          "by": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+          "at": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

@@ -187,7 +187,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 <header>
   <h1>湖西鄉立圖書館｜木構工程現場資訊</h1>
   <p>3D 模型圖層、放樣、構件與裝載計畫。</p>
-  <span class="upd">最後更新：2026-12-27</span>
+  <span class="upd">最後更新：2026-12-29</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="layers" aria-selected="true">圖層</button>
@@ -487,7 +487,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{showTab(b.da
 {let tap=-1e9;const c=$('card'),tb=document.querySelector('.tabs [data-tab="props"]');
   canvas.addEventListener('pointerup',()=>{tap=performance.now()},true);
   new MutationObserver(()=>{const on=!c.hidden;$('noprop').hidden=on;main.classList.toggle('hascard',on);tb.classList.toggle('has',on);
-    if(on&&performance.now()-tap<800){tap=-1e9;if($('pane-props').hidden)showTab('props')}}).observe(c,{attributes:true,attributeFilter:['hidden'],childList:true})}
+    if(on&&performance.now()-tap<800){tap=-1e9;if($('pane-props').hidden&&!($('pane-inst')&&!$('pane-inst').hidden))showTab('props')}}).observe(c,{attributes:true,attributeFilter:['hidden'],childList:true})}
 
 // ==== 逐件木構（點選、上色、篩選）====
 const LPI={}, LPN={};
@@ -655,7 +655,7 @@ function setupPicking(){const ray=new THREE.Raycaster(),v=new THREE.Vector2();le
     const r=canvas.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);
     if(b1113){const hs=ray.intersectObjects(s1113Over,false)[0];if(hs){const r=s1113Row(hs.object,hs.faceIndex);if(r){select1113(r,false,true);return}}}
     const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible);const hit=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];
-    const add=(e.ctrlKey||e.shiftKey||e.metaKey)&&typeof addPick==='function';
+    const add=(e.ctrlKey||e.shiftKey||e.metaKey||(window.__instMulti&&__instMulti()))&&typeof addPick==='function';
     if(!hit){if(!add)clearPick();return}   // 點空白只清除選取；鏡頭、隱藏不動
     const k=keys.find(x=>G[x].mesh===hit.object),g=G[k];
     const p=g.visList?pieceAt(g,hit.faceIndex):compPiece(k,g.triMap?g.triMap[hit.faceIndex]:hit.faceIndex);if(!p)return;
@@ -2045,6 +2045,160 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
         const own=new Int16Array(nt),t=[];let o=0;e.forEach((x,j)=>{t.push(o);own.fill(j,o,o+x[0]);o+=x[0]});IX[k]={e,t,own}}
       D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steelReady=true}
     catch(e){KS.forEach(k=>delete IX[k]);if(n<2){setTimeout(()=>load(n+1),4000);return}console.warn('鋼構編號載入失敗：'+e.message);const b=$('stbox');if(b){b.hidden=false;b.textContent='鋼構編號資料下載失敗，重新整理再試。'}}})(0);
+})();
+</script>
+<script>
+// ==== 安裝紀錄（2026-12-29）：現場人員標記已安裝板片、寫註記；存 Firebase Realtime Database，所有人同步看得到 ====
+// 下面兩個值是公開識別資訊，不是密碼。密碼不在網頁裡：由 Firebase 驗證，寫入權限由資料庫安全規則把關（firebase-rules.json）。
+// url 留空時整個功能不出現。資料：huxi/live/pieces/{板片 id}＝{d 安裝日期, by 填寫人, at 登錄時間}（有這筆＝已安裝）、huxi/live/notes/{板片 id}/{編號}＝{t, by, at}、huxi/log＝異動紀錄（只能新增）
+const INSTDB={url:'',key:'',email:'huxi-site@example.com'};
+(function install(){
+  if(!INSTDB.url||!LP)return;
+  const NOW={'.sv':'timestamp'}, LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+  const OK='#3f9a5f', TODO='#cfccc4';
+  const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+  const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+  const uid=()=>Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,8).padEnd(6,'0');
+  const PCS=LP.pieces.filter(p=>!String(p.unmatched||'').startsWith('小件'));   // 7 個小物件不是板材，不列入
+  const OKID=new Set(PCS.map(p=>p.id)), nameOf=id=>(LPI[id]&&LPI[id].no)||((LPI[id]&&LPI[id].cat)||'木構件')+'（無原廠編號）';
+
+  // ---- 資料：S＝伺服器內容；Q＝還沒上傳的異動（存在這台裝置，連線後自動補傳）；V＝畫面用的合併結果 ----
+  let S={pieces:{},notes:{}}, V=S, Q=LS.get('huxiInstQ')||[], loaded=false, live=false, busy=false, err='';
+  let me=LS.get('huxiInstMe'), idt=null, exp=0;      // me＝{name, rt}
+  function put(root,path,val){const ks=path.split('/').filter(Boolean);if(!ks.length)return val||{};let o=root;
+    for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]]}
+    if(val===null)delete o[ks[ks.length-1]];else o[ks[ks.length-1]]=val;return root}
+  function setLive(path,val){S=put(S,path,val);S.pieces=S.pieces||{};S.notes=S.notes||{}}
+  function merge(){V=Q.length?JSON.parse(JSON.stringify(S)):S;Q.forEach(q=>{for(const k in q.p)if(k.startsWith('live/'))put(V,k.slice(5),q.p[k]&&{...q.p[k],at:q.c,wait:1})});V.pieces=V.pieces||{};V.notes=V.notes||{}}
+  function refresh(){merge();draw();if(showCol())recolor();tags()}
+  const notesOf=id=>Object.entries(V.notes[id]||{}).sort((a,b)=>a[0]<b[0]?-1:1);
+
+  // ---- 即時同步：頁面在背景時斷開，回來再接 ----
+  let es=null;
+  function listen(){if(es||document.hidden)return;es=new EventSource(INSTDB.url+'/huxi/live.json');
+    const ev=e=>{const m=JSON.parse(e.data);if(!m)return;loaded=live=true;
+      if(e.type==='put')setLive(m.path,m.data);else for(const k in m.data)setLive(m.path+'/'+k,m.data[k]);refresh();flush()};
+    es.addEventListener('put',ev);es.addEventListener('patch',ev);
+    es.onerror=()=>{live=false;if(es&&es.readyState===2){es=null;setTimeout(listen,8000)}draw()}}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(es){es.close();es=null}}else{listen();flush()}});
+
+  // ---- 登入 ----
+  const post=(u,b)=>fetch(u+'?key='+encodeURIComponent(INSTDB.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>({ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))}));
+  async function login(name,pw){let r;try{r=await post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',{email:INSTDB.email,password:pw,returnSecureToken:true})}catch(e){return '連不上網路，請稍後再試。'}
+    if(!r.ok){const m=String(r.j.error&&r.j.error.message||'');return /TOO_MANY/.test(m)?'試太多次，請過幾分鐘再試。':/PASSWORD|CREDENTIAL|EMAIL/.test(m)?'密碼不對。':'登入失敗（'+(m||r.st)+'）'}
+    idt=r.j.idToken;exp=Date.now()+(+r.j.expiresIn-120)*1000;me={name,rt:r.j.refreshToken};LS.set('huxiInstMe',me);err='';return ''}
+  async function token(force){if(!me)return null;if(idt&&!force&&Date.now()<exp)return idt;
+    const r=await post('https://securetoken.googleapis.com/v1/token',{grant_type:'refresh_token',refresh_token:me.rt});
+    if(r.ok){idt=r.j.id_token;exp=Date.now()+(+r.j.expires_in-120)*1000;me.rt=r.j.refresh_token||me.rt;LS.set('huxiInstMe',me);return idt}
+    if(r.st===400||r.st===403){logout();err='登入已失效（密碼可能改過），請重新輸入密碼。還沒上傳的紀錄會保留。';draw();return null}
+    throw new Error('HTTP '+r.st)}
+  function logout(){me=null;idt=null;LS.set('huxiInstMe',null)}
+
+  // ---- 寫入：先記在這台裝置，再依序上傳 ----
+  function send(p){Q.push({p,c:Date.now()});LS.set('huxiInstQ',Q);err='';refresh();flush()}
+  async function flush(){if(busy||!Q.length||!me)return;busy=true;
+    try{while(Q.length){const q=Q[0],up=f=>token(f).then(t=>t&&fetch(INSTDB.url+'/huxi.json?auth='+encodeURIComponent(t),{method:'PATCH',body:JSON.stringify(q.p)}));
+        let r=await up(false);if(r&&r.status===401)r=await up(true);if(!r)break;
+        if(r.ok){const j=await r.json();for(const k in q.p)if(k.startsWith('live/'))setLive(k.slice(5),j&&j[k]!==undefined?j[k]:q.p[k]&&{...q.p[k],at:Date.now()})}
+        else if(r.status===401||r.status===400){err='有一筆紀錄被資料庫拒絕，沒有存進去：'+(q.p&&Object.keys(q.p).filter(k=>k.startsWith('live/')).map(k=>nameOf(k.split('/')[2])).slice(0,3).join('、'))}
+        else throw new Error('HTTP '+r.status);
+        Q.shift();LS.set('huxiInstQ',Q);refresh()}}
+    catch(e){}finally{busy=false;draw()}}
+  addEventListener('online',flush);setInterval(flush,20000);
+  const log=(p,id,a)=>{p['log/'+uid()]={id,a,by:me.name,at:NOW}};
+  function mark(ids,d){const p={};ids.forEach(id=>{p['live/pieces/'+id]={d,by:me.name,at:NOW};log(p,id,'installed')});send(p)}
+  function unmark(ids){const p={};ids.forEach(id=>{p['live/pieces/'+id]=null;log(p,id,'removed')});send(p)}
+  function addNote(id,t){const p={};p['live/notes/'+id+'/'+uid()]={t,by:me.name,at:NOW};log(p,id,'note');send(p)}
+  function delNote(id,n){const p={};p['live/notes/'+id+'/'+n]=null;log(p,id,'note-removed');send(p)}
+
+  // ---- 分頁 ----
+  const css=document.createElement('style');css.textContent=`
+#pane-inst .bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}#pane-inst .bar i{display:block;height:100%;background:${OK}}
+#pane-inst .ipg{display:grid;grid-template-columns:minmax(0,1fr) 72px 62px;gap:4px 10px;align-items:center;font-size:13px;margin-top:8px}#pane-inst .ipg span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
+#pane-inst .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#pane-inst .btn{min-height:36px;padding:5px 12px}#pane-inst .go{background:#24734a;border-color:#24734a;color:#fff;font-weight:600}
+#pane-inst input:not([type=checkbox]),#pane-inst textarea{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-width:0}
+#pane-inst textarea{width:100%;min-height:60px;resize:vertical;display:block;margin-top:8px}#pane-inst label{font-size:13.5px}#pane-inst .e{color:var(--warn);font-size:13px;margin-top:6px}
+.inote{border-top:1px solid var(--line);padding:6px 0;font-size:13.5px;overflow-wrap:anywhere;white-space:pre-wrap}.inote small{display:block;color:var(--mute);font-size:12px;white-space:normal}
+#pane-inst .ilk{font:inherit;font-weight:600;border:0;background:none;padding:4px 0;color:var(--accent);cursor:pointer;text-align:left}
+.instag{position:absolute;transform:translate(-50%,-50%);background:#ffd24a;color:#3a2a00;font-size:12px;font-weight:700;line-height:20px;min-width:20px;text-align:center;border:0;border-radius:10px;padding:0 5px;cursor:pointer;font-family:inherit}`;
+  document.head.appendChild(css);
+  const tabs=document.querySelector('.tabs'),tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.tab='inst';tb.setAttribute('aria-selected','false');tb.textContent='安裝紀錄';
+  tb.onclick=()=>{showTab('inst');try{history.replaceState(null,'','#inst')}catch(e){}};tabs.querySelector('[data-tab="layers"]').after(tb);
+  const pane=document.createElement('div');pane.className='pane';pane.id='pane-inst';pane.setAttribute('role','tabpanel');pane.hidden=true;$('pane-layers').after(pane);
+  pane.innerHTML='<div class="box" id="iSel"></div><div class="box" id="iMe"></div><div class="box" id="iPg"></div><div class="box" id="iNt"></div>';
+  let color=true,multi=false,shown=false;const showCol=()=>shown&&color&&ready3d;
+  window.__instMulti=()=>shown&&multi;
+  const _pc=pieceColor;pieceColor=(k,p)=>showCol()?hexRgb(V.pieces[p.id]?OK:TODO):_pc(k,p);
+  const _st=showTab;showTab=function(t){_st(t);const on=t==='inst'||(shown&&t==='props');if(on!==shown){shown=on;if(ready3d)recolor();tags()}if(t==='inst')draw()};
+  const curIds=()=>(window.selList?selList():[]).filter(x=>x.p.id&&OKID.has(x.p.id)).map(x=>x.p.id);
+
+  function draw(){if(pane.hidden)return;drawMe();drawSel();drawPg();drawNt()}
+  // 輸入中的內容不可被別人的更新洗掉：內容沒變就不重畫，重畫時保留欄位值與游標
+  function html(id,h){const b=$(id);if(b._h===h)return false;const keep={},f=document.activeElement;b.querySelectorAll('input[id],textarea[id]').forEach(i=>{if(i.type!=='checkbox')keep[i.id]=[i.value,i.dataset.for]});
+    const fid=f&&b.contains(f)&&f.id,ss=fid&&f.selectionStart;b._h=h;b.innerHTML=h;for(const i in keep){const n=$(i);if(n&&n.dataset.for===keep[i][1])n.value=keep[i][0]}
+    if(fid&&$(fid)){$(fid).focus({preventScroll:true});try{$(fid).setSelectionRange(ss,ss)}catch(e){}}return true}
+  function drawMe(){const st=Q.length?`<span class="b wait">${Q.length} 筆待上傳</span>`:live?'<span class="b ok">已同步</span>':loaded?'<span class="b wait">連線中斷，重新連線中</span>':'<span class="b wait">讀取中</span>';
+    const h=(me?`<div class="r" style="margin-top:0"><span>填寫人：<b>${esc(me.name)}</b></span>${st}<button class="btn" id="iOut" style="margin-left:auto">換人／登出</button></div>`:
+      `<h2>登入後才能填寫　${st}</h2><form id="iLog"><div class="r"><input id="iName" data-for="" placeholder="姓名" aria-label="姓名" maxlength="20" autocomplete="name" style="flex:1 1 110px"><input id="iPw" data-for="" type="password" placeholder="填寫密碼" aria-label="填寫密碼" autocomplete="current-password" style="flex:1 1 130px"><button class="btn go">登入</button></div></form><div class="muted" style="margin-top:6px">姓名和註記會公開顯示，任何有網址的人都看得到。</div>`)+
+      (err?`<div class="e" role="alert">${esc(err)}</div>`:'');
+    if(!html('iMe',h))return;
+    if(me)$('iOut').onclick=()=>{if(Q.length){err='還有紀錄沒上傳，連上網路傳完再登出。';draw();return}logout();err='';draw()};
+    else{if(!$('iName').value)$('iName').value=LS.get('huxiInstName')||'';
+      $('iLog').onsubmit=async e=>{e.preventDefault();const n=$('iName').value.trim(),w=$('iPw').value,b=e.target.querySelector('button');if(!n||!w){err='姓名和密碼都要填。';draw();return}
+        b.disabled=true;LS.set('huxiInstName',n);const m=await login(n,w);if(m){b.disabled=false;err=m}draw();flush()}}}
+  function drawSel(){const all=window.selList?selList():[],ids=curIds(),b=$('iSel'),one=ids.length===1&&ids[0];b._for=ids.join();
+    const inn=ids.filter(i=>V.pieces[i]),out=ids.filter(i=>!V.pieces[i]);
+    let h=`<div class="r" style="margin:0 0 8px"><label><input type="checkbox" id="iMul"${multi?' checked':''}> 一次選多片（點一下加入，再點一下取消）</label></div>`;
+    if(!ids.length)h+=`<div class="muted">${all.length?'選到的不是木構板片，不能標記。':'在 3D 上點一片板片，就可以標記已安裝或寫註記。'}</div>`;
+    else{h+=`<h2>${one?esc(nameOf(one)):'已選 '+ids.length+' 片'}</h2>`;
+      if(one){const r=V.pieces[one];h+=r?`<div><span class="b ok">已安裝</span> ${esc(r.d)}　<span class="muted">${esc(r.by)} 登錄於 ${when(r.at)}${r.wait?'（待上傳）':''}</span></div>`:'<div><span class="b wait">未標記安裝</span></div>'}
+      else h+=`<div class="muted">已安裝 ${inn.length} 片，未標記 ${out.length} 片</div>`;
+      if(me){if(out.length)h+=`<div class="r"><label>安裝日期 <input type="date" id="iDate" data-for="${esc(b._for)}" max="${today()}" value="${LS.get('huxiInstDate')||today()}"></label><button class="btn go" id="iGo">標記${one?'':' '+out.length+' 片'}已安裝</button></div>`;
+        if(inn.length)h+=`<div class="r"><button class="btn" id="iUn">取消${one?'':' '+inn.length+' 片的'}已安裝標記</button></div>`}
+      else h+='<div class="muted" style="margin-top:6px">要標記或寫註記，請先在下面登入。</div>';
+      if(one){notesOf(one).forEach(([n,x])=>h+=`<div class="inote" style="margin-top:8px">${esc(x.t)}<small>${esc(x.by)}　${when(x.at)}${x.wait?'（待上傳）':''}${me?` <button class="btn" data-dn="${esc(n)}" style="min-height:26px;padding:0 8px;font-size:12px">刪除</button>`:''}</small></div>`);
+        if(me)h+=`<textarea id="iTx" data-for="${esc(b._for)}" maxlength="500" placeholder="寫註記，例如：板邊碰損、孔位不合" aria-label="註記"></textarea><div class="r"><button class="btn" id="iAdd">加入註記</button></div>`}
+      h+='<div class="r"><button class="btn" id="iClr">清除選取</button></div>'}
+    if(!html('iSel',h))return;
+    $('iMul').onchange=e=>{multi=e.target.checked};
+    const on=(i,f)=>{const x=$(i);if(x)x.onclick=f};
+    on('iClr',()=>clearPick());
+    on('iGo',()=>{const d=$('iDate').value;if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>today()){err='安裝日期不對，不能是未來的日期。';draw();return}LS.set('huxiInstDate',d===today()?null:d);mark(out,d);if(!one)clearPick()});
+    on('iUn',()=>unmark(inn));
+    on('iAdd',()=>{const t=$('iTx').value.trim();if(!t)return;$('iTx').value='';addNote(one,t)});
+    b.querySelectorAll('[data-dn]').forEach(x=>x.onclick=()=>delNote(one,x.dataset.dn))}
+  function drawPg(){const cats=TIMBER.map(k=>{const L=PCS.filter(p=>p.cat===k);return [k,L.filter(p=>V.pieces[p.id]).length,L.length]}).filter(x=>x[2]);
+    const n=cats.reduce((s,x)=>s+x[1],0),pct=(a,b)=>b?(a/b*100).toFixed(1):0,bar=(a,b)=>`<div class="bar"><i style="width:${pct(a,b)}%"></i></div>`;
+    const h=`<h2>進度：已安裝 ${n} / ${PCS.length} 片（${pct(n,PCS.length)}%）</h2>${bar(n,PCS.length)}<div class="ipg">${cats.map(([k,a,b])=>`<span>${esc(k)}</span>${bar(a,b)}<span>${a} / ${b}</span>`).join('')}</div>
+      <div class="r"><label><input type="checkbox" id="iCol"${color?' checked':''}> 3D 上色：<span class="sw" style="display:inline-block;background:${OK}"></span> 已安裝　<span class="sw" style="display:inline-block;background:${TODO}"></span> 未標記</label></div>
+      <div class="r"><button class="btn" id="iCsv">下載清單（CSV，可用 Excel 開）</button></div>`;
+    if(!html('iPg',h))return;$('iCol').onchange=e=>{color=e.target.checked;recolor()};$('iCsv').onclick=csv}
+  function drawNt(){const L=[];for(const id in V.notes)if(OKID.has(id))notesOf(id).forEach(([n,x])=>L.push([n,id,x]));L.sort((a,b)=>a[0]<b[0]?1:-1);
+    const h=`<h2>註記（${L.length}）</h2>`+(L.length?L.map(([n,id,x])=>`<div class="inote"><button class="ilk" data-go="${esc(id)}">${esc(nameOf(id))}</button>\n${esc(x.t)}<small>${esc(x.by)}　${when(x.at)}</small></div>`).join(''):'<div class="muted">還沒有註記。</div>');
+    if(html('iNt',h))$('iNt').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goTo(b.dataset.go))}
+  function goTo(id){if(!ready3d)return;const r=findPiece(id);if(!r)return;if(!pieceVisible(r[1])){r[1]._hid=false;if(fBox||fPkg||seqMax<MOMAX)$('fclr').onclick();const q=$('seq');q.value=MOMAX;q.oninput()}G[r[0]].vis=true;syncEyes();pick(r[0],r[1],true)}
+  function csv(){const q=s=>{s=String(s==null?'':s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+    const rows=[['原廠編號','類別','已安裝','安裝日期','填寫人','註記']].concat(PCS.map(p=>{const r=V.pieces[p.id];return [nameOf(p.id),p.cat,r?'是':'',r&&r.d,r&&r.by,notesOf(p.id).map(x=>x[1].by+'：'+x[1].t).join('；')]}));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='湖西_安裝紀錄_'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+
+  // ---- 3D 上的註記標籤（只在安裝紀錄分頁）----
+  let tg=[];
+  function tags(){tg.forEach(e=>e.remove());tg=[];if(!shown||!ready3d)return;
+    for(const id in V.notes){const n=notesOf(id).length,r=n&&OKID.has(id)&&findPiece(id);if(!r)continue;const p=r[1],e=document.createElement('button');e.className='instag';e.textContent='註'+(n>1?n:'');e.title=nameOf(id)+'：'+n+' 則註記';
+      e._p=new THREE.Vector3((p.bmin[0]+p.bmax[0])/2,(p.bmin[1]+p.bmax[1])/2,(p.bmin[2]+p.bmax[2])/2);e.onclick=()=>pick(r[0],p,false);labels.appendChild(e);tg.push(e)}
+    requestRender()}
+
+  // ---- 選取變動、屬性分頁的安裝狀態 ----
+  const _pick=pick;pick=function(k,p,f){_pick(k,p,f);draw()};
+  const _clr=clearPick;clearPick=function(){_clr();draw()};
+  const _add=window.addPick;if(_add)window.addPick=function(k,p){_add(k,p);draw()};
+  const _show=showCard;showCard=function(k,p){_show(k,p);if(!p.id||!OKID.has(p.id))return;const r=V.pieces[p.id],n=notesOf(p.id),d=document.createElement('div');d.className='box';d.style.margin='10px 0 0';
+    d.innerHTML=`<b>安裝紀錄</b>　${r?`<span class="b ok">已安裝</span> ${esc(r.d)}　<span class="muted">${esc(r.by)}</span>`:'<span class="b wait">未標記安裝</span>'}${n.map(x=>`<div class="inote">${esc(x[1].t)}<small>${esc(x[1].by)}　${when(x[1].at)}</small></div>`).join('')}<div style="margin-top:8px"><button class="btn">標記或寫註記</button></div>`;
+    d.querySelector('button').onclick=()=>tb.onclick();$('card').querySelector('dl').before(d)};
+  if(window.__tour){const T=__tour.ST,i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['安裝紀錄','點一片板片，標記已安裝或寫註記，大家同步看得到。填寫前要輸入姓名和密碼。\n綠色是已安裝。可以一次選多片。','inst',()=>tabs.querySelector('[data-tab="inst"]')])}
+  merge();listen();
+  if((location.hash||'').slice(1)==='inst')showTab('inst');
+  (async()=>{while(!ready3d)await new Promise(r=>setTimeout(r,200));if(shown)recolor();tags()})();
 })();
 </script>
 </body>
