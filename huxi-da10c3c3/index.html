@@ -2051,7 +2051,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
 // ==== 安裝紀錄（2026-12-29）：現場人員標記已安裝板片、寫註記；存 Firebase Realtime Database，所有人同步看得到 ====
 // 下面兩個值是公開識別資訊，不是密碼。密碼不在網頁裡：由 Firebase 驗證，寫入權限由資料庫安全規則把關（firebase-rules.json）。
 // url 留空時整個功能不出現。資料：huxi/live/pieces/{板片 id}＝{d 安裝日期, by 填寫人, at 登錄時間}（有這筆＝已安裝）、huxi/live/notes/{板片 id}/{編號}＝{t, by, at}、huxi/log＝異動紀錄（只能新增）
-const INSTDB={url:'',key:'',email:'huxi-site@example.com'};
+const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatabase.app',key:'AIzaSyD3BcBJSIHZpNQrHZduLStmGce3AdiGWl4',email:'huxi-site@example.com'};
 (function install(){
   if(!INSTDB.url||!LP)return;
   const NOW={'.sv':'timestamp'}, LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
