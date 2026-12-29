@@ -44,7 +44,7 @@ footer.w{padding-top:22px;padding-bottom:40px;font-size:14px;color:var(--mute)}
 @media(max-width:820px){#stage .w{grid-template-columns:minmax(0,1fr);padding:0}#v{order:-1;height:62vh}#pick{padding:14px 16px;grid-template-columns:repeat(3,minmax(0,1fr))}#pick button{grid-template-columns:1fr;justify-items:center;text-align:center;padding:8px 4px;align-content:start}#pick b{font-size:15px;line-height:1.3}#pick span{font-size:13px}#mode button{font-size:15px}.three,.place{grid-template-columns:minmax(0,1fr);gap:18px}}
 </style></head><body>
 <header class="w"><h1>這 5 支 H 鋼的翼板是斜的，沒有現成型鋼</h1>
-<p>標準熱軋 H 鋼的翼板和腹板固定是 90°。設計裡這 5 支差了 6° 或 12°，型錄上沒有這種斷面。這種多角度的 H 型鋼要用鋼板焊接，焊接時很容易變形，不建議這樣做。建議改用標準 H 鋼，斜度交給楔形墊塊或整支轉向。</p><p style="margin-top:8px"><a href="../">在整棟 3D 裡看這 5 支的位置</a></p></header>
+<p>標準熱軋 H 鋼的翼板和腹板固定是 90°。設計裡這 5 支差了 6° 或 12°，型錄上沒有這種斷面。這種多角度的 H 型鋼要用鋼板焊接，焊接時很容易變形，不建議這樣做。建議 5 支都改用標準 H 鋼，上面加高翼片，下面讓預埋螺栓跟著斜。</p><p style="margin-top:8px"><a href="../">在整棟 3D 裡看這 5 支的位置</a></p></header>
 <div id="stage"><div class="w"><div id="pick"></div>
 <div id="v"><div id="mode"></div><p id="say"></p></div></div></div>
 <main class="w">
@@ -53,15 +53,16 @@ footer.w{padding-top:22px;padding-bottom:40px;font-size:14px;color:var(--mute)}
 <div><h3>尺寸跟著軋輥走</h3><p>腹板內高由水平輥的輥身長度決定，翼板寬由軋邊輥的孔型深度決定。型錄只列高、寬、腹板厚、翼板厚和內圓角，沒有角度可以選。</p><p class="src">依據：<a href="https://www.nipponsteel.com/en/tech/report/nssmc/pdf/111-08.pdf">日本製鐵技術報告 No. 111</a>、<a href="https://www.dragonsteel.com.tw/pdf/pro_dow_7-1.pdf">中龍鋼鐵 H 型鋼尺寸表</a></p></div>
 <div><h3>用鋼板焊，很容易變形</h3><p>翼板和腹板用角焊接合時，焊道冷卻收縮會把翼板拉偏，這叫角變形，焊太多會更明顯。這裡的 6° 和 12° 要配合木牆和屋面，翼板一變形就對不上，所以不建議這樣做。</p><p class="src">依據：英國焊接研究所 TWI <a href="https://www.twi-global.com/technical-knowledge/job-knowledge/distortion-prevention-by-design-034">變形預防</a>、<a href="https://www.twi-global.com/technical-knowledge/job-knowledge/distortion-corrective-techniques-037">變形矯正</a></p></div>
 </div></section>
-<section><h2>建議的兩種做法</h2><div class="three ways" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
-<div><h3>甲、標準 H 鋼加楔形墊塊</h3><p>H 鋼順著木牆放，剩下的斜角由墊塊補。側面會多看到一塊楔形。適用 Line-B 上下兩支。Line-C 兩支現在總高只有 179 mm，木牆至少要墊高約 20 mm，或改用較小的 H 鋼。</p><button data-t="0" data-m="2">看墊塊位置</button></div>
-<div><h3>乙、標準 H 鋼整支轉 6°</h3><p>只適用 Line-D 上那一支。它的上下翼板互相平行，整支轉 6° 就能貼合，差別是腹板跟著斜 6°，不再垂直。</p><button data-t="2" data-m="2">看轉向後的樣子</button></div>
-</div><p class="src" style="margin-top:14px">兩種都要由結構技師核定斷面和螺栓後才能採用。</p></section>
+<section><h2>建議方案：H 鋼不做斜焊</h2><div class="three ways">
+<div><h3>上面：翼片加高</h3><p>H-B上-1 改用標準 H 鋼，順著木牆放。木樑底和上翼板差 12°，由 4 片翼片加高來補，低側從 170 加高到約 207 mm。</p><p>木樑只剩一邊碰到 H 鋼，另一邊懸空約 38 mm，翼片厚度、焊道和螺栓都要重算。</p><button data-t="1" data-m="2">看翼片加高</button></div>
+<div><h3>下面：預埋螺栓跟著斜</h3><p>H-B下-1、H-C下-1、H-C下-2 改用標準 H 鋼，順著木牆斜 6°，預埋螺栓也斜 6°，底下做一個 6° 的斜座。</p><p>Line-B 外排螺栓埋深 300 mm 時，底端會超出現在的地梁側面約 18 mm，地梁要加寬或螺栓往內移。Line-C 木牆至少要墊高約 20 mm。</p><button data-t="0" data-m="2">看斜螺栓</button></div>
+<div><h3>H-D上-1：整支轉 6°</h3><p>它的上下翼板互相平行，標準 H 鋼整支轉 6° 就能貼合。差別是腹板跟著斜 6°，不再垂直。</p><button data-t="2" data-m="2">看轉向後的樣子</button></div>
+</div><p class="src" style="margin-top:14px">尺寸量自模型，強度還沒計算，要由結構技師核定後才能採用。</p></section>
 <section><h2>是哪 5 支</h2><div class="place"><svg id="map" role="img" aria-label="全部層疊牆 H 鋼的位置，五支斜翼板以橘色標示"></svg>
 <ul><li><b>H-B下-1</b><span>Line-B 牆下，長 4,000 mm</span></li><li><b>H-B上-1</b><span>Line-B 牆上，長 4,000 mm</span></li><li><b>H-C下-1</b><span>Line-C 牆下，長 400 mm</span></li><li><b>H-C下-2</b><span>Line-C 牆下，長 4,000 mm</span></li><li><b>H-D上-1</b><span>Line-D 牆上，長 400 mm</span></li></ul></div></section>
 </main>
-<div class="ask"><div class="w"><h2>想請設計師確認</h2><p>這 5 支的外形可不可以調整，改用標準 H 鋼？Line-B 側面會看到一塊楔形墊塊，Line-D 的腹板會斜 6°。Line-C 要墊高木牆，或改用較小的 H 鋼，外觀上哪一種可以接受？</p></div></div>
-<footer class="w">富里鄉多功能中心。五支 H 鋼的斷面、角度和位置取自施工模型，單位 mm。標準 H 鋼以 HE 180 B（180×180×8.5×14）示意。木牆、混凝土和墊塊是示意，不是加工圖。</footer>
+<div class="ask"><div class="w"><h2>想請設計師確認</h2><p>這 5 支可不可以改成上面的建議方案？Line-B 的地梁外側可不可以加寬？Line-C 的木牆可不可以墊高約 20 mm？木樑底下的三角縫要留著還是填起來？</p></div></div>
+<footer class="w">富里鄉多功能中心。五支 H 鋼的斷面、角度和位置取自施工模型，單位 mm。標準 H 鋼以 HE 180 B（180×180×8.5×14）示意。木牆、木樑、混凝土、翼片和螺栓是示意，不是加工圖。</footer>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>{
@@ -70,14 +71,14 @@ const $=s=>document.querySelector(s),A=6*Math.PI/180,c=Math.cos(A),s=Math.sin(A)
 const T=[
 {n:'下翼板斜 6°',d:'Line-B 下、Line-C 下，3 支',p:[[[0,210.4],[179,229.2],[181.3,207.4],[2.3,188.6]],[[86.8,197.4],[96.7,198.5],[115.3,22],[105.2,22]],[[22.1,0],[203.1,0],[200.8,22],[19.8,22]]],bad:2,
  o:[89.5+180*s,219.8-180*c],u:[-s,c],v:[c,s],wood:1,rc:1,lab:'差 6°',at:[215,30],
- say:['上翼板和腹板垂直，下翼板平貼基礎，和腹板差 6°。','標準 H 鋼對齊上翼板後，下翼板離開基礎，角度差 6°。','H 鋼順著木牆放，下面墊一塊 6° 的楔形，補到基礎面。']},
+ say:['上翼板和腹板垂直，下翼板平貼基礎，和腹板差 6°。要用鋼板焊，翼板一變形就貼不平混凝土。','標準 H 鋼對齊上翼板後，下翼板離開基礎，角度差 6°。','H 鋼順著木牆斜 6°，預埋螺栓也跟著斜。底下要做一個 6° 的斜座。Line-B 外排螺栓會超出現在的地梁側面約 18 mm，地梁要配合。']},
 {n:'上翼板斜 12°',d:'Line-B 上，1 支',p:[[[0,194.7],[2.3,216.6],[181.3,197.8],[179,175.9]],[[87,185.6],[97.2,184.5],[113.3,31.8],[103.3,30.7]],[[21.1,0],[200.1,18.8],[197.8,40.6],[18.8,21.8]]],bad:0,
  o:[110.6,9.4],u:[-s,c],v:[c,s],wood:-1,lab:'差 12°',at:[205,190],
- say:['下翼板和腹板垂直，上翼板往另一邊斜，和垂直位置差 12°。','標準 H 鋼對齊下翼板後，上翼板和設計差 12°。','H 鋼順著木牆放，上面加一塊 12° 的楔形。薄邊接近 0，實際尺寸要再調整。']},
+ say:['下翼板和腹板垂直，上翼板往另一邊斜，和垂直位置差 12°。要用鋼板焊，翼板一變形就貼不平木樑。','標準 H 鋼對齊下翼板後，上翼板和設計差 12°。','H 鋼順著木牆放，翼片加高到約 207 mm，補上木樑底下的斜角。木樑一邊懸空約 38 mm，翼片和螺栓要重算。']},
 {n:'上下翼板都斜 6°',d:'Line-D 上，1 支',p:[[[0,177.8],[0,199.9],[180,181],[180,158.8]],[[85,32.1],[95,31],[95,167.8],[85,168.8]],[[0,18.9],[0,41],[180,22.1],[180,0]]],bad:0,both:1,
  o:[90,9.45],u:[s,c],v:[c,-s],wood:-1,up:1,lab:'差 6°',at:[205,178],
- say:['腹板是垂直的，上下兩片翼板都斜 6°，兩片互相平行。','標準 H 鋼的腹板直立時，上下翼板都是水平的，和設計差 6°。','整支標準 H 鋼轉 6°，上下翼板都貼合，腹板跟著斜 6°。']}];
-const M=['設計形狀','和標準 H 鋼比','替代做法'];let t=0,m=0;
+ say:['腹板是垂直的，上下兩片翼板都斜 6°，兩片互相平行。要用鋼板焊，翼板一變形就貼不平木牆。','標準 H 鋼的腹板直立時，上下翼板都是水平的，和設計差 6°。','整支標準 H 鋼轉 6°，上下翼板都貼合，腹板跟著斜 6°。']}];
+const M=['原設計','和標準 H 鋼比','建議方案'];let t=0,m=0;
 const add2=(o,a,x,b,y)=>[o[0]+a[0]*x+b[0]*y,o[1]+a[1]*x+b[1]*y];
 function he(o,u,v){const P=[[-90,0],[90,0],[90,14]],w=4.25,r=15,arc=(x,z,a,b)=>{for(let i=0;i<=6;i++){const q=(a+(b-a)*i/6)*Math.PI/180;P.push([x+r*Math.cos(q),z+r*Math.sin(q)]);}};
  arc(w+r,14+r,270,180);arc(w+r,166-r,180,90);P.push([90,166],[90,180],[-90,180],[-90,166]);arc(-w-r,166-r,90,0);arc(-w-r,14+r,0,-90);P.push([-90,14]);return P.map(q=>add2(o,v,q[0],u,q[1]));}
@@ -97,9 +98,10 @@ const S=new THREE.Scene();S.background=new THREE.Color(0x141518);const cam=new T
 const C=new THREE.OrbitControls(cam,R.domElement);C.enableZoom=false;C.enablePan=false;R.domElement.style.touchAction='pan-y';
 S.add(new THREE.HemisphereLight(0xffffff,0x8a8f9c,.9));const L=new THREE.DirectionalLight(0xffffff,.4);L.position.set(900,-500,1200);S.add(L);
 const mt=(col,o=1)=>new THREE.MeshLambertMaterial({color:col,transparent:o<1,opacity:o,depthWrite:o===1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-const st=mt(0xb4bccb),ho=mt(0xff7a1a),gh=mt(0xff7a1a,.38),wd=mt(0xd6b484,.45),rc=mt(0x9a9a96,.4),wg=mt(0xf0c419);
+const st=mt(0xb4bccb),ho=mt(0xff7a1a),gh=mt(0xff7a1a,.38),wd=mt(0xd6b484,.45),rc=mt(0x9a9a96,.4),wg=mt(0xf0c419),bo=mt(0xffa23c),seat=mt(0xd9d6cc),bm=mt(0xd9b98a,.36),gap=mt(0xff3b30,.5);wg.side=gap.side=THREE.DoubleSide;
 let G,labs=[];const LEN=420;
-function ext(P,mat,x0=0,len=LEN,ec=0x1f2fd6){const g=new THREE.ExtrudeGeometry(new THREE.Shape(P.map(q=>new THREE.Vector2(q[0],q[1]))),{depth:len,bevelEnabled:false});g.applyMatrix4(new THREE.Matrix4().set(0,0,1,x0,1,0,0,0,0,1,0,0,0,0,0,1));
+function cyl(a,c,r,mat){const A=new THREE.Vector3(...a),d=new THREE.Vector3(...c).sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),20),mat);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());G.add(m);}
+function ext(P,mat,x0=0,len=LEN,ec=0x1f2fd6,holes=[]){const sh=new THREE.Shape(P.map(q=>new THREE.Vector2(q[0],q[1])));holes.forEach(h=>{const p=new THREE.Path();p.absarc(h[0],h[1],h[2],0,7);sh.holes.push(p);});const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});g.applyMatrix4(new THREE.Matrix4().set(0,0,1,x0,1,0,0,0,0,1,0,0,0,0,0,1));
  const q=new THREE.Mesh(g,mat);G.add(q);q.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,28),new THREE.LineBasicMaterial({color:ec,transparent:true,opacity:.65})));}
 function lab(p,x,cl=''){const d=document.createElement('div');d.className='lab '+cl;d.textContent=x;V.append(d);labs.push([d,new THREE.Vector3(p[2]??LEN,p[0],p[1])]);}
 function line(a,b){const g=new THREE.BufferGeometry().setFromPoints([a,b].map(q=>new THREE.Vector3(LEN+2,q[0],q[1])));const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:0xffffff,dashSize:8,gapSize:5}));l.computeLineDistances();G.add(l);}
@@ -108,8 +110,10 @@ build=()=>{if(G){S.remove(G);G.traverse(o=>{if(o.geometry)o.geometry.dispose();}
  if(m===0)k.p.forEach((q,j)=>ext(q,isBad(j)?ho:st));
  else if(m===1){let o=k.o,u=k.u,v=k.v;if(k.both){o=[90,10];u=[0,1];v=[1,0];}ext(he(o,u,v),st);k.p.forEach((q,j)=>{if(isBad(j))ext(q,gh,0,LEN,0xff7a1a);});lab([...add2(o,v,-95,u,95)],'標準 H 鋼');}
  else{ext(he(k.o,k.u,k.v),st);
-  if(t===0){const a=add2(k.o,k.v,-90,k.u,0),b=add2(k.o,k.v,90,k.u,0),dn=q=>[q[0]-k.u[0]*q[1]/k.u[1],0];ext([a,b,dn(b),dn(a)],wg,0,LEN,0x5a4300);lab([230,14],'楔形墊塊','h');}
-  if(t===1){const a=add2(k.o,k.v,-90,k.u,180),b=add2(k.o,k.v,90,k.u,180),h=q=>{const f=y=>216.6-(y-2.3)*18.8/179;let y=q[0],z=f(y);for(let i=0;i<9;i++){y=q[0]+(z-q[1])*k.u[0]/k.u[1];z=f(y);}return[y,Math.max(z,q[1]+.3)];};ext([a,b,h(b),h(a)],wg,0,LEN,0x5a4300);lab([218,215],'楔形墊塊','h');}
+  if(t===0){const a=add2(k.o,k.v,-90,k.u,0),b=add2(k.o,k.v,90,k.u,0),dn=q=>[q[0],0];ext([a,b,dn(b),dn(a)],seat,0,LEN,0x555555);lab([-95,22],'6° 斜座');
+   [-51.5,51.5].forEach(q=>{const p=add2(k.o,k.v,q,k.u,0),h=p[1]/k.u[1];[70,350].forEach(x=>{const at=d=>[x,p[0]+k.u[0]*d,p[1]+k.u[1]*d];cyl(at(70),at(-h-300),10,bo);cyl(at(-h-305),at(-h-295),28,bo);});});lab([190,-190],'預埋螺栓斜 6°','h');}
+  if(t===1){const a=add2(k.o,k.v,-90,k.u,180),b=add2(k.o,k.v,90,k.u,180),f=y=>126.8+(856.7-y)*452.9/4309.7,H=[[155,331.3],[55.5,341.7],[146.5,251.7],[47,262.1]];ext([a,b,[198.9,366.8],[19.8,385.7]],wg,LEN-110,8,0x5a4300,H.map(q=>[...q,8.5]));
+   ext([[-150,f(-150)],[330,f(330)],[330,f(330)+330],[-150,f(-150)+330]],bm,LEN-181,150,0x6b4a2a);ext([a,b,[a[0],f(a[0])]],gap,LEN-181,150,0xff3b30);H.forEach(q=>cyl([LEN-150,...q],[LEN-52,...q],8,bo));lab([110,410],'翼片加高','h');lab([-25,205],'懸空 38');lab([285,300],'屋頂木樑');}
   if(t===2)lab([205,150],'整支轉 6°','h');}
  if(m===0){lab(k.at,k.lab,'h');
   if(t===0)line([19.8+90-90*c,22-90*s],[19.8+90+100*c,22+100*s]);
@@ -119,11 +123,11 @@ build=()=>{if(G){S.remove(G);G.traverse(o=>{if(o.geometry)o.geometry.dispose();}
  const wu=k.up?[0,1]:k.u,side=k.wood>0?[k.p[0][0],k.p[0][1]]:k.up?[k.p[2][0],k.p[2][3]]:[k.p[2][0],k.p[2][1]],D=k.wood*130;
  ext([side[0],side[1],[side[1][0]+wu[0]*D,side[1][1]+wu[1]*D],[side[0][0]+wu[0]*D,side[0][1]+wu[1]*D]],wd,0,LEN-60,0x6b4a2a);
  lab([(side[0][0]+side[1][0])/2+wu[0]*D*.6,(side[0][1]+side[1][1])/2+wu[1]*D*.6,LEN-60],'木牆');
- if(k.rc){ext([[-30,-70],[250,-70],[250,0],[-30,0]],rc,0,LEN,0x555555);lab([215,-22],'混凝土基礎');}
+ if(k.rc){const lo=m===2?-330:-70;ext([[-72,lo],[m===2?178:250,lo],[m===2?178:250,0],[-72,0]],rc,0,LEN,0x555555);lab(m===2?[-20,-120]:[215,-22],'混凝土基礎');}
  };
-const tg=()=>new THREE.Vector3(LEN*.55,105,T[t].wood>0?95:62);
-function home(){C.target.copy(tg());const w=V.clientWidth/V.clientHeight;cam.position.copy(tg()).add(new THREE.Vector3(1,.34,.2).normalize().multiplyScalar(w<1?1040/Math.max(w,.55):1220));C.update();}
-const b0=build;let pt=-1;build=()=>{b0();if(pt!==t){pt=t;home();}draw();};
+const tg=()=>new THREE.Vector3(LEN*.55,105,m===2&&t===0?-85:m===2&&t===1?190:T[t].wood>0?95:62);
+function home(){C.target.copy(tg());const w=V.clientWidth/V.clientHeight;cam.position.copy(tg()).add(new THREE.Vector3(1,.34,.2).normalize().multiplyScalar((w<1?1040/Math.max(w,.55):1220)*(m===2&&t<2?(t?1.45:1.75):1)));C.update();}
+const b0=build;let pt='';build=()=>{b0();const q=t+(m===2?'f':'');if(pt!==q){pt=q;home();}draw();};
 function draw(){const w=V.clientWidth,h=V.clientHeight;if(!w)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();R.render(S,cam);for(const[d,p]of labs){const q=p.clone().project(cam);d.style.transform=`translate(${(q.x+1)/2*w}px,${(1-q.y)/2*h}px) translate(-50%,-50%)`;}}
 C.addEventListener('change',draw);const ro=new ResizeObserver(draw);ro.observe(V);build();
 }catch(e){$('#say').textContent='這台裝置無法顯示 3D，請看斷面圖和下面的說明。';}}
