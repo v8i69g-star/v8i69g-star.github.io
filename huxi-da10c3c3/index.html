@@ -691,7 +691,7 @@ function unhideAll(){const ks=[];for(const k in G){const g=G[k];let ch=false;if(
 function layerSync(){[$('layers'),$('lypane')].forEach(box=>{if(!box||box.hidden||!box.querySelector('input[data-sec]'))return;
   box.querySelectorAll('input[data-k]').forEach(c=>{const g=G[c.dataset.k];c.checked=!!g.vis;c.indeterminate=!!(g.vis&&g.subOff&&g.subOff.size)});
   lySecs().forEach(([t,ks])=>{const c=box.querySelector(`input[data-sec="${t}"]`);if(!c)return;const on=ks.filter(k=>G[k].vis),part=on.some(k=>G[k].subOff&&G[k].subOff.size);c.checked=on.length===ks.length&&!part;c.indeterminate=on.length>0&&!c.checked});
-  box.querySelectorAll('input[data-frame]').forEach(c=>{c.checked=!window.__frameOff});
+  box.querySelectorAll('input[data-frame]').forEach(c=>{c.checked=!window.__frameOff});box.querySelectorAll('input[data-rail]').forEach(c=>{c.checked=!window.__railOff});
   box.querySelectorAll('input[data-hsub]').forEach(c=>{const g=G[c.dataset.hk];c.checked=!!(g.vis&&!(g.subOff&&g.subOff.has(c.dataset.hsub)))});
   box.querySelectorAll('.lyr').forEach(r=>{const c=r.querySelector('input');if(!c.dataset.sall&&!c.dataset.sl&&!c.dataset.sk)r.classList.toggle('off',!c.checked&&!c.indeterminate)});
   const n=hiddenCount(),f=box.querySelector('.lyhid');if(f)f.innerHTML=n?`已隱藏單件 ${n} 件　<button class="btn lyun">全部取消隱藏</button>`:'點 3D 上的物件，可在「屬性」分頁按「隱藏此物件」。';
@@ -711,13 +711,13 @@ function lySecs(){return [['木構',TIMBER],['鋼構',STEEL],['五金與鋼板',
 function layerPanel(box){box=box||$('layers');const fl=box.id==='layers';if(!fl&&!ready3d)return;const secs=lySecs();
   box.innerHTML='<div class="lyh"><b>圖層</b><span><button class="btn" data-all="1">全開</button> <button class="btn" data-all="0">全關</button> '+(fl?'<button class="x lyx" aria-label="關閉">×</button>':'')+'</span></div><div class="lyhd z"><span>名稱</span><span>顯示</span></div>'+
     secs.map(([t,ks])=>{const open=LYOPEN['§'+t]!==false;return lyRow({lv:0,p:1,name:t,inp:`data-sec="${t}"`,tri:`data-tri="§${t}"`,open})+(open?ks.map(k=>layerRow(k,t==='五金與鋼板')).join('')+
-      (t==='鋼構'?lyRow({lv:1,name:'3F 樓版上鋼架',sub:'6 柱與上方橫梁，預設關閉',inp:'data-frame="1"'}):''):'')}).join('')+'<div class="lyscrew"></div><div class="muted lyhid" style="margin-top:8px"></div>';
+      (t==='鋼構'?lyRow({lv:1,name:'3F 樓版上鋼架',sub:'6 柱與上方橫梁，預設關閉',inp:'data-frame="1"'})+lyRow({lv:1,name:'欄杆扶手',sub:'不在合約內，預設關閉',inp:'data-rail="1"'}):''):'')}).join('')+'<div class="lyscrew"></div><div class="muted lyhid" style="margin-top:8px"></div>';
   const set=(ks,on)=>{ks.forEach(k=>{if(G[k]){G[k].vis=on;if(on&&window.hwSubReset)hwSubReset(k)}});if(!on&&selPiece&&!G[selPiece.k].vis)clearPick();syncEyes();apply()};
   box.querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>set([c.dataset.k],c.checked));
-  box.querySelectorAll('input[data-frame]').forEach(c=>c.onchange=()=>window.frameShow&&frameShow(c.checked));
+  box.querySelectorAll('input[data-frame]').forEach(c=>c.onchange=()=>window.frameShow&&frameShow(c.checked));box.querySelectorAll('input[data-rail]').forEach(c=>c.onchange=()=>window.railShow&&railShow(c.checked));
   box.querySelectorAll('input[data-hsub]').forEach(c=>c.onchange=()=>window.hwToggle&&hwToggle(c.dataset.hk,c.dataset.hsub,c.checked));
   box.querySelectorAll('[data-hz]').forEach(b=>b.onclick=()=>window.hwLocate&&hwLocate(b.dataset.hz,b.dataset.hid));
-  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{set(Object.keys(G),b.dataset.all==='1');if(b.dataset.all==='1'&&window.frameShow)frameShow(true)});
+  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{set(Object.keys(G),b.dataset.all==='1');if(b.dataset.all==='1'&&window.frameShow){frameShow(true);railShow(true)}});
   box.querySelectorAll('input[data-sec]').forEach(c=>c.onchange=()=>set(secs.find(s=>s[0]===c.dataset.sec)[1],c.checked));
   box.querySelectorAll('[data-tri]').forEach(b=>b.onclick=()=>{const id=b.dataset.tri,sc=[box,box.closest('aside')].map(e=>e&&e.scrollTop);LYOPEN[id]=LYOPEN[id]===false;
     [$('layers'),$('lypane')].forEach(x=>{if(x&&(x.id==='lypane'||!x.hidden))layerPanel(x)});[box,box.closest('aside')].forEach((e,i)=>{if(e)e.scrollTop=sc[i]});
@@ -1209,7 +1209,12 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     for(let t=0;t<I.length/3;t++){if(seen.has(t))continue;const v=I[t*3]*3;if(P[v]<lo[0]||P[v]>hi[0]||P[v+1]<lo[1]||P[v+1]>hi[1]||P[v+2]<lo[2]||P[v+2]>hi[2])continue;
       const p=compPiece(k,t);p.tris.forEach(u=>seen.add(u));if([0,1,2].every(c=>p.bmin[c]>=lo[c]&&p.bmax[c]<=hi[c]))for(const u of p.tris)o.push(u)}return g._frame=o}
   window.frameShow=on=>{window.__frameOff=!on;if(on)FRAME.k.forEach(k=>{if(G[k])G[k].vis=true});else if(selList().some(x=>FRAME.k.includes(x.k)))clearPick();FRAME.k.forEach(k=>G[k]&&rebuildGroup(k));syncEyes();apply()};
-  function subTris(k){const g=G[k],fr=window.__frameOff&&FRAME.k.includes(k)?frameTris(k):null;if(!g.subOff||!g.subOff.size)return fr;
+  // 欄杆扶手（使用者 12/31：不在合約內，預設關閉）：構件種類是「欄杆」的，加上只接在欄杆上的基座、螺栓、焊道等附件
+  window.__railOff=true;
+  window.isRail=x=>{const M=window.__steel.D.mem,q=i=>M[i][1]==='欄杆';return x[1]>=0?q(x[1]):(x[6]||[]).some(q)};
+  function railTris(k){const g=G[k],S=window.__steel;if(!S||!S.IX[k])return [];if(g._rail)return g._rail;const {e,t}=S.IX[k],o=[];e.forEach((x,j)=>{if(isRail(x))for(let u=t[j];u<t[j]+x[0];u++)o.push(u)});return g._rail=o}
+  window.railShow=on=>{window.__railOff=!on;if(on)FRAME.k.forEach(k=>{if(G[k])G[k].vis=true});else if(selList().some(x=>FRAME.k.includes(x.k)))clearPick();FRAME.k.forEach(k=>G[k]&&rebuildGroup(k));syncEyes();apply()};
+  function subTris(k){const g=G[k];let fr=window.__frameOff&&FRAME.k.includes(k)?frameTris(k):null;if(window.__railOff&&FRAME.k.includes(k)){const q=railTris(k);if(q.length)fr=(fr||[]).concat(q)}if(!g.subOff||!g.subOff.size)return fr;
     const s=[];hwList(k).forEach(x=>{if(g.subOff.has(x.id))for(const t of x.p.tris)s.push(t)});return s}
   const _rebuild=rebuildGroup;rebuildGroup=function(k){const g=G[k];if(!g||!g.mesh)return;const off=subTris(k),H=HID[k];
     if(off){const u=new Set(H||[]);off.forEach(t=>u.add(t));HID[k]=u;_rebuild(k);if(H)HID[k]=H;else delete HID[k]}else _rebuild(k);
@@ -1966,9 +1971,11 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
   const byPart=no=>KS.map(k=>[k,IX[k].e.reduce((a,x,j)=>{if(x[3]===no||x[3].split('／').includes(no))a.push(j);return a},[])]).filter(x=>x[1].length);
   let whole=null,autoFrame=false;   // autoFrame：3F 鋼架是搜尋時自動打開的，按全部顯示要關回去
   const _fs=window.frameShow;if(_fs)window.frameShow=on=>{autoFrame=false;_fs(on)};
-  {const b=$('reset');if(b)b.addEventListener('click',()=>{if(autoFrame)frameShow(false)})}
+  let autoRail=false;const _rs=window.railShow;if(_rs)window.railShow=on=>{autoRail=false;_rs(on)};   // 用編號搜尋欄杆時自動打開，按全部顯示要關回去
+  {const b=$('reset');if(b)b.addEventListener('click',()=>{if(autoFrame)frameShow(false);if(autoRail)railShow(false)})}
   function choose(L,w){   // L＝[[類別,[第幾件…]]…]；要看的件若被關掉或隱藏就先叫回來
-    let frame=false;const ch=new Set();L.forEach(([k,js])=>{const g=G[k],{t,e}=IX[k];if(!g.vis){g.vis=true;ch.add(k)}
+    let frame=false;const ch=new Set();if(window.__railOff&&L.some(([k,js])=>js.some(j=>isRail(IX[k].e[j])))){railShow(true);autoRail=true}
+    L.forEach(([k,js])=>{const g=G[k],{t,e}=IX[k];if(!g.vis){g.vis=true;ch.add(k)}
       const F=window.__frameOff?new Set(frameTrisOf(k)):null;js.forEach(j=>{if(F&&F.has(t[j]))frame=true;const H=HID[k];if(H&&H.has(t[j])){for(let u=t[j];u<t[j]+e[j][0];u++)H.delete(u);H._n=Math.max(1,(H._n||1)-1);if(!H.size)delete HID[k];ch.add(k)}})});
     if(frame&&window.frameShow){frameShow(true);autoFrame=true}ch.forEach(rebuildGroup);if(ch.size){syncEyes();apply();layerSync()}
     clearPick();whole=w;const was=new Set(scene.children);const Q=L.map(([k,js])=>[k,mk(k,js)]).sort((a,b)=>a[1].tris.length-b[1].tris.length);Q.forEach(([k,p])=>addPick(k,p));
@@ -2046,7 +2053,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     try{const r=await fetch(STEEL_FILE);if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
       for(const k of KS){const g=G[k];if(!g)throw new Error('模型沒有「'+k+'」');const e=d.g[k],nt=g.fullIdx.length/3;if(e.reduce((a,x)=>a+x[0],0)!==nt)throw new Error('「'+k+'」與模型版本不符');
         const own=new Int16Array(nt),t=[];let o=0;e.forEach((x,j)=>{t.push(o);own.fill(j,o,o+x[0]);o+=x[0]});IX[k]={e,t,own}}
-      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steel={D,IX};window.__steelReady=true}
+      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steel={D,IX};KS.forEach(rebuildGroup);window.__steelReady=true}
     catch(e){KS.forEach(k=>delete IX[k]);if(n<2){setTimeout(()=>load(n+1),4000);return}console.warn('鋼構編號載入失敗：'+e.message);const b=$('stbox');if(b){b.hidden=false;b.textContent='鋼構編號資料下載失敗，重新整理再試。'}}})(0);
 })();
 </script>
@@ -2141,12 +2148,12 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
   let mode='wood',m3='wood',want='',filt='',PICK=new Set(),hlM=[],dnM=[],scOn=null,frOn=false;const REG={};
   const pad=s=>s.padEnd(36,'-').slice(0,36),skey=(no,i)=>pad('s-'+no+'-'+i),ofKey=id=>id.length===36&&{s:'steel',h:'iron',w:'screw'}[id[1]==='-'?id[0]:'']||'wood';
   const item=id=>{const r=REG[ofKey(id)];return r&&r.by[id]},done=()=>mode==='screw'?'已鎖好':'已安裝';
-  const ORD=['H 型鋼柱','H 型鋼梁','方管構件','梯段','欄杆',...IRON.map(x=>ILAB[x[0]]||x[0])],ord=x=>{const i=ORD.indexOf(x);return i<0?99:i};
+  const ORD=['H 型鋼柱','H 型鋼梁','方管構件','梯段',...IRON.map(x=>ILAB[x[0]]||x[0])],ord=x=>{const i=ORD.indexOf(x);return i<0?99:i};
   function reg(m,L){L.forEach(x=>x.c=[0,1,2].map(q=>(x.a[q]+x.b[q])/2));
     L.sort((p,q)=>Math.floor(p.c[2]/350)-Math.floor(q.c[2]/350)||Math.floor(p.c[1]/250)-Math.floor(q.c[1]/250)||p.c[0]-q.c[0]);   // 由下往上、由南往北、由西往東
     const by={};L.forEach(x=>by[x.key]=x);REG[m]={L,by,subs:[...new Set(L.map(x=>x.sub))].sort((p,q)=>ord(p)-ord(q)||p.localeCompare(q,'zh-Hant',{numeric:true}))}}
   const BUILD={
-    steel(){const S=window.__steel,by={};STEEL.forEach(k=>{const {e,t}=S.IX[k],I=G[k].fullIdx,P=G[k].mesh.geometry.attributes.position.array;e.forEach((x,j)=>{if(x[1]<0)return;const m=S.D.mem[x[1]],key=skey(m[0],x[2]);
+    steel(){const S=window.__steel,by={};STEEL.forEach(k=>{const {e,t}=S.IX[k],I=G[k].fullIdx,P=G[k].mesh.geometry.attributes.position.array;e.forEach((x,j)=>{if(x[1]<0||isRail(x))return;const m=S.D.mem[x[1]],key=skey(m[0],x[2]);
         const o=by[key]=by[key]||{key,name:m[0]+(m[4]>1?`（第 ${x[2]+1} 支）`:''),sub:m[1],a:[1e9,1e9,1e9],b:[-1e9,-1e9,-1e9],tr:{}};(o.tr[k]=o.tr[k]||[]).push([t[j],t[j]+x[0]]);
         for(let u=t[j]*3;u<(t[j]+x[0])*3;u++)for(let q=0;q<3;q++){const v=P[I[u]*3+q];if(v<o.a[q])o.a[q]=v;if(v>o.b[q])o.b[q]=v}})});reg('steel',Object.values(by))},
     iron(){const L=[];IRON.forEach(([k,c])=>{if(!G[k]||!G[k].mesh)return;hwListOf(k).forEach(x=>{const p=x.p,m=[0,1,2].map(q=>Math.round((p.bmin[q]+p.bmax[q])/2)).join('_'),lab=ILAB[k]||k;
@@ -2190,7 +2197,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
     if(m3==='screw'){const s=SCREW.nearScrew(px,py,r.width,r.height,tol),R=s&&SCREW.region(s.k,s.i);if(R){const x=REG.screw.L.find(x=>x.k===s.k&&x.j===R.j);key=x&&x.key}}
     else{const T=cats().filter(k=>G[k].mesh),h=ray.intersectObjects(T.map(k=>G[k].mesh),false).find(h=>!window.secHidden||!secHidden(h.point));
       if(h){const k=T.find(x=>G[x].mesh===h.object),g=G[k];if(g.visList){const p=pieceAt(g,h.faceIndex),x=REG[m3].L.find(x=>x.p===p);key=x&&x.key}
-        else{const t=g.triMap?g.triMap[h.faceIndex]:h.faceIndex,x=REG[m3].L.find(x=>x.tr[k]&&x.tr[k].some(q=>t>=q[0]&&t<q[1]));key=x&&x.key;if(!key){err='這是小零件，請點它旁邊的主構件。';draw();return}}}
+        else{const t=g.triMap?g.triMap[h.faceIndex]:h.faceIndex,x=REG[m3].L.find(x=>x.tr[k]&&x.tr[k].some(q=>t>=q[0]&&t<q[1]));key=x&&x.key;if(!key){err=!window.__railOff&&isRail(window.__steel.IX[k].e.find((x,j)=>{const o=window.__steel.IX[k].t[j];return t>=o&&t<o+x[0]}))?'欄杆扶手不在合約內，不用標記。':'這是小零件，請點它旁邊的主構件。';draw();return}}}
       else{let best=tol;const v=new THREE.Vector3();REG[m3].L.forEach(x=>{v.set(...x.c).project(cam);if(v.z>1)return;const d=Math.hypot((v.x+1)/2*r.width-px,(1-v.y)/2*r.height-py);if(d<best){best=d;key=x.key}})}}
     err='';if(key)toggle(key,add);else if(!add)clearPick()};
   const isFr=x=>/^s-E2/.test(x.key),frame3=on=>{frOn=on;frameShow(on);paint();draw()};
