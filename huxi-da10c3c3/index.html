@@ -187,7 +187,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 <header>
   <h1>湖西鄉立圖書館｜木構工程現場資訊</h1>
   <p>3D 模型圖層、放樣、構件與裝載計畫。</p>
-  <span class="upd">最後更新：2026-12-29</span>
+  <span class="upd">最後更新：2026-12-31</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="layers" aria-selected="true">圖層</button>
@@ -654,6 +654,7 @@ function setupPicking(){const ray=new THREE.Raycaster(),v=new THREE.Vector2();le
     if(measOn){measClick(e);return}
     const r=canvas.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);
     if(b1113){const hs=ray.intersectObjects(s1113Over,false)[0];if(hs){const r=s1113Row(hs.object,hs.faceIndex);if(r){select1113(r,false,true);return}}}
+    if(window.__instMode&&__instMode()){__instTap(e,ray);return}
     const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible);const hit=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];
     const add=(e.ctrlKey||e.shiftKey||e.metaKey||(window.__instMulti&&__instMulti()))&&typeof addPick==='function';
     if(!hit){if(!add)clearPick();return}   // 點空白只清除選取；鏡頭、隱藏不動
@@ -690,7 +691,7 @@ function unhideAll(){const ks=[];for(const k in G){const g=G[k];let ch=false;if(
 function layerSync(){[$('layers'),$('lypane')].forEach(box=>{if(!box||box.hidden||!box.querySelector('input[data-sec]'))return;
   box.querySelectorAll('input[data-k]').forEach(c=>{const g=G[c.dataset.k];c.checked=!!g.vis;c.indeterminate=!!(g.vis&&g.subOff&&g.subOff.size)});
   lySecs().forEach(([t,ks])=>{const c=box.querySelector(`input[data-sec="${t}"]`);if(!c)return;const on=ks.filter(k=>G[k].vis),part=on.some(k=>G[k].subOff&&G[k].subOff.size);c.checked=on.length===ks.length&&!part;c.indeterminate=on.length>0&&!c.checked});
-  box.querySelectorAll('input[data-frame]').forEach(c=>{c.checked=!window.__frameOff});
+  box.querySelectorAll('input[data-frame]').forEach(c=>{c.checked=!window.__frameOff});box.querySelectorAll('input[data-rail]').forEach(c=>{c.checked=!window.__railOff});
   box.querySelectorAll('input[data-hsub]').forEach(c=>{const g=G[c.dataset.hk];c.checked=!!(g.vis&&!(g.subOff&&g.subOff.has(c.dataset.hsub)))});
   box.querySelectorAll('.lyr').forEach(r=>{const c=r.querySelector('input');if(!c.dataset.sall&&!c.dataset.sl&&!c.dataset.sk)r.classList.toggle('off',!c.checked&&!c.indeterminate)});
   const n=hiddenCount(),f=box.querySelector('.lyhid');if(f)f.innerHTML=n?`已隱藏單件 ${n} 件　<button class="btn lyun">全部取消隱藏</button>`:'點 3D 上的物件，可在「屬性」分頁按「隱藏此物件」。';
@@ -710,13 +711,13 @@ function lySecs(){return [['木構',TIMBER],['鋼構',STEEL],['五金與鋼板',
 function layerPanel(box){box=box||$('layers');const fl=box.id==='layers';if(!fl&&!ready3d)return;const secs=lySecs();
   box.innerHTML='<div class="lyh"><b>圖層</b><span><button class="btn" data-all="1">全開</button> <button class="btn" data-all="0">全關</button> '+(fl?'<button class="x lyx" aria-label="關閉">×</button>':'')+'</span></div><div class="lyhd z"><span>名稱</span><span>顯示</span></div>'+
     secs.map(([t,ks])=>{const open=LYOPEN['§'+t]!==false;return lyRow({lv:0,p:1,name:t,inp:`data-sec="${t}"`,tri:`data-tri="§${t}"`,open})+(open?ks.map(k=>layerRow(k,t==='五金與鋼板')).join('')+
-      (t==='鋼構'?lyRow({lv:1,name:'3F 樓版上鋼架',sub:'6 柱與上方橫梁，預設關閉',inp:'data-frame="1"'}):''):'')}).join('')+'<div class="lyscrew"></div><div class="muted lyhid" style="margin-top:8px"></div>';
+      (t==='鋼構'?lyRow({lv:1,name:'3F 樓版上鋼架',sub:'6 柱與上方橫梁，預設關閉',inp:'data-frame="1"'})+lyRow({lv:1,name:'欄杆扶手',sub:'不在合約內，預設關閉',inp:'data-rail="1"'}):''):'')}).join('')+'<div class="lyscrew"></div><div class="muted lyhid" style="margin-top:8px"></div>';
   const set=(ks,on)=>{ks.forEach(k=>{if(G[k]){G[k].vis=on;if(on&&window.hwSubReset)hwSubReset(k)}});if(!on&&selPiece&&!G[selPiece.k].vis)clearPick();syncEyes();apply()};
   box.querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>set([c.dataset.k],c.checked));
-  box.querySelectorAll('input[data-frame]').forEach(c=>c.onchange=()=>window.frameShow&&frameShow(c.checked));
+  box.querySelectorAll('input[data-frame]').forEach(c=>c.onchange=()=>window.frameShow&&frameShow(c.checked));box.querySelectorAll('input[data-rail]').forEach(c=>c.onchange=()=>window.railShow&&railShow(c.checked));
   box.querySelectorAll('input[data-hsub]').forEach(c=>c.onchange=()=>window.hwToggle&&hwToggle(c.dataset.hk,c.dataset.hsub,c.checked));
   box.querySelectorAll('[data-hz]').forEach(b=>b.onclick=()=>window.hwLocate&&hwLocate(b.dataset.hz,b.dataset.hid));
-  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{set(Object.keys(G),b.dataset.all==='1');if(b.dataset.all==='1'&&window.frameShow)frameShow(true)});
+  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{set(Object.keys(G),b.dataset.all==='1');if(b.dataset.all==='1'&&window.frameShow){frameShow(true);railShow(true)}});
   box.querySelectorAll('input[data-sec]').forEach(c=>c.onchange=()=>set(secs.find(s=>s[0]===c.dataset.sec)[1],c.checked));
   box.querySelectorAll('[data-tri]').forEach(b=>b.onclick=()=>{const id=b.dataset.tri,sc=[box,box.closest('aside')].map(e=>e&&e.scrollTop);LYOPEN[id]=LYOPEN[id]===false;
     [$('layers'),$('lypane')].forEach(x=>{if(x&&(x.id==='lypane'||!x.hidden))layerPanel(x)});[box,box.closest('aside')].forEach((e,i)=>{if(e)e.scrollTop=sc[i]});
@@ -1029,9 +1030,9 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     const all=sp.map(([n,v,f])=>esc(n)+' @'+v+(f==='ts'?'（兩側交錯，每側 @'+v*2+'）':'')).join('、');
     if(ok.length)return `<dd><b>${ok.map(([n,v,f])=>esc(n)+' @'+v+' mm O/C'+(f==='ts'?'（兩側交錯，每側 @'+v*2+'）':'')).join(' 或 ')}</b>　與模型相符 ✓${sp.length>ok.length?'<br><small class="muted">同規格其他接點：'+all+'</small>':''}</dd>`;
     return `<dd>送審圖：${all}<div class="warnline">本區模型實測 @${r.gap}，與送審圖不同，待技師確認</div></dd>`}
-  function regMesh(list){if(regM){regM.forEach(m=>{scene.remove(m);m.geometry.dispose()});regM=null}if(!list||!ready3d)return;
+  function regMesh(list,c1,c2){if(regM){regM.forEach(m=>{scene.remove(m);m.geometry.dispose()});regM=null}if(!list||!ready3d)return;
     const by={};list.forEach(([k,i])=>(by[k]=by[k]||[]).push(i));regM=[];
-    const mat=new THREE.MeshBasicMaterial({color:'#00e07a',depthTest:false,transparent:true,opacity:.95}),mh=new THREE.MeshBasicMaterial({color:'#006b3a',depthTest:false,transparent:true,opacity:.95});
+    const mat=new THREE.MeshBasicMaterial({color:c1||'#00e07a',depthTest:false,transparent:true,opacity:.95}),mh=new THREE.MeshBasicMaterial({color:c2||'#006b3a',depthTest:false,transparent:true,opacity:.95});
     const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),p=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
     for(const k in by){const t=typ(k),P=S.data.p[k],ids=by[k],n=ids.length,L=Math.max(t.L,5)/10,r=Math.max(t.hd/20*1.2,1.2);
       const sh=new THREE.CylinderGeometry(r*0.55,r*0.55,L,8,1,false),hd=new THREE.CylinderGeometry(r*1.2,r*1.2,Math.max(L*0.12,0.8),12);hd.translate(0,L/2,0);
@@ -1068,13 +1069,14 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(S.nav){const rg=region(k,i),q=clusters(S.nav.id,S.nav.keys).findIndex(g=>g.k===k&&g.j===rg.j);if(q>=0){S.nav.i=q;navBar()}}   // 工具列跟著點選的區
     if(S.mode==='joint'){const r=region(k,i);if(r)regMesh(r.ids.map(x=>[k,x]))}else regMesh(Array.from({length:t.n},(_,x)=>[k,x]));
     card(t,i);requestRender()}
+  Object.assign(S,{region,regMesh,bbox,toCm,load,apply,gapText,LCOL,LINES,nearScrew});   // 給「安裝紀錄」用
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2();let down=null;
   // ---- 滑鼠懸停提示（2026-12-25）：移到可點的東西旁邊就顯示名稱，螺絲先亮起，避免點錯 ----
   function nearScrew(px,py,w,hh,tol){let best=null;const vv=new THREE.Vector3();
     for(const t of S.data.types){if(!S.on[t.k])continue;const P=S.data.p[t.k];for(let i=0;i<P.length;i+=6){vv.set(P[i]/10-1718.419,P[i+1]/10-1775.155,P[i+2]/10);const dc=vv.distanceTo(cam.position);vv.project(cam);if(vv.z>1)continue;
       const d=Math.hypot((vv.x+1)/2*w-px,(1-vv.y)/2*hh-py);if(d<tol&&(!best||d+dc*0.002<best.s))best={k:t.k,i:i/6,s:d+dc*0.002,dc}}}
     return best}
-  function hitSolid(px,py,w,hh){v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible);
+  function hitSolid(px,py,w,hh){v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible&&(!(window.__instCats&&__instCats())||__instCats().includes(k)));
     const o=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];if(!o)return null;const k=keys.find(x=>G[x].mesh===o.object);return {k,o}}
   function solidName(k,o){const g=G[k];const sn=window.steelName&&steelName(k,g.triMap?g.triMap[o.faceIndex]:o.faceIndex);if(sn)return sn;if(!g.pieces&&typeof hwKey==='function'&&HWCATS.includes(k)){const t=g.triMap?g.triMap[o.faceIndex]:o.faceIndex,C=g._hwc=g._hwc||new Map();let id=C.get(t);if(id===undefined){const p=compPiece(k,t);id=hwKey(k,p)||'';p.tris.forEach(u=>C.set(u,id))}if(id)return k+'　'+hwShort(id)}
     if(g.visList){const p=pieceAt(g,o.faceIndex);if(p){if(k==='CLT 基礎鐵件')return k+'　'+(p.name||'');const d=(typeof LPI!=='undefined'&&LPI[p.id])||{};return k+(d.no?'　'+d.no:'')}}return k}
@@ -1089,7 +1091,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(hov){scene.remove(hov);hov.geometry.dispose();hov=null}
     if(sc){const t=typ(sc.k),rg=S.mode==='joint'?region(sc.k,sc.i):null;
       let sp='';if(rg&&rg.ids.length>1){const m=(SPEC[sc.k]||[]).filter(([n,v,f])=>v&&Math.abs((f==='ts'?v*2:v)-rg.gap)<=8);sp=`　${gapText(rg)}${m.length&&rg.kind<2?'（'+m.map(x=>x[0]).join('／')+'）':''}　本區 ${rg.ids.length} 支`}
-      html=`<b>螺絲</b> ${esc(t.eu?'Eurotec '+t.spec+(t.hw?'（'+t.k+'）':''):t.ro?scName(t)+'（接頭 UVT60215）':t.k)}${sp}<small>點一下：${S.mode==='joint'?'選這一區（結合部）':'選整個規格'}</small>`;
+      html=`<b>螺絲</b> ${esc(t.eu?'Eurotec '+t.spec+(t.hw?'（'+t.k+'）':''):t.ro?scName(t)+'（接頭 UVT60215）':t.k)}${sp}<small>點一下：${window.__instMode&&__instMode()?'選這一排':S.mode==='joint'?'選這一區（結合部）':'選整個規格'}</small>`;
       const P=S.data.p[sc.k],i=sc.i;hov=new THREE.Mesh(new THREE.SphereGeometry(Math.max(t.L/20,2),12,8),new THREE.MeshBasicMaterial({color:'#00e07a',transparent:true,opacity:.6,depthTest:false}));
       trueSize(hov,Math.max(t.L/20,2),t.hd/20*1.3,[1,1,1]);hov.position.set(P[i*6]/10-1718.419,P[i*6+1]/10-1775.155,P[i*6+2]/10);hov.renderOrder=13;scene.add(hov)}
     else{const h=hitSolid(px,py,w,hh);if(h)html=`<b>${esc(solidName(h.k,h.o))}</b><small>點一下：選這個構件</small>`}
@@ -1100,7 +1102,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   canvas.addEventListener('pointerleave',hovClear);canvas.addEventListener('pointerdown',()=>{if(tip)tip.hidden=true});
 
   canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
-  canvas.addEventListener('pointerup',e=>{if(!down||!S.data||e.button>0)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;const touch=e.pointerType!=='mouse';if(mv>(touch?14:6)||dt>(touch?900:700))return;
+  canvas.addEventListener('pointerup',e=>{if(!down||!S.data||e.button>0||(window.__instMode&&__instMode()))return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;const touch=e.pointerType!=='mouse';if(mv>(touch?14:6)||dt>(touch?900:700))return;
     // 螺絲很細，改用螢幕距離挑最近的一支（滑鼠 14 px、手指 30 px 內）
     const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,w=r.width,hh=r.height,vv=new THREE.Vector3();let best=null;
     for(const t of S.data.types){if(!S.on[t.k])continue;const P=S.data.p[t.k];for(let i=0;i<P.length;i+=6){vv.set(P[i]/10-1718.419,P[i+1]/10-1775.155,P[i+2]/10);const dc=vv.distanceTo(cam.position);vv.project(cam);if(vv.z>1)continue;
@@ -1207,7 +1209,12 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     for(let t=0;t<I.length/3;t++){if(seen.has(t))continue;const v=I[t*3]*3;if(P[v]<lo[0]||P[v]>hi[0]||P[v+1]<lo[1]||P[v+1]>hi[1]||P[v+2]<lo[2]||P[v+2]>hi[2])continue;
       const p=compPiece(k,t);p.tris.forEach(u=>seen.add(u));if([0,1,2].every(c=>p.bmin[c]>=lo[c]&&p.bmax[c]<=hi[c]))for(const u of p.tris)o.push(u)}return g._frame=o}
   window.frameShow=on=>{window.__frameOff=!on;if(on)FRAME.k.forEach(k=>{if(G[k])G[k].vis=true});else if(selList().some(x=>FRAME.k.includes(x.k)))clearPick();FRAME.k.forEach(k=>G[k]&&rebuildGroup(k));syncEyes();apply()};
-  function subTris(k){const g=G[k],fr=window.__frameOff&&FRAME.k.includes(k)?frameTris(k):null;if(!g.subOff||!g.subOff.size)return fr;
+  // 欄杆扶手（使用者 12/31：不在合約內，預設關閉）：構件種類是「欄杆」的，加上只接在欄杆上的基座、螺栓、焊道等附件
+  window.__railOff=true;
+  window.isRail=x=>{const M=window.__steel.D.mem,q=i=>M[i][1]==='欄杆';return x[1]>=0?q(x[1]):(x[6]||[]).some(q)};
+  function railTris(k){const g=G[k],S=window.__steel;if(!S||!S.IX[k])return [];if(g._rail)return g._rail;const {e,t}=S.IX[k],o=[];e.forEach((x,j)=>{if(isRail(x))for(let u=t[j];u<t[j]+x[0];u++)o.push(u)});return g._rail=o}
+  window.railShow=on=>{window.__railOff=!on;if(on)FRAME.k.forEach(k=>{if(G[k])G[k].vis=true});else if(selList().some(x=>FRAME.k.includes(x.k)))clearPick();FRAME.k.forEach(k=>G[k]&&rebuildGroup(k));syncEyes();apply()};
+  function subTris(k){const g=G[k];let fr=window.__frameOff&&FRAME.k.includes(k)?frameTris(k):null;if(window.__railOff&&FRAME.k.includes(k)){const q=railTris(k);if(q.length)fr=(fr||[]).concat(q)}if(!g.subOff||!g.subOff.size)return fr;
     const s=[];hwList(k).forEach(x=>{if(g.subOff.has(x.id))for(const t of x.p.tris)s.push(t)});return s}
   const _rebuild=rebuildGroup;rebuildGroup=function(k){const g=G[k];if(!g||!g.mesh)return;const off=subTris(k),H=HID[k];
     if(off){const u=new Set(H||[]);off.forEach(t=>u.add(t));HID[k]=u;_rebuild(k);if(H)HID[k]=H;else delete HID[k]}else _rebuild(k);
@@ -1227,6 +1234,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(hw.id&&g.subOff&&g.subOff.delete(hw.id))ch=true;
     x.forEach(({p})=>{if(p._hid){p._hid=false;ch=true}if(p.comp&&HID[k]&&HID[k].has(p.tris[0])){const H=HID[k],n=H._n;p.tris.forEach(t=>H.delete(t));H._n=Math.max(0,(n||1)-1);if(!H.size)delete HID[k];ch=true}});
     if(ch){rebuildGroup(k);syncEyes();apply()}}
+  window.hwListOf=hwList;
   function hwGo(i){const L=hw.L;hw.i=(i+L.length)%L.length;hwAllOff();hwShow([L[hw.i]]);hw.busy=true;pick(hw.k,L[hw.i].p,false);seeThru(overlay);hw.busy=false;ACT.zoom();hwBar()}
   function hwBar(){const b=$('hwnav'),p=hw.L[hw.i].p;b.innerHTML=`<div><b>${esc(hw.nm)}</b>　${hw.all?'全部 '+hw.L.length+' 件':'第 <b>'+(hw.i+1)+'</b>／'+hw.L.length+' 件'}${!hw.all&&p.name?'　'+esc(p.name):''}</div><div class="bt"><button data-h="-1">◀ 上一件</button><button data-h="1">下一件 ▶</button><button data-h="all">看全部</button><button data-h="x" aria-label="關閉">×</button></div>`;b.hidden=false;
     b.querySelectorAll('[data-h]').forEach(q=>q.onclick=()=>{const v=q.dataset.h;if(v==='x')hwClose();else if(v==='all')hwAllGo();else{const st=hw.all?(v==='1'?0:-1):hw.i+ +v;hw.all=false;hwGo(st)}})}
@@ -1963,9 +1971,11 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
   const byPart=no=>KS.map(k=>[k,IX[k].e.reduce((a,x,j)=>{if(x[3]===no||x[3].split('／').includes(no))a.push(j);return a},[])]).filter(x=>x[1].length);
   let whole=null,autoFrame=false;   // autoFrame：3F 鋼架是搜尋時自動打開的，按全部顯示要關回去
   const _fs=window.frameShow;if(_fs)window.frameShow=on=>{autoFrame=false;_fs(on)};
-  {const b=$('reset');if(b)b.addEventListener('click',()=>{if(autoFrame)frameShow(false)})}
+  let autoRail=false;const _rs=window.railShow;if(_rs)window.railShow=on=>{autoRail=false;_rs(on)};   // 用編號搜尋欄杆時自動打開，按全部顯示要關回去
+  {const b=$('reset');if(b)b.addEventListener('click',()=>{if(autoFrame)frameShow(false);if(autoRail)railShow(false)})}
   function choose(L,w){   // L＝[[類別,[第幾件…]]…]；要看的件若被關掉或隱藏就先叫回來
-    let frame=false;const ch=new Set();L.forEach(([k,js])=>{const g=G[k],{t,e}=IX[k];if(!g.vis){g.vis=true;ch.add(k)}
+    let frame=false;const ch=new Set();if(window.__railOff&&L.some(([k,js])=>js.some(j=>isRail(IX[k].e[j])))){railShow(true);autoRail=true}
+    L.forEach(([k,js])=>{const g=G[k],{t,e}=IX[k];if(!g.vis){g.vis=true;ch.add(k)}
       const F=window.__frameOff?new Set(frameTrisOf(k)):null;js.forEach(j=>{if(F&&F.has(t[j]))frame=true;const H=HID[k];if(H&&H.has(t[j])){for(let u=t[j];u<t[j]+e[j][0];u++)H.delete(u);H._n=Math.max(1,(H._n||1)-1);if(!H.size)delete HID[k];ch.add(k)}})});
     if(frame&&window.frameShow){frameShow(true);autoFrame=true}ch.forEach(rebuildGroup);if(ch.size){syncEyes();apply();layerSync()}
     clearPick();whole=w;const was=new Set(scene.children);const Q=L.map(([k,js])=>[k,mk(k,js)]).sort((a,b)=>a[1].tris.length-b[1].tris.length);Q.forEach(([k,p])=>addPick(k,p));
@@ -2043,7 +2053,7 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     try{const r=await fetch(STEEL_FILE);if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
       for(const k of KS){const g=G[k];if(!g)throw new Error('模型沒有「'+k+'」');const e=d.g[k],nt=g.fullIdx.length/3;if(e.reduce((a,x)=>a+x[0],0)!==nt)throw new Error('「'+k+'」與模型版本不符');
         const own=new Int16Array(nt),t=[];let o=0;e.forEach((x,j)=>{t.push(o);own.fill(j,o,o+x[0]);o+=x[0]});IX[k]={e,t,own}}
-      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steelReady=true}
+      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steel={D,IX};KS.forEach(rebuildGroup);window.__steelReady=true}
     catch(e){KS.forEach(k=>delete IX[k]);if(n<2){setTimeout(()=>load(n+1),4000);return}console.warn('鋼構編號載入失敗：'+e.message);const b=$('stbox');if(b){b.hidden=false;b.textContent='鋼構編號資料下載失敗，重新整理再試。'}}})(0);
 })();
 </script>
@@ -2060,7 +2070,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
   const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
   const uid=()=>Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,8).padEnd(6,'0');
   const PCS=LP.pieces.filter(p=>!String(p.unmatched||'').startsWith('小件'));   // 7 個小物件不是板材，不列入
-  const OKID=new Set(PCS.map(p=>p.id)), nameOf=id=>(LPI[id]&&LPI[id].no)||((LPI[id]&&LPI[id].cat)||'木構件')+'（無原廠編號）';
+  const OKID=new Set(PCS.map(p=>p.id)), nameOf=id=>ofKey(id)!=='wood'?(item(id)||{name:ofKey(id)==='steel'?id.slice(2).replace(/-+$/,'').replace(/-\d+$/,''):ofKey(id)==='iron'?'鐵件':'螺絲'}).name:(LPI[id]&&LPI[id].no)||((LPI[id]&&LPI[id].cat)||'木構件')+'（無原廠編號）';
 
   // ---- 資料：S＝伺服器內容；Q＝還沒上傳的異動（存在這台裝置，連線後自動補傳）；V＝畫面用的合併結果 ----
   let S={pieces:{},notes:{}}, V=S, Q=LS.get('huxiInstQ')||[], loaded=false, live=false, busy=false, err='';
@@ -2070,7 +2080,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
     if(val===null)delete o[ks[ks.length-1]];else o[ks[ks.length-1]]=val;return root}
   function setLive(path,val){S=put(S,path,val);S.pieces=S.pieces||{};S.notes=S.notes||{}}
   function merge(){V=Q.length?JSON.parse(JSON.stringify(S)):S;Q.forEach(q=>{for(const k in q.p)if(k.startsWith('live/'))put(V,k.slice(5),q.p[k]&&{...q.p[k],at:q.c,wait:1})});V.pieces=V.pieces||{};V.notes=V.notes||{}}
-  function refresh(){merge();draw();if(showCol())recolor();tags()}
+  function refresh(){merge();draw();if(showCol())recolor();tags();if(window.__planRefresh)__planRefresh();if(m3!=='wood')paint()}
   const notesOf=id=>Object.entries(V.notes[id]||{}).sort((a,b)=>a[0]<b[0]?-1:1);
 
   // ---- 即時同步：頁面在背景時斷開，回來再接 ----
@@ -2117,6 +2127,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
 #pane-inst .ipg{display:grid;grid-template-columns:minmax(0,1fr) 72px 62px;gap:4px 10px;align-items:center;font-size:13px;margin-top:8px}#pane-inst .ipg span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
 #pane-inst .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#pane-inst .btn{min-height:36px;padding:5px 12px}#pane-inst .go{background:#24734a;border-color:#24734a;color:#fff;font-weight:600}
 #pane-inst input:not([type=checkbox]),#pane-inst textarea{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-width:0}
+#iMode{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}#iMode button{font:inherit;font-weight:600;min-height:52px;padding:4px 2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;line-height:1.35}#iMode button[aria-pressed="true"]{background:#24734a;border-color:#24734a;color:#fff}#iMode small{display:block;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}#pane-inst select{min-height:36px;max-width:100%;font-size:16px;flex:1 1 150px;min-width:0}
 #pane-inst textarea{width:100%;min-height:60px;resize:vertical;display:block;margin-top:8px}#pane-inst label{font-size:13.5px}#pane-inst .e{color:var(--warn);font-size:13px;margin-top:6px}
 .inote{border-top:1px solid var(--line);padding:6px 0;font-size:13.5px;overflow-wrap:anywhere;white-space:pre-wrap}.inote small{display:block;color:var(--mute);font-size:12px;white-space:normal}
 #pane-inst .ilk{font:inherit;font-weight:600;border:0;background:none;padding:4px 0;color:var(--accent);cursor:pointer;text-align:left}
@@ -2125,18 +2136,85 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
   const tabs=document.querySelector('.tabs'),tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.tab='inst';tb.setAttribute('aria-selected','false');tb.textContent='安裝紀錄';
   tb.onclick=()=>{showTab('inst');try{history.replaceState(null,'','#inst')}catch(e){}};tabs.querySelector('[data-tab="layers"]').after(tb);
   const pane=document.createElement('div');pane.className='pane';pane.id='pane-inst';pane.setAttribute('role','tabpanel');pane.hidden=true;$('pane-layers').after(pane);
-  pane.innerHTML='<div class="box" id="iSel"></div><div class="box" id="iMe"></div><div class="box" id="iPg"></div><div class="box" id="iNt"></div>';
-  let color=true,multi=false,shown=false;const showCol=()=>shown&&color&&ready3d;
+  pane.innerHTML='<div id="iMode" role="group" aria-label="要標記的種類"></div><div class="box" id="iSel"></div><div class="box" id="iMe"></div><div class="box" id="iPg"></div><div class="box" id="iNt"></div>';
+  let color=true,multi=false,shown=false;const showCol=()=>shown&&color&&ready3d&&mode==='wood';
   window.__instMulti=()=>shown&&multi;
-  const _pc=pieceColor;pieceColor=(k,p)=>showCol()?hexRgb(V.pieces[p.id]?OK:TODO):_pc(k,p);
-  const _st=showTab;showTab=function(t){_st(t);const on=t==='inst'||(shown&&t==='props');if(on!==shown){shown=on;if(ready3d)recolor();tags()}if(t==='inst')draw()};
-  const curIds=()=>(window.selList?selList():[]).filter(x=>x.p.id&&OKID.has(x.p.id)).map(x=>x.p.id);
 
-  function draw(){if(pane.hidden)return;drawMe();drawSel();drawPg();drawNt()}
+  // ==== 鋼構、鐵件、螺絲（2026-12-31）：和板片共用同一個資料庫，編號補到 36 字元 ====
+  // s-構件編號-第幾支、h-類別_中心座標cm（基礎鐵件用鐵件編號）、w-型號_該排中心座標mm。螺絲一排（或一片鐵件的孔位）算一筆
+  const MODES=[['wood','板片'],['steel','鋼構'],['iron','鐵件'],['screw','螺絲']],UNIT={wood:'片',steel:'支',iron:'件',screw:'排'},
+    IRON=[['CLT 基礎鐵件','FI'],['基準板','BP'],['化學毛栓','CB'],['抗拉五金 Hold Down','HD'],['開槽鋼板','PD'],['角托架','AB'],['牆面鋼板','TP'],['接頭','CN']],
+    ILAB={'化學毛栓':'化學螺栓','抗拉五金 Hold Down':'抗拉 L 型件','開槽鋼板':'抗拉件墊板','角托架':'角片','牆面鋼板':'拉力連接板'};
+  let mode='wood',m3='wood',want='',filt='',PICK=new Set(),hlM=[],dnM=[],scOn=null,frOn=false;const REG={};
+  const pad=s=>s.padEnd(36,'-').slice(0,36),skey=(no,i)=>pad('s-'+no+'-'+i),ofKey=id=>id.length===36&&{s:'steel',h:'iron',w:'screw'}[id[1]==='-'?id[0]:'']||'wood';
+  const item=id=>{const r=REG[ofKey(id)];return r&&r.by[id]},done=()=>mode==='screw'?'已鎖好':'已安裝';
+  const ORD=['H 型鋼柱','H 型鋼梁','方管構件','梯段',...IRON.map(x=>ILAB[x[0]]||x[0])],ord=x=>{const i=ORD.indexOf(x);return i<0?99:i};
+  function reg(m,L){L.forEach(x=>x.c=[0,1,2].map(q=>(x.a[q]+x.b[q])/2));
+    L.sort((p,q)=>Math.floor(p.c[2]/350)-Math.floor(q.c[2]/350)||Math.floor(p.c[1]/250)-Math.floor(q.c[1]/250)||p.c[0]-q.c[0]);   // 由下往上、由南往北、由西往東
+    const by={};L.forEach(x=>by[x.key]=x);REG[m]={L,by,subs:[...new Set(L.map(x=>x.sub))].sort((p,q)=>ord(p)-ord(q)||p.localeCompare(q,'zh-Hant',{numeric:true}))}}
+  const BUILD={
+    steel(){const S=window.__steel,by={};STEEL.forEach(k=>{const {e,t}=S.IX[k],I=G[k].fullIdx,P=G[k].mesh.geometry.attributes.position.array;e.forEach((x,j)=>{if(x[1]<0||isRail(x))return;const m=S.D.mem[x[1]],key=skey(m[0],x[2]);
+        const o=by[key]=by[key]||{key,name:m[0]+(m[4]>1?`（第 ${x[2]+1} 支）`:''),sub:m[1],a:[1e9,1e9,1e9],b:[-1e9,-1e9,-1e9],tr:{}};(o.tr[k]=o.tr[k]||[]).push([t[j],t[j]+x[0]]);
+        for(let u=t[j]*3;u<(t[j]+x[0])*3;u++)for(let q=0;q<3;q++){const v=P[I[u]*3+q];if(v<o.a[q])o.a[q]=v;if(v>o.b[q])o.b[q]=v}})});reg('steel',Object.values(by))},
+    iron(){const L=[];IRON.forEach(([k,c])=>{if(!G[k]||!G[k].mesh)return;hwListOf(k).forEach(x=>{const p=x.p,m=[0,1,2].map(q=>Math.round((p.bmin[q]+p.bmax[q])/2)).join('_'),lab=ILAB[k]||k;
+        L.push({key:pad('h-'+c+'_'+(p.name||m)),name:p.name?'基礎鐵件 '+p.name:(hwShort(x.id)||lab),sub:lab,a:p.bmin,b:p.bmax,p,tr:{[k]:p.tris?p.tris.map(t=>[t,t+1]):[[p.t0,p.t1]]}})})});reg('iron',L)},
+    screw(){const S=SCREW,L=[];S.data.types.forEach(t=>{if(t.line===S.LINES[5])return;const c=t.k.replace(/\s*(斜孔|直孔|圓孔|LBS|VGS)$/,(_,z)=>({斜孔:'a',直孔:'b',圓孔:'c',LBS:'l',VGS:'v'})[z]);
+        S.data.g[t.k].forEach((r,j)=>{const [a,b]=S.bbox(t.k,r[5]),R=S.region(t.k,r[5][0]);L.push({key:pad('w-'+c+'_'+[0,1,2].map(q=>Math.round((a[q]+b[q])/2)).join('_')),name:(t.spec||t.k)+'　'+r[5].length+' 支',more:[t.line,t.eu||t.ro,t.hw?'鎖在 '+(t.eu&&t.k.split(' ')[0]!==t.eu?t.k.split(' ')[0]:t.k.split(' ')[0])+' 上':'',S.gapText(R)].filter(Boolean).join('　'),
+          sub:(t.spec||t.k)+'　'+t.line,n:r[5].length,k:t.k,j,ids:r[5],a:[0,1,2].map(q=>S.toCm(a[q],q)),b:[0,1,2].map(q=>S.toCm(b[q],q))})})});reg('screw',L)}};
+  const till=(f,ms)=>new Promise((ok,no)=>{const t0=Date.now();(function w(){if(f())ok();else if(Date.now()-t0>ms)no(new Error());else setTimeout(w,200)})()});
+  async function ensure(m){if(m==='wood'||REG[m])return;
+    await till(()=>ready3d&&(m==='steel'?window.__steel:m==='iron'?window.__hwReady:true),60000);if(m==='screw')await SCREW.load();if(!REG[m])BUILD[m]()}
+  async function setMode(m){want=m;try{await ensure(m)}catch(e){if(want===m){err=MODES.find(x=>x[0]===m)[1]+'資料還沒載入，請檢查網路後再試一次。';draw()}return}
+    if(want!==m||mode===m)return;clearPick();mode=m;filt='';err='';sync3d();draw();tags()}
+
+  // ---- 3D：標記鋼構、鐵件、螺絲時，其他東西變淡，也只點得到這一類 ----
+  const cats=()=>m3==='steel'?STEEL:m3==='iron'?IRON.map(x=>x[0]):[];
+  window.__instMode=()=>m3!=='wood';window.__instCats=()=>m3==='wood'?null:cats();
+  function sync3d(){if(!ready3d)return;const to=shown?mode:'wood';if(to===m3){if(to==='wood')recolor();else paint();return}
+    if(m3==='screw'){scTint(false);SCREW.data.types.forEach(t=>SCREW.on[t.k]=!!(scOn&&scOn[t.k]));SCREW.apply()}
+    if(m3==='steel'&&frOn){frOn=false;frameShow(false)}   // 3F 樓版上的方管構架預設關閉，標記時自己打開的，離開要關回去
+    m3=to;
+    if(m3==='screw'){scOn={...SCREW.on};SCREW.data.types.forEach(t=>SCREW.on[t.k]=t.line!==SCREW.LINES[5]);SCREW.apply()}
+    recolor();refilter();for(const k in G){const e=G[k].edge;if(e)e.visible=true}apply();paint()}
+  const _ap=apply;apply=function(){_ap();if(m3==='wood'||!ready3d)return;const T=cats();for(const k in G){const g=G[k];if(!g.mesh)continue;const m=g.mesh.material,on=T.includes(k);
+      if(on){g.mesh.visible=true;m.transparent=false;m.opacity=1;m.depthWrite=true}else{m.transparent=true;m.opacity=.12;m.depthWrite=false}m.needsUpdate=true;
+      g.mesh.children.forEach(c=>{if(c.isLineSegments)c.visible=on})}};
+  const _rf=refilter;refilter=function(){_rf();if(m3!=='wood')TIMBER.forEach(k=>{const m=G[k].mesh;if(m&&m.children[0])m.children[0].visible=false})};
+  const wipe=L=>{L.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});L.length=0};
+  function meshOf(L,col,top){const by={},out=[];L.forEach(x=>{for(const k in x.tr)(by[k]=by[k]||[]).push(...x.tr[k])});
+    for(const k in by){const I=G[k].fullIdx;let n=0;by[k].forEach(r=>n+=r[1]-r[0]);const ix=new Uint32Array(n*3);let o=0;by[k].forEach(r=>{ix.set(I.subarray(r[0]*3,r[1]*3),o);o+=(r[1]-r[0])*3});
+      const g=new THREE.BufferGeometry();g.setAttribute('position',G[k].mesh.geometry.attributes.position);g.setIndex(new THREE.BufferAttribute(ix,1));
+      const f=top?-3:-1,m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:col,flatShading:true,side:THREE.DoubleSide,shininess:0,specular:0,polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:f}));m.raycast=()=>{};scene.add(m);if(top)seeThru(m);out.push(m)}return out}
+  const SCD=new THREE.Color('#35c46f'),SCT=new THREE.Color('#ffc23d'),WH=new THREE.Color('#ffffff');
+  function scTint(on){const V1=V.pieces;SCREW.data.types.forEach(t=>{const ms=SCREW.mesh[t.k];if(!ms)return;const c=new Array(t.n).fill(on?SCT:WH);if(on)REG.screw.L.forEach(x=>{if(x.k===t.k&&color&&V1[x.key])x.ids.forEach(i=>c[i]=SCD)});
+      ms.forEach(m=>{const first=!m.instanceColor;for(let i=0;i<t.n;i++)m.setColorAt(i,c[i]);m.instanceColor.needsUpdate=true;m.material.color.set(on?'#ffffff':SCREW.LCOL[t.line]||'#888');if(first)m.material.needsUpdate=true})})}
+  function paint(){wipe(dnM);wipe(hlM);if(m3==='wood'){SCREW.regMesh(null);requestRender();return}
+    if(m3==='screw'){scTint(true);const L=[...PICK].map(item).filter(Boolean);SCREW.regMesh(L.length?L.flatMap(x=>x.ids.map(i=>[x.k,i])):null,'#ff6a3d','#c93a10')}
+    else{const L=REG[m3].L;if(color)dnM=meshOf(L.filter(x=>V.pieces[x.key]&&!(window.__frameOff&&isFr(x))),OK);hlM=meshOf([...PICK].map(item).filter(Boolean),'#e4572e',true)}
+    requestRender()}
+  function toggle(key,add){if(add){if(!PICK.delete(key))PICK.add(key)}else PICK=new Set(PICK.has(key)&&PICK.size===1?[]:[key]);paint();draw()}
+  window.__instTap=(e,ray)=>{const add=multi||e.ctrlKey||e.shiftKey||e.metaKey,r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tol=e.pointerType==='mouse'?14:30;let key=null;
+    if(m3==='screw'){const s=SCREW.nearScrew(px,py,r.width,r.height,tol),R=s&&SCREW.region(s.k,s.i);if(R){const x=REG.screw.L.find(x=>x.k===s.k&&x.j===R.j);key=x&&x.key}}
+    else{const T=cats().filter(k=>G[k].mesh),h=ray.intersectObjects(T.map(k=>G[k].mesh),false).find(h=>!window.secHidden||!secHidden(h.point));
+      if(h){const k=T.find(x=>G[x].mesh===h.object),g=G[k];if(g.visList){const p=pieceAt(g,h.faceIndex),x=REG[m3].L.find(x=>x.p===p);key=x&&x.key}
+        else{const t=g.triMap?g.triMap[h.faceIndex]:h.faceIndex,x=REG[m3].L.find(x=>x.tr[k]&&x.tr[k].some(q=>t>=q[0]&&t<q[1]));key=x&&x.key;if(!key){err=!window.__railOff&&isRail(window.__steel.IX[k].e.find((x,j)=>{const o=window.__steel.IX[k].t[j];return t>=o&&t<o+x[0]}))?'欄杆扶手不在合約內，不用標記。':'這是小零件，請點它旁邊的主構件。';draw();return}}}
+      else{let best=tol;const v=new THREE.Vector3();REG[m3].L.forEach(x=>{v.set(...x.c).project(cam);if(v.z>1)return;const d=Math.hypot((v.x+1)/2*r.width-px,(1-v.y)/2*r.height-py);if(d<best){best=d;key=x.key}})}}
+    err='';if(key)toggle(key,add);else if(!add)clearPick()};
+  const isFr=x=>/^s-E2/.test(x.key),frame3=on=>{frOn=on;frameShow(on);paint();draw()};
+  const zoomTo=x=>frame(new THREE.Vector3(...x.a).addScalar(-60),new THREE.Vector3(...x.b).addScalar(60));
+  let at=-1;
+  function step(d){const L=REG[mode].L,n=L.length;if(PICK.size===1)at=L.findIndex(x=>PICK.has(x.key));for(let i=1;i<=n;i++){const j=((at+d*i)%n+n)%n,x=L[j];if((!filt||x.sub===filt)&&!(window.__frameOff&&isFr(x))&&!V.pieces[x.key]){at=j;PICK=new Set([x.key]);paint();draw();zoomTo(x);return}}err='這個範圍都標記完成了。';draw()}
+  const _pc=pieceColor;pieceColor=(k,p)=>showCol()?hexRgb(V.pieces[p.id]?OK:TODO):_pc(k,p);
+  const _st=showTab;showTab=function(t){_st(t);const on=t==='inst'||(shown&&t==='props');if(on!==shown){shown=on;if(!on&&PICK.size)PICK.clear();sync3d();tags()}if(t==='inst')draw()};
+  const curIds=()=>mode!=='wood'?[...PICK]:(window.selList?selList():[]).filter(x=>x.p.id&&OKID.has(x.p.id)).map(x=>x.p.id);
+
+  function draw(){if(pane.hidden)return;drawMode();drawMe();drawSel();drawPg();drawNt()}
   // 輸入中的內容不可被別人的更新洗掉：內容沒變就不重畫，重畫時保留欄位值與游標
   function html(id,h){const b=$(id);if(b._h===h)return false;const keep={},f=document.activeElement;b.querySelectorAll('input[id],textarea[id]').forEach(i=>{if(i.type!=='checkbox')keep[i.id]=[i.value,i.dataset.for]});
     const fid=f&&b.contains(f)&&f.id,ss=fid&&f.selectionStart;b._h=h;b.innerHTML=h;for(const i in keep){const n=$(i);if(n&&n.dataset.for===keep[i][1])n.value=keep[i][0]}
     if(fid&&$(fid)){$(fid).focus({preventScroll:true});try{$(fid).setSelectionRange(ss,ss)}catch(e){}}return true}
+  function drawMode(){const c=m=>{const L=m==='wood'?PCS.map(p=>p.id):REG[m]&&REG[m].L.map(x=>x.key);return L?L.filter(i=>V.pieces[i]).length+' / '+L.length:'&nbsp;'};
+    if(html('iMode',MODES.map(([m,n])=>`<button data-m="${m}" aria-pressed="${mode===m}">${n}<small>${c(m)}</small></button>`).join('')))$('iMode').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m))}
   function drawMe(){const st=Q.length?`<span class="b wait">${Q.length} 筆待上傳</span>`:live?'<span class="b ok">已同步</span>':loaded?'<span class="b wait">連線中斷，重新連線中</span>':'<span class="b wait">讀取中</span>';
     const h=(me?`<div class="r" style="margin-top:0"><span>填寫人：<b>${esc(me.name)}</b></span>${st}<button class="btn" id="iOut" style="margin-left:auto">換人／登出</button></div>`:
       `<h2>登入後才能填寫　${st}</h2><form id="iLog"><div class="r"><input id="iMail" data-for="" type="email" placeholder="Email" aria-label="Email" autocomplete="username" style="flex:1 1 100%"><input id="iName" data-for="" placeholder="姓名" aria-label="姓名" maxlength="20" autocomplete="name" style="flex:1 1 110px"><input id="iPw" data-for="" type="password" placeholder="密碼" aria-label="密碼" autocomplete="current-password" style="flex:1 1 130px"><button class="btn go">登入</button></div></form><div class="muted" style="margin-top:6px">帳號由管理者開設。姓名和註記會公開顯示，任何有網址的人都看得到；Email 不會顯示。</div>`)+
@@ -2148,13 +2226,15 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
         b.disabled=true;LS.set('huxiInstName',n);LS.set('huxiInstMail',a);const m=await login(a,n,w);if(m){b.disabled=false;err=m}draw();flush()}}}
   function drawSel(){const all=window.selList?selList():[],ids=curIds(),b=$('iSel'),one=ids.length===1&&ids[0];b._for=ids.join();
     const inn=ids.filter(i=>V.pieces[i]),out=ids.filter(i=>!V.pieces[i]);
-    let h=`<div class="r" style="margin:0 0 8px"><label><input type="checkbox" id="iMul"${multi?' checked':''}> 一次選多片（點一下加入，再點一下取消）</label></div>`;
-    if(!ids.length)h+=`<div class="muted">${all.length?'選到的不是木構板片，不能標記。':'在 3D 上點一片板片，就可以標記已安裝或寫註記。'}</div>`;
-    else{h+=`<h2>${one?esc(nameOf(one)):'已選 '+ids.length+' 片'}</h2>`;
-      if(one){const r=V.pieces[one];h+=r?`<div><span class="b ok">已安裝</span> ${esc(r.d)}　<span class="muted">${esc(r.by)} 登錄於 ${when(r.at)}${r.wait?'（待上傳）':''}</span></div>`:'<div><span class="b wait">未標記安裝</span></div>'}
-      else h+=`<div class="muted">已安裝 ${inn.length} 片，未標記 ${out.length} 片</div>`;
-      if(me){if(out.length)h+=`<div class="r"><label>安裝日期 <input type="date" id="iDate" data-for="${esc(b._for)}" max="${today()}" value="${LS.get('huxiInstDate')||today()}"></label><button class="btn go" id="iGo">標記${one?'':' '+out.length+' 片'}已安裝</button></div>`;
-        if(inn.length)h+=`<div class="r"><button class="btn" id="iUn">取消${one?'':' '+inn.length+' 片的'}已安裝標記</button></div>`}
+    let h=`<div class="r" style="margin:0 0 8px"><label><input type="checkbox" id="iMul"${multi?' checked':''}> 一次選多${UNIT[mode]}（點一下加入，再點一下取消）</label></div>`;
+    if(mode!=='wood')h+=`<div class="r" style="margin:0 0 8px"><select id="iFil" aria-label="只看哪一種"><option value="">全部種類</option>${REG[mode].subs.map(s=>`<option${s===filt?' selected':''}>${esc(s)}</option>`).join('')}</select><button class="btn" id="iPrev">◀ 上一${UNIT[mode]}</button><button class="btn" id="iNext">下一${UNIT[mode]} ▶</button></div><div class="muted" style="margin:-2px 0 8px">上一${UNIT[mode]}、下一${UNIT[mode]}會跳到還沒標記的地方。</div>`;
+    if(mode==='steel')h+=`<div style="margin:0 0 8px"><label><input type="checkbox" id="iFr"${window.__frameOff?'':' checked'}> 顯示 3F 樓版上的方管構架（${REG.steel.L.filter(isFr).length} 支）</label></div>`;
+    if(!ids.length)h+=`<div class="muted">${mode==='screw'?'在 3D 上點螺絲，會選到同一排（鎖在鐵件上的，一片鐵件算一排），再標記已鎖好。':mode!=='wood'?'在 3D 上點'+(mode==='steel'?'一支鋼構':'一件鐵件')+'，就可以標記已安裝或寫註記。':all.length?'選到的不是木構板片。要標記鋼構、鐵件或螺絲，請先按上面的按鈕。':'在 3D 上點一片板片，就可以標記已安裝或寫註記。'}</div>`;
+    else{h+=`<h2>${one?esc(nameOf(one)):'已選 '+ids.length+' '+UNIT[mode]+(mode==='screw'?'，共 '+ids.reduce((s,i)=>s+item(i).n,0)+' 支':'')}</h2>`;if(one&&mode!=='wood')h+=`<div class="muted" style="margin:-6px 0 4px">${esc(item(one).more||item(one).sub)}</div>`;
+      if(one){const r=V.pieces[one];h+=r?`<div><span class="b ok">${done()}</span> ${esc(r.d)}　<span class="muted">${esc(r.by)} 登錄於 ${when(r.at)}${r.wait?'（待上傳）':''}</span></div>`:'<div><span class="b wait">還沒標記</span></div>'}
+      else h+=`<div class="muted">${done()} ${inn.length} ${UNIT[mode]}，還沒標記 ${out.length} ${UNIT[mode]}</div>`;
+      if(me){if(out.length)h+=`<div class="r"><label>${mode==='screw'?'完成':'安裝'}日期 <input type="date" id="iDate" data-for="${esc(b._for)}" max="${today()}" value="${LS.get('huxiInstDate')||today()}"></label><button class="btn go" id="iGo">標記${one?'':' '+out.length+' '+UNIT[mode]}${done()}</button></div>`;
+        if(inn.length)h+=`<div class="r"><button class="btn" id="iUn">取消${one?'':' '+inn.length+' '+UNIT[mode]+'的'}${done()}標記</button></div>`}
       else h+='<div class="muted" style="margin-top:6px">要標記或寫註記，請先在下面登入。</div>';
       if(one){notesOf(one).forEach(([n,x])=>h+=`<div class="inote" style="margin-top:8px">${esc(x.t)}<small>${esc(x.by)}　${when(x.at)}${x.wait?'（待上傳）':''}${me?` <button class="btn" data-dn="${esc(n)}" style="min-height:26px;padding:0 8px;font-size:12px">刪除</button>`:''}</small></div>`);
         if(me)h+=`<textarea id="iTx" data-for="${esc(b._for)}" maxlength="500" placeholder="寫註記，例如：板邊碰損、孔位不合" aria-label="註記"></textarea><div class="r"><button class="btn" id="iAdd">加入註記</button></div>`}
@@ -2162,43 +2242,156 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
     if(!html('iSel',h))return;
     $('iMul').onchange=e=>{multi=e.target.checked};
     const on=(i,f)=>{const x=$(i);if(x)x.onclick=f};
-    on('iClr',()=>clearPick());
+    on('iClr',()=>clearPick());on('iPrev',()=>step(-1));on('iNext',()=>step(1));if($('iFr'))$('iFr').onchange=e=>{clearPick();frame3(e.target.checked)};if($('iFil'))$('iFil').onchange=e=>{filt=e.target.value;at=-1;step(1)};
     on('iGo',()=>{const d=$('iDate').value;if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>today()){err='安裝日期不對，不能是未來的日期。';draw();return}LS.set('huxiInstDate',d===today()?null:d);mark(out,d);if(!one)clearPick()});
     on('iUn',()=>unmark(inn));
     on('iAdd',()=>{const t=$('iTx').value.trim();if(!t)return;$('iTx').value='';addNote(one,t)});
     b.querySelectorAll('[data-dn]').forEach(x=>x.onclick=()=>delNote(one,x.dataset.dn))}
-  function drawPg(){const cats=TIMBER.map(k=>{const L=PCS.filter(p=>p.cat===k);return [k,L.filter(p=>V.pieces[p.id]).length,L.length]}).filter(x=>x[2]);
-    const n=cats.reduce((s,x)=>s+x[1],0),pct=(a,b)=>b?(a/b*100).toFixed(1):0,bar=(a,b)=>`<div class="bar"><i style="width:${pct(a,b)}%"></i></div>`;
-    const h=`<h2>進度：已安裝 ${n} / ${PCS.length} 片（${pct(n,PCS.length)}%）</h2>${bar(n,PCS.length)}<div class="ipg">${cats.map(([k,a,b])=>`<span>${esc(k)}</span>${bar(a,b)}<span>${a} / ${b}</span>`).join('')}</div>
-      <div class="r"><label><input type="checkbox" id="iCol"${color?' checked':''}> 3D 上色：<span class="sw" style="display:inline-block;background:${OK}"></span> 已安裝　<span class="sw" style="display:inline-block;background:${TODO}"></span> 未標記</label></div>
+  function drawPg(){const all=mode==='wood'?PCS.map(p=>({key:p.id,sub:p.cat})):REG[mode].L,cats=(mode==='wood'?TIMBER:REG[mode].subs).map(k=>{const L=all.filter(p=>p.sub===k);return [k,L.filter(p=>V.pieces[p.key]).length,L.length]}).filter(x=>x[2]);
+    const N=all.length,u=UNIT[mode],w=done(),q=mode==='screw'?all.filter(x=>V.pieces[x.key]).reduce((s,x)=>s+x.n,0).toLocaleString()+' / '+all.reduce((s,x)=>s+x.n,0).toLocaleString()+' 支':'',tc=mode==='wood'?TODO:mode==='screw'?'#ffc23d':'#c3c9d6',n=cats.reduce((s,x)=>s+x[1],0),pct=(a,b)=>b?(a/b*100).toFixed(1):0,bar=(a,b)=>`<div class="bar"><i style="width:${pct(a,b)}%"></i></div>`;
+    const h=`<h2>${MODES.find(x=>x[0]===mode)[1]}進度：${w} ${n} / ${N} ${u}（${pct(n,N)}%）</h2>${q?`<div class="muted" style="margin:-6px 0 6px">${q}</div>`:''}${bar(n,N)}<div class="ipg">${cats.map(([k,a,b])=>`<span>${esc(k)}</span>${bar(a,b)}<span>${a} / ${b}</span>`).join('')}</div>
+      <div class="r"><label><input type="checkbox" id="iCol"${color?' checked':''}> 3D 上色：<span class="sw" style="display:inline-block;background:${OK}"></span> ${w}　<span class="sw" style="display:inline-block;background:${tc}"></span> 還沒標記</label></div>
       <div class="r"><button class="btn" id="iCsv">下載清單（CSV，可用 Excel 開）</button></div>`;
-    if(!html('iPg',h))return;$('iCol').onchange=e=>{color=e.target.checked;recolor()};$('iCsv').onclick=csv}
-  function drawNt(){const L=[];for(const id in V.notes)if(OKID.has(id))notesOf(id).forEach(([n,x])=>L.push([n,id,x]));L.sort((a,b)=>a[0]<b[0]?1:-1);
+    if(!html('iPg',h))return;$('iCol').onchange=e=>{color=e.target.checked;recolor();if(m3!=='wood')paint()};$('iCsv').onclick=csv}
+  function drawNt(){const L=[];for(const id in V.notes)if(OKID.has(id)||ofKey(id)!=='wood')notesOf(id).forEach(([n,x])=>L.push([n,id,x]));L.sort((a,b)=>a[0]<b[0]?1:-1);
     const h=`<h2>註記（${L.length}）</h2>`+(L.length?L.map(([n,id,x])=>`<div class="inote"><button class="ilk" data-go="${esc(id)}">${esc(nameOf(id))}</button>\n${esc(x.t)}<small>${esc(x.by)}　${when(x.at)}</small></div>`).join(''):'<div class="muted">還沒有註記。</div>');
     if(html('iNt',h))$('iNt').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goTo(b.dataset.go))}
-  function goTo(id){if(!ready3d)return;const r=findPiece(id);if(!r)return;if(!pieceVisible(r[1])){r[1]._hid=false;if(fBox||fPkg||seqMax<MOMAX)$('fclr').onclick();const q=$('seq');q.value=MOMAX;q.oninput()}G[r[0]].vis=true;syncEyes();pick(r[0],r[1],true)}
-  function csv(){const q=s=>{s=String(s==null?'':s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-    const rows=[['原廠編號','類別','已安裝','安裝日期','填寫人','註記']].concat(PCS.map(p=>{const r=V.pieces[p.id];return [nameOf(p.id),p.cat,r?'是':'',r&&r.d,r&&r.by,notesOf(p.id).map(x=>x[1].by+'：'+x[1].t).join('；')]}));
+  async function goTo(id){if(!ready3d)return;const m=ofKey(id);if(m!==mode)await setMode(m);if(mode!==m)return;if(m!=='wood'){const x=item(id);if(x){if(isFr(x)&&window.__frameOff)frame3(true);PICK=new Set([id]);paint();draw();zoomTo(x)}return}const r=findPiece(id);if(!r)return;if(!pieceVisible(r[1])){r[1]._hid=false;if(fBox||fPkg||seqMax<MOMAX)$('fclr').onclick();const q=$('seq');q.value=MOMAX;q.oninput()}G[r[0]].vis=true;syncEyes();pick(r[0],r[1],true)}
+  async function csv(){try{for(const m of ['steel','iron','screw'])await ensure(m)}catch(e){err='鋼構、鐵件或螺絲資料還沒載入，清單先不下載。請再試一次。';draw();return}
+    const q=s=>{s=String(s==null?'':s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+    const rows=[['種類','編號或規格','類別','中心位置（網站座標 cm）','已完成','日期','填寫人','註記']].concat([...PCS.map(p=>({id:p.id,cat:p.cat,g:'板片',c:''})),...['steel','iron','screw'].flatMap(m=>REG[m].L.map(x=>({id:x.key,cat:x.more||x.sub,g:MODES.find(y=>y[0]===m)[1],c:'X '+Math.round(x.c[0])+' Y '+Math.round(x.c[1])+' Z '+Math.round(x.c[2])})))].map(p=>{const r=V.pieces[p.id];return [p.g,nameOf(p.id),p.cat,p.c,r?'是':'',r&&r.d,r&&r.by,notesOf(p.id).map(x=>x[1].by+'：'+x[1].t).join('；')]}));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='湖西_安裝紀錄_'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 
   // ---- 3D 上的註記標籤（只在安裝紀錄分頁）----
   let tg=[];
   function tags(){tg.forEach(e=>e.remove());tg=[];if(!shown||!ready3d)return;
-    for(const id in V.notes){const n=notesOf(id).length,r=n&&OKID.has(id)&&findPiece(id);if(!r)continue;const p=r[1],e=document.createElement('button');e.className='instag';e.textContent='註'+(n>1?n:'');e.title=nameOf(id)+'：'+n+' 則註記';
-      e._p=new THREE.Vector3((p.bmin[0]+p.bmax[0])/2,(p.bmin[1]+p.bmax[1])/2,(p.bmin[2]+p.bmax[2])/2);e.onclick=()=>pick(r[0],p,false);labels.appendChild(e);tg.push(e)}
+    for(const id in V.notes){const n=notesOf(id).length,it=item(id),r=n&&(it?[0,{bmin:it.a,bmax:it.b}]:OKID.has(id)&&findPiece(id));if(!r)continue;const p=r[1],e=document.createElement('button');e.className='instag';e.textContent='註'+(n>1?n:'');e.title=nameOf(id)+'：'+n+' 則註記';
+      e._p=new THREE.Vector3((p.bmin[0]+p.bmax[0])/2,(p.bmin[1]+p.bmax[1])/2,(p.bmin[2]+p.bmax[2])/2);e.onclick=()=>it||mode!=='wood'?goTo(id):pick(r[0],p,false);labels.appendChild(e);tg.push(e)}
     requestRender()}
 
   // ---- 選取變動、屬性分頁的安裝狀態 ----
   const _pick=pick;pick=function(k,p,f){_pick(k,p,f);draw()};
-  const _clr=clearPick;clearPick=function(){_clr();draw()};
+  const _clr=clearPick;clearPick=function(){_clr();if(PICK.size){PICK.clear();if(m3!=='wood')paint()}draw()};
   const _add=window.addPick;if(_add)window.addPick=function(k,p){_add(k,p);draw()};
   const _show=showCard;showCard=function(k,p){_show(k,p);if(!p.id||!OKID.has(p.id))return;const r=V.pieces[p.id],n=notesOf(p.id),d=document.createElement('div');d.className='box';d.style.margin='10px 0 0';
     d.innerHTML=`<b>安裝紀錄</b>　${r?`<span class="b ok">已安裝</span> ${esc(r.d)}　<span class="muted">${esc(r.by)}</span>`:'<span class="b wait">未標記安裝</span>'}${n.map(x=>`<div class="inote">${esc(x[1].t)}<small>${esc(x[1].by)}　${when(x[1].at)}</small></div>`).join('')}<div style="margin-top:8px"><button class="btn">標記或寫註記</button></div>`;
     d.querySelector('button').onclick=()=>tb.onclick();$('card').querySelector('dl').before(d)};
-  if(window.__tour){const T=__tour.ST,i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['安裝紀錄','點一片板片，標記已安裝或寫註記，大家同步看得到。填寫前要先登入。\n綠色是已安裝。可以一次選多片。','inst',()=>tabs.querySelector('[data-tab="inst"]')])}
+  if(window.__tour){const T=__tour.ST,i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['安裝紀錄','先選板片、鋼構、鐵件或螺絲，再到 3D 上點，標記已安裝或寫註記，大家同步看得到。螺絲是一排一排點。\n填寫前要先登入。綠色是已完成。','inst',()=>tabs.querySelector('[data-tab="inst"]')])}
+  window.__inst={get V(){return V},get loaded(){return loaded},PCS,goTo,skey};   // 給「預定進度」分頁用
   merge();listen();
   if((location.hash||'').slice(1)==='inst')showTab('inst');
-  (async()=>{while(!ready3d)await new Promise(r=>setTimeout(r,200));if(shown)recolor();tags()})();
+  (async()=>{while(!ready3d)await new Promise(r=>setTimeout(r,200));if(shown)sync3d();tags();ensure('steel').then(draw).catch(()=>{});ensure('iron').then(()=>{draw();tags()}).catch(()=>{})})();
+})();
+</script>
+<script>
+// ==== 預定進度（2026-12-31）：把還沒裝的板片和主要鋼構排到每個工作天，對照「安裝紀錄」看超前或落後 ====
+// 要改排程只改 PLAN：start 第一個工作天、end 目標完成日、off 不施工的日子。
+// 每天分配的是「吊數」：板片和鋼構構件都是一件算一吊，平均分到每個工作天。start 以前就標記已安裝的板片不排。
+const PLAN={start:'2027-01-02',end:'2027-01-16',off:['2027-01-03','2027-01-10']};
+// 安裝順序：[階段, 分區, 構件]。順序＝先分層、再依 1～5 區、區內依 Stora Enso 安裝順序；屋頂板全部依 Stora Enso 順序。板片寫 id 前 8 碼，鋼構寫「構件編號|第幾支」
+const PLANSEQ=[[1,1,"8b31b35c 47ae493b 3a95d3d5 b78b8066 38b56e89 3f0be9c1 1c345eb2 dc7862a9 bc0f92bc 8cd86525 d19582bb 5b1a557b a45b17b6 3f0c2f4e 30deed59 a9ed15ff 627de500 d4ee9b69 bbf2ce8b af97a8c0 0c94920b 9552aca1 b5796ec4 a6f4fa41 3ed8b929 b3bdb1e7 af4b6b77 58199dc6 da6690f3 6bd401f4 a23362f8"],[1,2,"c4dbc998 9c022ee3 a64500cc fb4c586d bc2f718f cee02e63 de238115 ca1e2b42 d13d1986 2f5c61a2 c9649d28 d6cf4a97 78bb522a c8de4213 10669252"],[1,3,"825f4c7f 41200566 4e7634f1 bb012884 41de2aec 449541d8 7de4e1cc 969bdd5a 74f3db7a 9cbd33b8 412ca690 3b506430 49010f0f"],[1,4,"226d1434 906dba90 69a5040b 9f045e73 30064c02 c818ffda 95ff4a5c fdee5dfd 4af2c760 ce3fc4b8 13cabb59 4bdd4d35 ca73d474 c1794bb2 296561dd c20728da 3b8f33e2 816732a4 537109d8 386444da 93b5fdfd"],[1,5,"c2e43c5d 0b212202 16630115 b4a2bcd2 9fc6bc2e 2523ed91 8d6cecfd e3a81d9a ab928e47 7725ef3c 9cbdba2a 2a76b778 5c1ec1e4 efb5bf22 c40e9be3 b978870a c748be1b d3a6af34 2454d84b 4fcd6dee c888b1f1 74d0691d 84a8aea5 6cc3a8a5 886e10fb"],[2,1,"E1S1|0"],[2,2,"E1S3|0 E1S4|0 E1S5|0"],[2,3,"E1S2|0"],[2,5,"C4S1|0 E1S6|0 E1S7|0 E1S8|0"],[2,1,"G1X1|0"],[2,2,"G1X2|0 G1X5|0"],[2,3,"G1X3|0"],[2,4,"E1X1|0 E1X2|0 E1X3|0"],[2,5,"E4AS1|0 E4X4|0 E4X5|0 E4X6|0 E4X7|0 E4X8|0 G1X4|0 G2X1|0"],[3,1,"e6873d53 2036b634 62a53a90 33a316b1 041c87b3 61817ca3 0fc1b9be 8215b74f 54cd89ee 57399b8c 8faa2565 ab7300f5 2d990668 4fe983cc efed1b21 237a9ab6"],[3,2,"093804c9 18c484c2 4be3794b ea10a8b1 f80461f5 21c98533 c153d5c4 eef7d97f 3fa091bd 5bc181f7"],[3,3,"726a66e7 44ce52e9 1b1539d3 272a856a 7f7d7d54 059327cc 06a1bb2c 79cc259a 9bfe1260 793f1b0c"],[3,4,"b9757fee e5a9b281 958a4e48 99d22774"],[3,5,"1bd8d063 406f88cf a0d55abe 2d4e40fe 104a7256 d397e071 ef24096d 1c1006f0 e55f6b94 85f8f39d 007b5c23 c73d84da b4933514 6b05552e 2447898e cecb138e"],[4,4,"E2S1|0 E2S1|1 E2S1|2 E2S1|3 E2S1|4 E2S1|5"],[4,5,"E1S9|0"],[4,4,"E2AS1|0 E2AS2|0 E2AS3|0 E2X1|0 E2X2|0 E2X3|0 E2X4|0 E2X5|0 E2X6|0"],[5,1,"77a889dd 23af209b 3e39a13f df15c7de 214c5a62 8731fb5e 74e855ec af5a4638 aa584364 dea2e62c d8ab2dd5 7a39c3e6 67aad16e 0965f0be 46c0a5a0 f36c1ef0 08c10d8c 18097b79 631206b9 7f17d3dc 70fcfcb6 83db1d21 495f1f57 abc65ba8 34c8a028 d97ca559 7250427e e6692b56"],[5,2,"321b3421 747a1b0d 2eecd9e5 5ac7b8da ae87a711 7ce2d87e bd5dc7c7 7b1b0011 e59ad93e 43ac9205 754b9429 74661ad6 ea24e70d e20b8d30 11b8e7ca a698ab23 1b556d63"],[5,3,"4cdc74e0 080bd010 c8362d73 e5c7542b fcad0cca fa9929a9 fd850872 b76537b2 0769ded4 3598da20 b59668fa fe234045 7158c6f1 b5db2b3c 2ca3c63c 080b38c9 f4501521"],[5,5,"bfefc22c d344c107 2cf8c13a 8828a0b7 09d14223 bd5223b5 de7d2641 db3e30cc 6e6ee358 32165af3 60fe4a14 60a9bb76 cad80fa4 ca049683 e194dae9 9f54f8b3 a8b37678 40f11f91 dd5e37d2 88b71133 3cbb05be de174562 d54f5a61 0408f91e 10dcc53b 73453c37 cffac5d1 0c3d7fb6 158c614c 38b09916 d303f215 eebf52ed a68a7661 76f1fbe1"],[6,1,"G3X1|0 G3X2|0"],[6,2,"E4X1|0 E4X2|0 G3X1|1 G3X1|2"],[6,3,"E1X4|0 G3X1|3 G3X1|4"],[6,5,"E4AS2|0 E4X3|0 85dde53d a22ee4d2 106c8d32 2eaca511 e9194346 8ac67b3e 273ec275 19de22fa 1f56b73a 816a3677 eeecd277"],[7,1,"c434e4b6 c497a628 b70958df c995bfca ef55ddc6 003debc0 25fe3252 5785392b c973053f 22680acc 21cefe47 89996310 aa821058 5d8b72e8"],[7,2,"d4dd65bc 2d6b6d25 c89df819 83af4f8a 30f650b6 da2985b8"],[7,5,"4f62e2a6 d1a9921e"],[7,1,"82e2c1d5"],[7,2,"a8435b71 e7563eb8 38c922a1 163d583b 80b1598d"],[7,5,"d208256b fdfc08b4 f44c1fa3"],[7,3,"363b3b57 23f24114 448d99f3 e564997d 3e9dd534"],[7,2,"6fe05fb6 a009a288 331ef0a6 ab1a7715"],[7,5,"09b9aa96 0001cc15 cf737698 2b4dc712 e51d24ac 7dbdd77b"],[7,3,"841109e0 166970d8 a0660768 f9af9edd 412b0aa3 aad3367a c7dbb96d ac9dcaca 68452213 aba2c787"],[7,5,"b8e4b151 f0ee421c f6eb0d29 0ff4f088 2f0f757e 59da2de6 17c530a2 4dbf8873"]];
+(function plan(){
+  const I=window.__inst;if(!I||!LP)return;
+  const STG=['','2F 牆','3F 樓版下的鋼柱鋼梁','3F 樓版（含 A 梯木構）','3F 樓版上的方管構架','3F 牆','屋頂骨架','屋頂板'],ZN=['','南側','中段','西北翼末端','東翼','西北翼靠中庭'],WK='日一二三四五六';
+  const DAY='#f2b632',OK='#3f9a5f',LATE='#d0453a',PRE='#cfccc4',LAT='#6d6a64';
+  const full={};I.PCS.forEach(p=>full[p.id.slice(0,8)]=p.id);
+  const SEQ=[];PLANSEQ.forEach(([s,z,t])=>t.split(' ').forEach(i=>{const st=i.includes('|');if(st||full[i])SEQ.push({s,z,st,id:st?i:full[i]})}));
+  const rec=x=>I.V.pieces[x.st?I.skey(...x.id.split('|')):x.id];   // 這一件的安裝紀錄
+  const SID=new Set(SEQ.filter(x=>x.st).map(x=>x.id));
+  const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+  const wd=d=>new Date(d+'T00:00:00Z').getUTCDay(),md=d=>+d.slice(5,7)+'/'+ +d.slice(8),mdw=d=>md(d)+'（'+WK[wd(d)]+'）';
+  // 畫面上可以試算的日子：元旦（或第一個工作天）到目標日
+  const ALL=[];for(let t=Date.parse(PLAN.start<'2027-01-01'?PLAN.start:'2027-01-01');t<=Date.parse(PLAN.end);t+=864e5)ALL.push(new Date(t).toISOString().slice(0,10));
+  const base=()=>new Set(ALL.filter(d=>d>=PLAN.start&&!PLAN.off.includes(d)));
+  let work=base(),R=null,cur=null,on=false,hide=true;
+  const trial=()=>{const b=base();return b.size!==work.size||[...b].some(d=>!work.has(d))};
+
+  function calc(){const V=I.V.pieces,days=ALL.filter(d=>work.has(d)),t=today(),first=days[0];
+    const before=x=>rec(x)&&rec(x).d<first,left=SEQ.filter(x=>!before(x)),n=left.length,D=days.length,day={},rows=[];let cum=SEQ.length-n;const start=cum;
+    days.forEach((d,i)=>{const L=left.slice(Math.round(n*i/D),Math.round(n*(i+1)/D)),b=L.filter(x=>!x.st).length;cum+=b;L.forEach(x=>day[x.id]=d);rows.push({d,L,b,st:L.length-b,cum})});
+    const done=I.PCS.filter(p=>V[p.id]).length,upto=d=>I.PCS.filter(p=>V[p.id]&&V[p.id].d<=d).length;
+    // 今天起每天至少幾片：今天是工作天時，今天已裝的算在今天的量裡
+    const rest=days.filter(d=>d>=t),dt=rest[0]===t?I.PCS.filter(p=>V[p.id]&&V[p.id].d===t).length:0,rem=I.PCS.length-done;
+    const past=rows.filter(r=>r.d<t),due=past.length?past[past.length-1].cum:null;
+    R={rows,day,start,done,rem,rest,need:rest.length?Math.ceil((rem+dt)/rest.length):null,due,upto,t,first};
+    if(!cur||!rows.some(r=>r.d===cur))cur=(rows.find(r=>r.d>=t)||rows[rows.length-1]||{}).d}
+  const byStage=L=>{const m=new Map();L.forEach(x=>{const k=x.s+'|'+(x.st?1:0);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return [...m.values()]};
+  const zones=L=>[...new Set(L.map(x=>ZN[x.z]))].join('、');
+  // 到這天收工時完成的階段
+  function finished(i){const last={};R.rows.forEach((r,j)=>r.L.forEach(x=>last[x.s]=j));return STG.map((n,s)=>last[s]===i?n:0).filter(Boolean)}
+
+  const css=document.createElement('style');css.textContent=`
+#pane-plan .big{font-size:26px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}#pane-plan .big small{font-size:14px;font-weight:500}
+#pane-plan .r{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#pane-plan td,#pane-plan th{padding:8px 4px}#pane-plan td.n,#pane-plan th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pane-plan tbody tr{cursor:pointer}#pane-plan tbody tr:hover{background:var(--chip)}#pane-plan tbody tr.on{background:var(--sel);box-shadow:inset 3px 0 0 ${DAY}}
+#pane-plan td button{font:inherit;font-weight:600;border:0;background:none;color:var(--ink);padding:0;cursor:pointer;white-space:nowrap}#pane-plan td small{display:block;color:var(--mute);font-size:12px}
+#pane-plan .dd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}#pane-plan .dd button{font:inherit;font-size:13px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--mute);cursor:pointer;padding:0}
+#pane-plan .dd button[aria-pressed="true"]{background:#24734a;border-color:#24734a;color:#fff;font-weight:600}#pane-plan .dd button:disabled{opacity:.5;cursor:default}#pane-plan .dd span{font-size:12px;color:var(--mute);text-align:center}
+#pane-plan .cp{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px}#pane-plan .cp button{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);padding:3px 7px;cursor:pointer}#pane-plan .cp button.y{border-color:${OK};box-shadow:inset 0 0 0 1px ${OK}}#pane-plan .cp span{font-size:12.5px;border:1px dashed var(--line);border-radius:6px;padding:3px 7px}
+#pane-plan .sw{display:inline-block;margin-right:4px}#pane-plan .lg{font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px}`;
+  document.head.appendChild(css);
+  const tabs=document.querySelector('.tabs'),tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.tab='plan';tb.setAttribute('aria-selected','false');tb.textContent='預定進度';
+  tb.onclick=()=>{showTab('plan');try{history.replaceState(null,'','#plan')}catch(e){}};tabs.querySelector('[data-tab="inst"]').after(tb);
+  const pane=document.createElement('div');pane.className='pane';pane.id='pane-plan';pane.setAttribute('role','tabpanel');pane.hidden=true;$('pane-inst').after(pane);
+  pane.innerHTML='<div class="box" id="pTop"></div><div class="box" id="pTab"></div><div class="box" id="pDay"></div><div class="box" id="pCal"></div><div class="box" id="pNote"></div>';
+  const put=(id,h)=>{const b=$(id);if(b._h===h)return false;b._h=h;b.innerHTML=h;return true};
+
+  function draw(){if(pane.hidden)return;calc();const N=I.PCS.length,tr=trial();
+    let h='<h2>組裝進度：目標 '+mdw(PLAN.end)+' 主結構全部裝完</h2>';
+    if(!I.loaded)h+='<div class="warnnote">安裝紀錄還沒讀到，下面先用「全部還沒裝」計算。</div>';
+    if(!R.rem)h+='<div class="big">板片全部裝完</div>';
+    else if(R.need==null)h+=`<div class="big">還剩 ${R.rem} 片</div><div>${work.size?'排定的工作天已經用完。':'沒有勾選任何工作天。'}</div>`;
+    else h+=`<div>${R.rest[0]>R.t?mdw(R.rest[0]):'今天'}起，每個工作天至少要上</div><div class="big">${R.need} 片 <small>（剩 ${R.rem} 片、${R.rest.length} 個工作天）</small></div>`;
+    h+=`<div class="r"><span>已安裝 <b>${R.done}</b> / ${N} 片</span><span>主要鋼構 <b>${SEQ.filter(x=>x.st&&rec(x)).length}</b> / ${SID.size} 支</span>`;
+    if(R.due!=null&&I.loaded){const g=R.done-R.due;h+=g>=0?`<span class="b ok">${g?'超前 '+g+' 片':'符合進度'}</span>`:`<span class="b bad">落後 ${-g} 片</span>`;h+=`<span class="muted">到前一個工作天應完成 ${R.due} 片</span>`}
+    h+='</div><div class="muted" style="margin-top:6px">已安裝數量來自「安裝紀錄」的標記，沒標記的當作還沒裝。</div>'+(tr?'<div class="warnnote" style="margin:10px 0 0">目前是試算，只有你這個畫面看得到。</div>':'');
+    put('pTop',h);
+    h='<h2>每天要裝到哪裡</h2><table><thead><tr><th>日期</th><th>裝到哪裡</th><th class="n">當天板片</th><th class="n">累計</th><th class="n">實際</th></tr></thead><tbody>';
+    R.rows.forEach((r,i)=>{const f=finished(i),a=r.d<=R.t?R.upto(r.d):null;
+      h+=`<tr data-d="${r.d}" class="${r.d===cur?'on':''}"><td><button aria-pressed="${r.d===cur}">${mdw(r.d)}</button>${r.d===R.t?'<small>今天</small>':''}</td><td>${byStage(r.L).map(L=>esc(STG[L[0].s])+(L[0].st&&L[0].s===6?'鋼構':'')+'<small>'+zones(L)+'</small>').join('')||'—'}${f.length?`<small style="color:var(--ok)">完成：${f.join('、')}</small>`:''}</td><td class="n">${r.b}${r.st?`<small>鋼構 ${r.st} 支</small>`:''}</td><td class="n">${r.cum}</td><td class="n">${a==null?'':r.d===R.t||a>=r.cum?a:`<span class="b bad">${a}</span>`}</td></tr>`});
+    h+='</tbody></table><div class="muted" style="margin-top:8px">點一天，3D 會顯示那天收工時應該裝到的樣子。</div>';
+    if(put('pTab',h))$('pTab').querySelectorAll('tr[data-d]').forEach(t=>t.onclick=()=>{const kb=document.activeElement&&t.contains(document.activeElement);cur=t.dataset.d;clearPick();draw();paint();if(kb){const b=$('pTab').querySelector(`tr[data-d="${cur}"] button`);if(b)b.focus({preventScroll:true})}});
+    drawDay();drawCal();
+    put('pNote',`<h2>怎麼排的</h2><div class="muted">順序是先分層，再依南側、中段、西北翼末端、東翼、西北翼靠中庭，區內照 Stora Enso 安裝順序；屋頂板全部照 Stora Enso 順序。<br>板片和主要鋼構構件都是一件算一吊，平均分到每個工作天，所以有鋼構的日子板片較少。已經立好的鋼構，要在「安裝紀錄」標記才會從表裡扣掉。<br>不含鋼梯、欄杆、五金、螺絲和膠帶。</div>`)}
+  function drawDay(){const r=R.rows.find(x=>x.d===cur);if(!r){put('pDay','<h2>沒有排定的日子</h2>');return}
+    const V=I.V.pieces,kg=r.L.reduce((s,x)=>s+(x.st?0:+(LPI[x.id].kg||0)),0),mx=Math.max(0,...r.L.map(x=>x.st?0:+(LPI[x.id].kg||0)));
+    let h=`<h2>${mdw(r.d)} 要裝：板片 ${r.b} 片${r.st?'、鋼構 '+r.st+' 支':''}</h2><div class="muted">${r.b?`板片合計約 ${(kg/1000).toFixed(1)} 噸，最重一片約 ${Math.round(mx)} kg（Stora Enso 裝載資料）。`:''}已標記安裝 ${r.L.filter(x=>!x.st&&rec(x)).length} 片${r.st?`、鋼構 ${r.L.filter(x=>x.st&&rec(x)).length} 支`:''}。</div>
+      <div class="lg"><span><i class="sw" style="background:${DAY}"></i>這天要裝</span><span><i class="sw" style="background:${OK}"></i>已安裝</span><span><i class="sw" style="background:${LATE}"></i>逾期未標記</span><span><i class="sw" style="background:${PRE}"></i>這天以前要裝</span></div>
+      <div class="r" style="margin-bottom:10px"><label><input type="checkbox" id="pHide"${hide?' checked':''}> 隱藏這天以後才裝的</label></div>`;
+    if(r.L.some(x=>x.s===4))h+='<div class="muted" style="margin:-4px 0 10px">3F 樓版上的方管構架，3D 預設不顯示。要看請到「圖層」打開。</div>';
+    byStage(r.L).forEach(L=>{h+=`<b>${esc(STG[L[0].s])}</b>　<span class="muted">${L.length} ${L[0].st?'支':'片'}，${zones(L)}</span><div class="cp">`+(L[0].st?L.map(x=>{const [n,i]=x.id.split('|'),m=L.concat(SEQ).some(y=>y.st&&y.id!==x.id&&y.id.split('|')[0]===n);return `<button data-s="${I.skey(n,i)}"${rec(x)?' class="y" title="已安裝"':''}>${n}${m?'（第 '+(+i+1)+' 支）':''}</button>`}).join(''):L.map(x=>`<button data-p="${x.id}"${V[x.id]?' class="y" title="已安裝"':''}>${esc(LPI[x.id].no||'無編號（屋頂板）')}</button>`).join(''))+'</div>'});
+    if(!put('pDay',h))return;$('pHide').onchange=e=>{hide=e.target.checked;clearPick();paint()};$('pDay').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>I.goTo(b.dataset.p));$('pDay').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{showTab('inst');I.goTo(b.dataset.s)})}
+  function drawCal(){const lead=(wd(ALL[0])+6)%7,t=today();
+    let h='<h2>試算工作天</h2><div class="muted">綠色是有施工的日子。點日期可以切換，看少一天或多一天時每天要上幾片。</div><div class="dd">'+'一二三四五六日'.split('').map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(lead)+ALL.map(d=>`<button data-c="${d}" aria-pressed="${work.has(d)}" aria-label="${mdw(d)}${work.has(d)?'施工':'不施工'}"${d<t?' disabled':''}>${md(d)}</button>`).join('')+'</div>'+(trial()?'<div class="r"><button class="btn" id="pRst">回到原本的排程</button></div>':'');
+    if(!put('pCal',h))return;$('pCal').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const d=b.dataset.c;work.has(d)?work.delete(d):work.add(d);draw();paint();const n=$('pCal').querySelector(`[data-c="${d}"]`);if(n)n.focus({preventScroll:true})});
+    if($('pRst'))$('pRst').onclick=()=>{work=base();draw();paint()}}
+
+  // ---- 3D：顯示選定那天收工時的樣子 ----
+  const live=()=>on&&ready3d&&R;
+  const later=id=>{const d=R.day[id];return !!(d&&cur&&d>cur&&!I.V.pieces[id])};
+  const _pc=pieceColor;pieceColor=(k,p)=>{if(!live()||!full[p.id.slice(0,8)])return _pc(k,p);const d=R.day[p.id];
+    return hexRgb(I.V.pieces[p.id]?OK:d&&d<R.t&&I.loaded?LATE:d===cur?DAY:d>cur?LAT:PRE)};
+  const _pv=pieceVisible;pieceVisible=p=>_pv(p)&&!(live()&&hide&&later(p.id));
+  const _rf=refilter;refilter=function(){_rf();if(live()&&hide)TIMBER.forEach(k=>{const g=G[k],e=g.mesh&&g.mesh.children[0];if(e&&g.pieces&&g.pieces.some(p=>later(p.id)))e.visible=false})};   // 邊線是整類一條，有板片被隱藏時就不畫
+  // 鋼構：只留排在這天以前的主要構件；不在排程裡的（鋼梯、欄杆、螺栓等附件）不畫
+  const RC='RC 基礎與樓版（參考）';let mask=null;   // RC 參考模型裡有一層 3F 樓面和 CLT 樓版重疊，這裡也不畫
+  function steelMask(){const S=window.__steel;mask=null;if(!live()||!hide||!S)return;mask={};
+    STEEL.forEach(k=>{const {e,t}=S.IX[k],m=mask[k]=new Set();e.forEach((x,j)=>{const id=x[1]>=0&&S.D.mem[x[1]][0]+'|'+x[2],d=id&&R.day[id];if(d&&d<=cur||id&&SID.has(id)&&rec({st:1,id}))return;for(let u=t[j];u<t[j]+x[0];u++)m.add(u)})});
+    const g=G[RC];if(g&&g.mesh){const m=mask[RC]=new Set(),X=g.fullIdx,P=g.mesh.geometry.attributes.position.array;for(let u=0;u<X.length/3;u++)if(Math.min(P[X[u*3]*3+2],P[X[u*3+1]*3+2],P[X[u*3+2]*3+2])>450)m.add(u)}}
+  const _rb=rebuildGroup;rebuildGroup=function(k){const m=mask&&mask[k];if(!m){_rb(k);return}const H=HID[k],u=new Set(H||[]);m.forEach(t=>u.add(t));HID[k]=u;
+    try{_rb(k)}finally{if(H)HID[k]=H;else delete HID[k]}};
+  const _ap=apply;apply=function(){_ap();if(live()&&hide)['牆面鋼板','角托架','接頭','無收縮砂漿'].forEach(k=>{if(G[k]&&G[k].mesh)G[k].mesh.visible=false})};
+  let had=false;
+  function paint(){if(!ready3d)return;if(live())calc();const a=live();if(!a&&!had)return;had=!!a;steelMask();recolor();refilter();[...STEEL,RC].forEach(k=>G[k]&&G[k].mesh&&rebuildGroup(k));apply()}
+  const _st=showTab;showTab=function(t){_st(t);const o=t==='plan'||(on&&t==='props');if(t==='plan')draw();if(o!==on){on=o;if(!o&&selPiece)clearPick();paint()}};
+  window.__planRefresh=()=>{draw();if(on)paint()};
+  const _show=showCard;showCard=function(k,p){_show(k,p);if(!p.id)return;if(!R)calc();const d=R.day[p.id],q=$('card').querySelector('dl');if(!d||!q)return;const e=document.createElement('div');e.style.margin='8px 0 0';e.innerHTML='預定安裝日：<b>'+mdw(d)+'</b>'+(trial()?'（試算）':'');q.before(e)};
+  if(window.__tour){const T=__tour.ST,i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['預定進度','看每天至少要上幾片、哪一天要裝到哪裡。點一天，3D 會顯示那天收工時應該裝到的樣子。','plan',()=>tabs.querySelector('[data-tab="plan"]')])}
+  if((location.hash||'').slice(1)==='plan')showTab('plan');
+  (async()=>{while(!ready3d)await new Promise(r=>setTimeout(r,200));if(on)paint();while(!window.__steel)await new Promise(r=>setTimeout(r,500));if(on)paint();
+    for(let i=0;i<60&&!STEEL.every(k=>G[k].edge);i++)await new Promise(r=>setTimeout(r,500));if(on)paint()})();   // 鋼構線框較晚才畫好，補套一次
+  setInterval(()=>{if(R&&today()!==R.t)window.__planRefresh()},60000);
 })();
 </script>
 </body>
