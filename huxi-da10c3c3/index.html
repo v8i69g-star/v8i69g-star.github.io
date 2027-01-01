@@ -1979,6 +1979,61 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
 })();
 </script>
 <script>
+// ==== 環視（2027-01-01）：房子按鈕下方的眼睛按鈕。鏡頭停在原地，拖曳畫面只轉頭（同 SketchUp 的 Look Around） ====
+// 不需要站在地面，從目前的視角直接開始；步行模式不受影響。任何會移動鏡頭的功能（縮放定位、視角方塊、房子按鈕…）都會自動離開環視
+(function lookAround(){
+  const L={on:false,yaw:0,pitch:0,D:500,f0:FOV,p:new THREE.Vector3()},pts=new Map();let drag=null,pinch=0,tt=0;
+  window.__look=L;
+  const css=document.createElement('style');css.textContent=`
+#lookb{position:absolute;right:8px;top:150px;width:38px;height:38px;z-index:3;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
+#lookb:hover{background:rgba(255,255,255,.28)}#lookb.on{background:#2e7d4f;border-color:#8fd3ac}#lookb:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#lookb svg{width:26px;height:26px;display:block}
+#lookt{position:absolute;right:54px;top:155px;z-index:3;pointer-events:none;color:#fff;background:rgba(12,14,18,.72);border-radius:7px;padding:4px 10px;font-size:13px;line-height:20px;white-space:nowrap}#lookt[hidden]{display:none}
+main.looking canvas{cursor:grab}main.looking.lookdrag canvas{cursor:grabbing!important}`;document.head.appendChild(css);
+  const b=document.createElement('button');b.id='lookb';b.title='環視：停在原地，拖曳畫面左右上下看（再按一次或 Esc 離開）';b.setAttribute('aria-label','環視：停在原地轉頭看');b.setAttribute('aria-pressed','false');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="6.7" cy="12" rx="4.5" ry="6"/><ellipse cx="17.3" cy="12" rx="4.5" ry="6"/><circle cx="8" cy="13" r="2" fill="currentColor" stroke="none"/><circle cx="18.6" cy="13" r="2" fill="currentColor" stroke="none"/></svg>';
+  const tip=document.createElement('div');tip.id='lookt';tip.hidden=true;tip.textContent=touch?'環視中：拖曳轉頭':'環視中：拖曳轉頭，Esc 離開';main.append(b,tip);
+  const say=t=>{const e=$('say');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)};
+  const dir=()=>new THREE.Vector3(Math.cos(L.pitch)*Math.cos(L.yaw),Math.cos(L.pitch)*Math.sin(L.yaw),Math.sin(L.pitch));
+  const aim=()=>{ctl.target.copy(cam.position).addScaledVector(dir(),L.D);cam.lookAt(ctl.target);requestRender()};
+  const setFov=f=>{cam.fov=Math.max(12,Math.min(90,f));cam.updateProjectionMatrix();requestRender()};
+  function enter(){if(!ready3d||L.on)return;if(window.__walk&&(__walk.on||main.classList.contains('walkarm')))__walk.exit();
+    // 先清掉環轉殘留的阻尼與還沒飛完的鏡頭，畫面不會再滑動
+    fly=null;const p=cam.position.clone(),t=ctl.target.clone(),d=ctl.enableDamping;ctl.enableDamping=false;orig();ctl.enableDamping=d;cam.position.copy(p);ctl.target.copy(t);
+    const v=t.sub(p);L.D=Math.max(v.length(),100);v.normalize();L.yaw=Math.atan2(v.y,v.x);L.pitch=Math.max(-1.5,Math.min(1.5,Math.asin(v.z)));L.f0=cam.fov;L.p.copy(p);
+    L.on=true;ctl.enabled=false;main.classList.add('looking');b.classList.add('on');b.setAttribute('aria-pressed','true');tip.hidden=false;aim();
+    say(touch?'鏡頭停在原地：單指拖曳轉頭，雙指放大縮小':'鏡頭停在原地：按住左鍵拖曳轉頭，滾輪放大縮小')}
+  // moved＝鏡頭已經交給別的功能，只收掉狀態
+  function exit(moved){if(!L.on)return;L.on=false;drag=null;pts.clear();pinch=0;ctl.enabled=true;main.classList.remove('looking','lookdrag');b.classList.remove('on');b.setAttribute('aria-pressed','false');tip.hidden=true;
+    if(moved)return;if(cam.fov!==L.f0)setFov(L.f0);
+    // 之後環轉以畫面正中央看到的東西為中心
+    const r=new THREE.Raycaster(cam.position.clone(),dir()),h=r.intersectObjects(Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible).map(k=>G[k].mesh),false)[0];
+    if(h&&h.distance>30)L.D=h.distance;aim()}
+  L.exit=exit;b.onclick=()=>L.on?exit():enter();
+  document.addEventListener('click',e=>{if(L.on&&e.target.closest&&e.target.closest('#tWalk'))exit()},true);
+  const orig=ctl.update.bind(ctl);
+  ctl.update=function(){if(L.on){if(!fly&&cam.position.distanceToSquared(L.p)<1e-4)return false;exit(true)}return orig()};
+  const _pv=pivotTo;pivotTo=function(a,c){if(!L.on)_pv(a,c)};   // 環視時點構件看資料，鏡頭不動
+  const _zb=zoomBy;zoomBy=function(k){if(L.on)setFov(cam.fov*k);else _zb(k)};
+  const _sv=setView;setView=function(v){if(L.on)exit();_sv(v)};
+  const ringOn=()=>$('ring').style.display==='block';
+  const gap=()=>{const q=[...pts.values()];return Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)};
+  canvas.addEventListener('pointerdown',e=>{if(!L.on)return;ctl.enabled=false;if(e.button>0||ringOn())return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){drag=null;pinch=gap();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY,go:false};try{canvas.setPointerCapture(e.pointerId)}catch(_){}},true);
+  canvas.addEventListener('pointermove',e=>{if(!L.on||!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){const g=gap();if(pinch&&g)setFov(cam.fov*pinch/g);pinch=g;return}
+    if(!drag||drag.id!==e.pointerId)return;if(!drag.go&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<(e.pointerType==='mouse'?4:10))return;   // 小抖動當作點選
+    if(!drag.go){drag.go=true;main.classList.add('lookdrag')}
+    const k=cam.fov*Math.PI/180/main.clientHeight*2.5;L.yaw-=(e.clientX-drag.x)*k;L.pitch=Math.max(-1.5,Math.min(1.5,L.pitch-(e.clientY-drag.y)*k));drag.x=e.clientX;drag.y=e.clientY;aim()},true);
+  const up=e=>{pts.delete(e.pointerId);pinch=0;if(drag&&drag.id===e.pointerId)drag=null;main.classList.remove('lookdrag')};
+  canvas.addEventListener('pointerup',up,true);canvas.addEventListener('pointercancel',up,true);
+  canvas.addEventListener('contextmenu',e=>{if(L.on)e.preventDefault()});
+  canvas.addEventListener('wheel',e=>{if(!L.on||ringOn())return;e.preventDefault();e.stopImmediatePropagation();setFov(cam.fov*(e.deltaY>0?1.1:1/1.1))},{capture:true,passive:false});
+  addEventListener('keydown',e=>{if(e.key!=='Escape'||!L.on||ringOn()||measOn||e.target.closest&&e.target.closest('input,textarea,select'))return;const t=document.querySelector('#tour .tbox');if(t&&!t.hidden)return;exit()},true);
+  const T=window.__tour&&__tour.ST,i=T?T.findIndex(x=>x[0]==='回到整棟'):-1;
+  if(i>=0)T.splice(i+1,0,['環視','按眼睛按鈕：鏡頭停在原地，像站著轉頭一樣左右上下看。'+(touch?'單指拖曳轉頭，雙指放大縮小，再按一次離開。':'按住左鍵拖曳轉頭，滾輪放大縮小，再按一次或按 Esc 離開。'),null,()=>b])
+})();
+</script>
+<script>
 // ==== 鋼構編號（2026-12-27）：依豐達 7/24 拆圖清單與安裝圖，把模型裡的每件鋼料對到構件編號、零件編號 ====
 // 資料：STEEL_FILE；g[類別] 的順序＝模型三角面順序：[三角面數, 構件, 第幾支, 零件編號, 待確認, 說明, 附近構件, 模型尺寸, 待確認分組]
 (function(){
