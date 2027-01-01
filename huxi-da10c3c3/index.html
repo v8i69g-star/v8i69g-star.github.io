@@ -1200,6 +1200,8 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(same(selPiece,{k,p})){const e=extras.pop();if(!e){clearPick();return}drop(e.mesh);pick(e.k,e.p,false);return}
     const j=extras.findIndex(e=>same(e,{k,p}));if(j>=0){drop(extras[j].mesh);extras.splice(j,1);selUI();requestRender();return}
     const em=subMesh(selPiece.k,selPiece.p,selMat());cleanSel(em);extras.push({k:selPiece.k,p:selPiece.p,mesh:em});pick(k,p,false)};
+  // 上一步／下一步用：半透明替身可以整組放回
+  window.__ghosts={get:()=>ghosts.slice(),set(L){ghosts.forEach(m=>{if(!L.includes(m))drop(m)});L.forEach(m=>{if(!ghosts.includes(m))scene.add(m)});ghosts.splice(0,ghosts.length,...L)}};
   function bboxList(L){const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];L.forEach(({p})=>{for(let i=0;i<3;i++){a[i]=Math.min(a[i],p.bmin[i]);b[i]=Math.max(b[i],p.bmax[i])}});return [a,b]}
   function hideList(L){const ks=new Set();L.forEach(({k,p})=>{ks.add(k);if(p.comp){const H=HID[k]=HID[k]||new Set();H._n=(H._n||0)+1;p.tris.forEach(t=>H.add(t))}else p._hid=true});
     clearPick();ks.forEach(rebuildGroup);layerSync();apply()}
@@ -1343,6 +1345,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
       c.onchange=()=>{s.on=c.checked;show();secApply()};g.oninput=()=>{s.at=+g.value;if(!s.on){s.on=true;c.checked=true}show();secApply()};
       r.querySelector('[data-f]').onclick=()=>{s.flip=!s.flip;if(!s.on){s.on=true;c.checked=true;show()}secApply()}});
     $('secoff').onclick=()=>{SEC.forEach(s=>s.on=false);secPanel();secApply()};$('secx').onclick=()=>{box.hidden=true;secApply()}}
+  window.__sec={get:()=>SEC.map(s=>[s.on,s.flip,s.at]),set(L){if(!SEC.some((s,i)=>s.on!==L[i][0]||s.flip!==L[i][1]||s.at!==L[i][2]))return;SEC.forEach((s,i)=>[s.on,s.flip,s.at]=L[i]);if(!$('secp').hidden)secPanel();secApply()}};   // 上一步／下一步用
   window.secClear=()=>{SEC.forEach(s=>s.on=false);$('secp').hidden=true;secApply()};
   $('tSec').onclick=()=>{const box=$('secp');box.hidden=!box.hidden;if(!box.hidden)secPanel();secApply()};
 })();
@@ -2031,6 +2034,113 @@ main.looking canvas{cursor:grab}main.looking.lookdrag canvas{cursor:grabbing!imp
   addEventListener('keydown',e=>{if(e.key!=='Escape'||!L.on||ringOn()||measOn||e.target.closest&&e.target.closest('input,textarea,select'))return;const t=document.querySelector('#tour .tbox');if(t&&!t.hidden)return;exit()},true);
   const T=window.__tour&&__tour.ST,i=T?T.findIndex(x=>x[0]==='回到整棟'):-1;
   if(i>=0)T.splice(i+1,0,['環視','按眼睛按鈕：鏡頭停在原地，像站著轉頭一樣左右上下看。'+(touch?'單指拖曳轉頭，雙指放大縮小，再按一次離開。':'按住左鍵拖曳轉頭，滾輪放大縮小，再按一次或按 Esc 離開。'),null,()=>b])
+})();
+// ==== 第一人稱按鈕（2027-01-01）：縮放至所選下方站立的人，等於「顯示」分頁的「步行」；兩顆按鈕同步亮燈 ====
+(function walkBtn(){
+  const w=$('tWalk');if(!w)return;
+  const css=document.createElement('style');css.textContent=`
+#walkb{position:absolute;right:8px;top:242px;width:38px;height:38px;z-index:3;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
+#walkb:hover{background:rgba(255,255,255,.28)}#walkb.on{background:#2e7d4f;border-color:#8fd3ac}#walkb:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#walkb svg{width:26px;height:26px;display:block}
+#walkt{position:absolute;right:54px;top:247px;z-index:3;pointer-events:none;color:#fff;background:rgba(12,14,18,.72);border-radius:7px;padding:4px 10px;font-size:13px;line-height:20px;white-space:nowrap}#walkt[hidden]{display:none}`;document.head.appendChild(css);
+  const b=document.createElement('button');b.id='walkb';b.title='第一人稱：按下後點要站的位置，像走進房子一樣看（再按一次或 Esc 離開）';b.setAttribute('aria-label','第一人稱步行');b.setAttribute('aria-pressed','false');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4" r="2.5"/><path d="M9.6 7.4h4.8a2 2 0 0 1 2 2v5.2a1 1 0 0 1-2 0V10.6h-.3V21.4a1.1 1.1 0 0 1-1.9.5V15h-.4v6.9a1.1 1.1 0 0 1-1.9-.5V10.6h-.3v4a1 1 0 0 1-2 0V9.4a2 2 0 0 1 2-2z"/></svg>';
+  const tip=document.createElement('div');tip.id='walkt';tip.hidden=true;tip.textContent='點要站的位置';main.append(b,tip);
+  b.onclick=()=>{b.blur();w.click()};
+  const sync=()=>{const on=w.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));tip.hidden=!main.classList.contains('walkarm')};
+  const o=new MutationObserver(sync);o.observe(w,{attributes:true,attributeFilter:['class']});o.observe(main,{attributes:true,attributeFilter:['class']});
+  const s=window.__tour&&__tour.ST.find(x=>x[0]==='步行');if(s){s[0]='第一人稱步行';s[1]='按站立的人按鈕，再點要站的位置，像走進房子一樣看現場，可以上下樓。'+(touch?'用左下角搖桿走，拖曳畫面轉頭。':'用 W、A、S、D 走，點一下畫面後移動滑鼠就轉頭，Esc 離開。');s[2]=null;s[3]=()=>b;
+    const T=__tour.ST,i=T.indexOf(s),j=T.findIndex(x=>x[0]==='環視');if(j>=0){T.splice(i,1);T.splice(T.findIndex(x=>x[0]==='環視')+1,0,s)}}
+})();
+// ==== 縮放至所選按鈕（2027-01-01）：眼睛與站立的人之間，方框框住黃球；等於「顯示」分頁的「縮放至所選」與 Z 鍵 ====
+(function zoomBtn(){
+  const css=document.createElement('style');css.textContent=`
+#zoomb{position:absolute;right:8px;top:196px;width:38px;height:38px;z-index:3;display:flex;align-items:center;justify-content:center;padding:0;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
+#zoomb:hover{background:rgba(64,70,80,.9);border-color:#fff}#zoomb:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#zoomb svg{width:26px;height:26px;display:block}`;document.head.appendChild(css);
+  const b=document.createElement('button');b.id='zoomb';b.title='縮放至所選：先點構件，再按這裡，鏡頭移到所選構件（Z）';b.setAttribute('aria-label','縮放至所選');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="5.6" fill="#ffd400"/></svg>';
+  main.append(b);b.onclick=()=>{b.blur();$('mzoom').click()};
+  const T=window.__tour&&__tour.ST,i=T?T.findIndex(x=>x[0]==='環視'):-1;
+  if(i>=0)T.splice(i+1,0,['縮放至所選','先點選構件，再按方框黃球按鈕，鏡頭會移到所選構件，觀看方向不變。'+(touch?'':'也可以按 Z。'),null,()=>b]);
+})();
+
+// ==== 上一步／下一步（2027-01-01）：指北針左邊兩顆按鈕。記「畫面」的每個動作：鏡頭、選取、圖層與單件顯示、半透明、剖切、量距、篩選 ====
+// 做法：動作停下來後把整個畫面狀態存一份，跟上一份不同就算一步。開網頁從零開始；按房子按鈕全部歸零。安裝紀錄（資料庫）不在範圍內
+(function history3d(){
+  const MAX=60,IDLE=300;let H=[],at=-1,cur='',seen='',seenT=0,busy=false,armed=false,wipe=false,down=new Set(),uid=0;const HC={};   // HC：各類別隱藏三角面的共用副本，沒變就不重存
+  const css=document.createElement('style');css.textContent=`
+#hist{position:absolute;right:114px;top:39px;z-index:3;display:flex;gap:8px}
+#hist button{width:38px;height:38px;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
+#hist button:hover:not(:disabled){background:rgba(255,255,255,.28)}#hist button:disabled{opacity:.38;cursor:default}#hist button:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#hist svg{width:22px;height:22px;display:block}
+main.narrow #hist{flex-direction:column;top:16px}main.touring.narrow #hist{right:8px;top:288px}
+@media (min-width:761px){main:not(.narrow) #tour.on{width:min(560px,calc(100% - 412px))}}
+@media (max-width:760px){main.narrow #hist{right:90px;top:6px;gap:6px}}`;document.head.appendChild(css);
+  const box=document.createElement('div');box.id='hist';box.setAttribute('role','group');box.setAttribute('aria-label','上一步、下一步');
+  const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+  box.innerHTML=`<button id="hundo" disabled>${ic('<path d="M8.5 5 4 9.5 8.5 14"/><path d="M4 9.5h10a5 5 0 0 1 0 10h-4"/>')}</button><button id="hredo" disabled>${ic('<path d="M15.5 5 20 9.5 15.5 14"/><path d="M20 9.5H10a5 5 0 0 0 0 10h4"/>')}</button>`;main.append(box);
+  const U=$('hundo'),R=$('hredo');
+  const moving=()=>window.__walk&&(__walk.on||__walk.arm)||window.__look&&__look.on;           // 步行、環視：離開後整段算一步
+  const away=()=>soOn||!!(window.__instMode&&__instMode());                                    // 放樣模式、安裝紀錄的鋼構／鐵件／螺絲：有自己的顯示方式，不記
+  const pkey=(k,p)=>k+'~'+(p.comp?p.tris.length+'~'+p.tris[0]:G[k].pieces.indexOf(p));
+  const r1=v=>Math.round(v*10)/10;
+  function snap(){const s={cam:cam.position.toArray(),tar:ctl.target.toArray(),fov:cam.fov,vis:{},hp:{},hc:{},sub:{},frame:!window.__frameOff,rail:!window.__railOff,xray,
+      ghosts:window.__ghosts.get(),sec:window.__sec.get(),box:fBox,pkg:fPkg,seq:+$('seq').value,cm:cmode,cat:[...sel],meas:measOn,pts:measPts.slice(),
+      scr:Object.keys(SCREW.on).filter(k=>SCREW.on[k]),ss:SCREW.sel?{...SCREW.sel}:null,pick:selList().map(x=>({...x,fi:G[x.k].fullIdx}))};
+    for(const k in G){const g=G[k];s.vis[k]=g.vis;if(g.pieces){const a=[];g.pieces.forEach((p,i)=>{if(p._hid)a.push(i)});if(a.length)s.hp[k]=a}
+      const h=HID[k];if(h&&h.size){let c=HC[k];if(!c||c.ref!==h||c.size!==h.size||c.n!==h._n)c=HC[k]={ref:h,size:h.size,n:h._n,a:Uint32Array.from(h),id:++uid,fi:g.fullIdx};s.hc[k]=c}
+      if(g.subOff&&g.subOff.size)s.sub[k]=[...g.subOff].sort()}
+    s.sig=JSON.stringify([s.cam.map(r1),s.tar.map(r1),r1(s.fov),Object.values(s.vis).map(Number).join(''),s.hp,Object.entries(s.hc).map(([k,c])=>k+c.id),s.sub,s.frame,s.rail,xray,s.ghosts.map(m=>m.uuid),s.sec,fBox,fPkg,s.seq,cmode,s.cat,measOn,s.pts.map(x=>x.p.toArray().map(r1)),s.scr,s.ss,s.pick.map(x=>pkey(x.k,x.p))]);return s}
+  function ui(){const m=moving()||away(),n=H.length-1-at;U.disabled=!(at>0||m);R.disabled=!(n>0&&!m);
+    U.title='上一步（Ctrl+Z）'+(at>0?'，可退 '+at+' 步':'');R.title='下一步（Ctrl+Y）'+(n>0?'，可進 '+n+' 步':'');U.setAttribute('aria-label',U.title);R.setAttribute('aria-label',R.title)}
+  const base=()=>{const s=snap();H=[s];at=0;cur=s.sig;ui()};
+  function push(s){H.length=at+1;H.push(s);if(H.length>MAX)H.shift();at=H.length-1;cur=s.sig;ui()}
+  const same=s=>s.sig===cur;
+  setInterval(()=>{if(!ready3d||document.hidden)return;
+    if(fly||down.size||$('ring').style.display==='block'||$('play').textContent==='暫停')return;
+    if(wipe){wipe=false;busy=false;base();return}
+    if(busy){const g=snap().sig;if(g!==seen){seen=g;return}busy=false;cur=g;seen='';ui();return}
+    if(moving()||away()){ui();return}
+    if(at<0||!armed){base();return}
+    const s=snap();if(same(s)){seen='';ui();return}
+    if(s.sig!==seen){seen=s.sig;seenT=performance.now();return}
+    if(performance.now()-seenT>=IDLE)push(s)},120);
+  function restore(s){busy=true;fly=null;seen='';const dm=ctl.enableDamping;ctl.enableDamping=false;ctl.update();ctl.enableDamping=dm;   // 停掉轉動的餘速，鏡頭才會回到準確位置
+    // 篩選、上色
+    if(fBox!==s.box){$('fbox').value=s.box;$('fbox').onchange()}if(fPkg!==s.pkg){$('fpkg').value=s.pkg;$('fpkg').onchange({target:$('fpkg')})}
+    if(+$('seq').value!==s.seq){$('seq').value=s.seq;$('seq').oninput()}if(cmode!==s.cm){const b=document.querySelector(`#cmodes button[data-v="${s.cm}"]`);if(b)b.click()}
+    if(measOn!==s.meas||measPts.length||s.pts.length){if(measOn!==s.meas)setMeas(s.meas);measPts=s.pts.slice();measHover=null;measDraw();measSync()}
+    clearPick();const sx=document.querySelector('#scnav [data-nv="x"]');if(sx&&!$('scnav').hidden)sx.click();
+    // 顯示狀態：只重建有變的類別
+    const dirty=new Set(),fr=s.frame!==!window.__frameOff,ra=s.rail!==!window.__railOff;if(fr)window.__frameOff=!s.frame;if(ra)window.__railOff=!s.rail;if(fr||ra)STEEL.forEach(k=>dirty.add(k));
+    for(const k in G){const g=G[k];g.vis=s.vis[k]!==false;
+      if(g.pieces){const w=new Set(s.hp[k]);g.pieces.forEach((p,i)=>{const h=w.has(i);if(!!p._hid!==h){p._hid=h;dirty.add(k)}})}
+      const c=s.hc[k]&&s.hc[k].fi===g.fullIdx?s.hc[k]:null,h=HID[k];
+      if(c?!(HC[k]===c&&h===c.ref&&h.size===c.size&&h._n===c.n):h&&h.size){dirty.add(k);if(c){const n=new Set(c.a);n._n=c.n;HID[k]=n;c.ref=n;HC[k]=c}else delete HID[k]}
+      const a=[...(g.subOff||[])].sort().join(),b=(s.sub[k]||[]).join();if(a!==b){g.subOff=new Set(s.sub[k]||[]);dirty.add(k)}}
+    window.__ghosts.set(s.ghosts);dirty.forEach(k=>{if(G[k].mesh)rebuildGroup(k)});
+    if(xray!==s.xray)$('xray').click();window.__sec.set(s.sec);
+    if(SCREW.data){SCREW.data.types.forEach(t=>SCREW.on[t.k]=s.scr.includes(t.k));SCREW.apply()}
+    sel=new Set(s.cat);curIssue=null;syncEyes();layerSync();apply();
+    const L=s.pick.filter(x=>x.fi===G[x.k].fullIdx);[...L.slice(1),...L.slice(0,1)].forEach(x=>addPick(x.k,x.p));
+    if(s.ss&&SCREW.data&&SCREW.select)SCREW.select(s.ss.k,s.ss.i);
+    const V=THREE.Vector3,p1=new V(...s.cam),t1=new V(...s.tar);fly=null;
+    if(reduce||p1.distanceTo(cam.position)<.1&&t1.distanceTo(ctl.target)<.1&&Math.abs(s.fov-cam.fov)<.05){cam.position.copy(p1);ctl.target.copy(t1);cam.fov=s.fov;cam.updateProjectionMatrix();cam.lookAt(t1)}
+    else fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,f1:s.fov,s:performance.now()};
+    requestRender();ui()}
+  function go(d){if(!ready3d||at<0||wipe)return;
+    if(away()){if(d<0){showTab('layers');restore(H[at])}return}   // 先離開放樣／安裝紀錄，回到進去之前的畫面
+    if(moving()){if(d>0)return;if(window.__look&&__look.on)__look.exit();if(window.__walk)__walk.exit()}
+    if(!busy&&armed){fly=null;const s=snap();if(!same(s))push(s)}   // 還沒記到的最後一個動作先記下來
+    if(at+d<0||at+d>=H.length){ui();return}at+=d;restore(H[at])}
+  U.onclick=()=>go(-1);R.onclick=()=>go(1);
+  const arm=e=>{if(!(e.target.closest&&e.target.closest('#hist')))armed=true};
+  addEventListener('pointerdown',e=>{arm(e);if(e.target===canvas){down.add(e.pointerId);if(busy){busy=false;cur=snap().sig}}},true);['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>down.delete(e.pointerId),true));addEventListener('blur',()=>down.clear());
+  addEventListener('wheel',arm,{capture:true,passive:true});
+  addEventListener('keydown',e=>{arm(e);if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select'))return;
+    const k=e.key.toLowerCase(),d=k==='z'?(e.shiftKey?1:-1):k==='y'?1:0;if(d){e.preventDefault();go(d)}},true);
+  $('homeb').addEventListener('click',()=>{if(!ready3d)return;wipe=true;H=[];at=-1;cur='';seen='';ui()});   // 房子按鈕：回到整棟後重新從零開始記
+  window.__hist={get n(){return H.length-1},get at(){return at},get busy(){return busy||wipe||!!fly},get pend(){return armed&&!moving()&&!away()&&at>=0&&snap().sig!==cur}};
+  const T=window.__tour&&__tour.ST,i=T?T.findIndex(x=>x[0]==='回到整棟'):-1;
+  if(i>=0){T[i][1]+='\n按了之後，上一步的紀錄也會歸零。';T.splice(i+1,0,['上一步／下一步','轉動、選取、隱藏、圖層開關、剖切等動作都會記下來，按左箭頭退回，按右箭頭再往前。'+(touch?'':'也可以按 Ctrl+Z、Ctrl+Y。')+'\n安裝紀錄的標記和註記不會被退回。',null,()=>box])}
 })();
 </script>
 <script>
