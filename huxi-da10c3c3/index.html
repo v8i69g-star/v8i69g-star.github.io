@@ -267,9 +267,9 @@ document.querySelectorAll('td.tel').forEach(td=>{
 const COLOR={
  'CLT 牆（2F 起）':'#c8925a','CLT 牆（3F 起）':'#d9a873','3F CLT 樓版':'#b77b45','屋頂 CLT 板':'#e3bf8c',
  '梁／楣樑（GLT、CLT）':'#8f5427','屋頂梁／其他木構':'#a86a3a','樓梯／其他木構':'#9c6b45',
- '鋼柱':'#c3c9d6','鋼梁':'#b4bccc','其他鋼件':'#d0d5df','開槽鋼板':'#b9c2ec','牆面鋼板':'#a9b4e6','角托架':'#c6cdf0',
+ '鋼柱':'#c3c9d6','鋼梁':'#b4bccc','其他鋼件':'#d0d5df','翼板（補正）':'#e0218a','開槽鋼板':'#b9c2ec','牆面鋼板':'#a9b4e6','角托架':'#c6cdf0',
  '抗拉五金 Hold Down':'#9fabe2','CLT 基礎鐵件':'#b9c2ec','基準板':'#c9c2b0','化學毛栓':'#aeb6d8','預埋彎鉤':'#c2b8a6','接頭':'#a4aed6','無收縮砂漿':'#b9b5ad','RC 基礎與樓版（參考）':'#cfcac2','RC 2F 樓版（補建示意）':'#d9d2c3'};
-const ORDER=['CLT 牆（2F 起）','CLT 牆（3F 起）','3F CLT 樓版','屋頂 CLT 板','梁／楣樑（GLT、CLT）','屋頂梁／其他木構','樓梯／其他木構','鋼柱','鋼梁','其他鋼件','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭','無收縮砂漿','RC 基礎與樓版（參考）','RC 2F 樓版（補建示意）'];
+const ORDER=['CLT 牆（2F 起）','CLT 牆（3F 起）','3F CLT 樓版','屋頂 CLT 板','梁／楣樑（GLT、CLT）','屋頂梁／其他木構','樓梯／其他木構','鋼柱','鋼梁','其他鋼件','翼板（補正）','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭','無收縮砂漿','RC 基礎與樓版（參考）','RC 2F 樓版（補建示意）'];
 const TIMBER=ORDER.slice(0,7), STEEL=['鋼柱','鋼梁','其他鋼件'], HW=['開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭','無收縮砂漿'];
 const W=['CLT 牆（2F 起）','CLT 牆（3F 起）'];
 // 以下由 build.py 填入：模型檔名、加密檔大小、各類別摘要（清單與統計不依賴 3D 載入）
@@ -285,6 +285,33 @@ const $=id=>document.getElementById(id);
 // ---- 構件摘要（META）：不需要 WebGL ----
 const G={}; let xray=false, sel=new Set(), curIssue=null;
 const IRN={};   // 鐵件編號 → [編號, 組別, 尺寸 mm]
+// ==== 翼板（補正）（2027-01-01）：E4X1、E4X2 下層方管靠屋頂板側的彎板。原本的鋼構模型沒有，依「下層托板圖說 R3」（S-1、S-2）補上 ====
+// o＝方管左端底角（靠屋頂板那一面）cm；u＝沿梁、w＝朝屋頂板（水平單位向量）。其餘 mm：x0＝左端離管端、s0＝第一孔離板端、seg＝分段長、z＝各段底角對管底高度、th＝翼板上斜角
+const FXK='翼板（補正）',FX=[
+ {no:'10DF6',mem:'E4X1',tube:'E44',dwg:'S-1',o:[-753.921,-924.64,1116.187],u:[.998629,.052341],w:[-.052341,.998629],x0:895,L:7670,s0:36,seg:[2536,2600,2534],z:[0,0,0],th:9.75,ang:80.3,kg:135.5},
+ {no:'10DF7',mem:'E4X2',tube:'E43',dwg:'S-2',o:[-693.02,-112.126,1114.996],u:[.996784,.08014],w:[-.08014,.996784],x0:860,L:7720,s0:91,seg:[2591,2600,2529],z:[-1,-4,-7],th:2.72,ang:87.3,kg:136.4}];
+META.push({key:FXK,n:FX.length,unit:'支',sub:'E4X1、E4X2 下層方管',vol:0,bmin:[-665.2,-920,1114.3],bmax:[162.2,-30.9,1126.2],named:[]});
+function fxBuild(){const P=[],I=[],pieces=[],v=(f,x,y,z)=>{const a=(f.x0+x)/10;P.push(f.o[0]+f.u[0]*a+f.w[0]*y/10,f.o[1]+f.u[1]*a+f.w[1]*y/10,f.o[2]+z/10);return P.length/3-1};
+  FX.forEach(f=>{const a=f.th*Math.PI/180,c=Math.cos(a),s=Math.sin(a),t=10,t0=I.length/3;let x0=0,n=0;
+    f.seg.forEach((len,si)=>{const x1=x0+len,dz=f.z[si];
+      // 斷面六點：0 底角、1 直肢頂（貼管）、2 直肢頂內、3 內角、4 翼端上、5 翼端下；翼板外長 125、直肢高 100
+      const Q=[[0,0],[0,100],[t,100],[t,t*s/c+t/c],[125*c-t*s,125*s+t*c],[125*c,125*s]],A=Q.map(q=>v(f,x0,q[0],q[1]+dz)),B=Q.map(q=>v(f,x1,q[0],q[1]+dz));
+      [[0,1,2],[0,2,3],[0,3,4],[0,4,5]].forEach(([i,j,k])=>I.push(A[i],A[k],A[j],B[i],B[j],B[k]));
+      [[0,1],[1,2],[2,3],[4,5]].forEach(([i,j])=>I.push(A[i],A[j],B[j],A[i],B[j],B[i]));
+      // 翼板上下面：挖 10×20 長孔（長向沿梁，距底角 75）；h＝板厚方向
+      const H=[];for(;n<39;n++){const x=f.s0+200*n;if(x>x1)break;const h=[];for(let i=0;i<14;i++){const r=(i%7)*Math.PI/6+(i<7?-1:1)*Math.PI/2,e=i<7?1:-1;h.push([x+e*5+5*Math.cos(r),75+5*Math.sin(r)])}H.push(h)}
+      const pt=(x,u,h)=>v(f,x,u*c-h*s,u*s+h*c+dz),V2=p=>new THREE.Vector2(p[0],p[1]),ui=(Q[3][0]+t*s)/c;
+      const top=H.map(h=>h.map(p=>pt(p[0],p[1],t))),bot=H.map(h=>h.map(p=>pt(p[0],p[1],0)));
+      [[bot,[A[0],B[0],B[5],A[5]],0,1],[top,[A[3],B[3],B[4],A[4]],ui,0]].forEach(([ids,cn,u0,flip])=>{const ct=[[x0,u0],[x1,u0],[x1,125],[x0,125]],all=cn.concat(...ids);
+        THREE.ShapeUtils.triangulateShape(ct.map(V2),H.map(h=>h.map(V2))).forEach(q=>I.push(all[q[0]],all[q[flip?2:1]],all[q[flip?1:2]]))});
+      H.forEach((h,j)=>h.forEach((_,i)=>{const k=(i+1)%h.length;I.push(top[j][i],top[j][k],bot[j][k],top[j][i],bot[j][k],bot[j][i])}));
+      x0=x1});
+    const p={fx:f,name:f.no,t0,t1:I.length/3,bmin:[1e9,1e9,1e9],bmax:[-1e9,-1e9,-1e9],holes:n};for(let i=t0*3;i<I.length;i++)for(let q=0;q<3;q++){const z=P[I[i]*3+q];if(z<p.bmin[q])p.bmin[q]=z;if(z>p.bmax[q])p.bmax[q]=z}
+    pieces.push(p)});
+  return {key:FXK,pos:new Float32Array(P),idx:new Uint32Array(I),pieces}}
+function fxCard(p){const f=p.fx,r=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`;
+  return `<h4><span>${f.no} 翼板（補正）</span><button class="x" aria-label="關閉">×</button></h4><dl>`+r('所屬構件',`${f.mem}　下層方管 ${f.tube}`)+r('規格',`彎板 PL10 × ${f.L} × 225，SN490，折角 ${f.ang}°`)+r('長孔',`${p.holes} 個，10 × 20，間距 200 mm`)+r('分段',`可以分段，圖說建議 3 段：${f.seg.join('／')} mm`)+r('高度',f.z.some(z=>z)?`每段水平，底角低於方管底 ${f.z.map(z=>-z).join('／')} mm`:'底角對齊方管底，全長水平')+r('重量',`約 ${f.kg} kg`)+r('圖號',`下層托板圖說 R3　${f.dwg}`)+'</dl>'+
+    '<div class="warnline">要先焊好，再吊這一側的屋頂板。焊接與分段做法待技師確認。</div><div class="muted" style="margin-top:6px">3D 依圖說補上，不在原本的鋼構模型裡；編號是暫編。</div>'}
 META.forEach(d=>(d.named||[]).forEach(x=>{IRN[x[0]]=x}));
 META.forEach(d=>{G[d.key]={mesh:null,n:d.n,unit:d.unit||'件',sub:d.sub||'',vol:d.vol,vis:true,bmin:d.bmin,bmax:d.bmax}});
 
@@ -366,7 +393,7 @@ async function fetchModel(){
 }
 
 function build3d(groups){
-  all=new THREE.Box3();
+  all=new THREE.Box3();groups.push(fxBuild());
   groups.forEach(d=>{const g=G[d.key];if(!g)return;
     if(d.key==='預埋彎鉤'){   // 來源模型多出 1 支彎鉤，落在建物外約 4.9 m（y≈−2253 cm），不顯示；3dm 未改
       const P=d.pos,k=[];g.bmin=[1e9,1e9,1e9];g.bmax=[-1e9,-1e9,-1e9];
@@ -556,7 +583,7 @@ function compCard(k,p){const s=[0,1,2].map(i=>Math.round((p.bmax[i]-p.bmin[i])*1
   if(hw)return `<h4><span>${esc(hw.title)}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>${esc(k)}</dd>${hw.rows}</dl>`+(hw.note?`<div class="muted" style="margin-top:6px">${esc(hw.note)}</div>`:'');
   return `<h4><span>${esc(k)}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>${esc(k)}</dd><dt>外框</dt><dd>${s[0]} × ${s[1]} × ${s[2]} mm（X×Y×Z，依網格）</dd><dt>三角面</dt><dd>${p.tris.length}</dd></dl>`+
     `<div class="muted" style="margin-top:6px">此類別沒有逐件資料，依網格相連自動分出這一件；互相接觸的構件可能一起被選到。</div>`}
-function cardHtml(k,p){if(p.comp)return compCard(k,p);if(k==='CLT 基礎鐵件')return ironCard(p);const d=LPI[p.id]||{};const dim=p.dims.map(x=>x.toFixed(1)).join(' × ');
+function cardHtml(k,p){if(p.fx)return fxCard(p);if(p.comp)return compCard(k,p);if(k==='CLT 基礎鐵件')return ironCard(p);const d=LPI[p.id]||{};const dim=p.dims.map(x=>x.toFixed(1)).join(' × ');
   let h=`<h4><span>${esc(d.no||'木構件')}</span><button class="x" aria-label="關閉">×</button></h4><dl><dt>類別</dt><dd>${esc(k)}</dd>`;
   if(d.no){h+=`<dt>材質</dt><dd>${esc(d.mat)}</dd><dt>長寬厚</dt><dd>${d.L} × ${d.W} × ${d.T} mm（原廠）</dd><dt>重量</dt><dd>${d.kg} kg</dd>`+
     `<dt>櫃號</dt><dd>${d.box}</dd><dt>包裝號</dt><dd>${esc(d.pkg)}</dd><dt>裝櫃順序</dt><dd>${d.lo}</dd><dt>安裝順序</dt><dd>${d.mo}</dd>`}
@@ -707,7 +734,7 @@ function layerRow(k,hw){const zb=(id,nm)=>`<button class="hzb" data-hz="${esc(k)
   return lyRow({lv:1,name:k,sub:!sub&&HWLAB[k],inp:`data-k="${esc(k)}"`,tri:sub&&`data-tri="${esc(k)}"`,open,zoom:hw&&!sub?zb('',k):''})+
     (sub&&open?sub.map(id=>{const d=HWP[id],nm=hwName(d);
       return lyRow({lv:2,name:nm,tail:'　×'+d.n,sub:d.eu?d.spec:'啟誠出貨',inp:`data-hsub="${id}" data-hk="${esc(k)}"`,zoom:zb(id,nm)})}).join(''):'')}
-function lySecs(){return [['木構',TIMBER],['鋼構',STEEL],['五金與鋼板',HW],['參考',ORDER.filter(k=>k.startsWith('RC'))]].map(([t,ks])=>[t,ks.filter(k=>G[k])]).filter(x=>x[1].length)}
+function lySecs(){return [['木構',TIMBER],['鋼構',[...STEEL,FXK]],['五金與鋼板',HW],['參考',ORDER.filter(k=>k.startsWith('RC'))]].map(([t,ks])=>[t,ks.filter(k=>G[k])]).filter(x=>x[1].length)}
 function layerPanel(box){box=box||$('layers');const fl=box.id==='layers';if(!fl&&!ready3d)return;const secs=lySecs();
   box.innerHTML='<div class="lyh"><b>圖層</b><span><button class="btn" data-all="1">全開</button> <button class="btn" data-all="0">全關</button> '+(fl?'<button class="x lyx" aria-label="關閉">×</button>':'')+'</span></div><div class="lyhd z"><span>名稱</span><span>顯示</span></div>'+
     secs.map(([t,ks])=>{const open=LYOPEN['§'+t]!==false;return lyRow({lv:0,p:1,name:t,inp:`data-sec="${t}"`,tri:`data-tri="§${t}"`,open})+(open?ks.map(k=>layerRow(k,t==='五金與鋼板')).join('')+
@@ -1079,7 +1106,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
   function hitSolid(px,py,w,hh){v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const keys=Object.keys(G).filter(k=>G[k].mesh&&G[k].mesh.visible&&(!(window.__instCats&&__instCats())||__instCats().includes(k)));
     const o=ray.intersectObjects(keys.map(k=>G[k].mesh),false)[0];if(!o)return null;const k=keys.find(x=>G[x].mesh===o.object);return {k,o}}
   function solidName(k,o){const g=G[k];const sn=window.steelName&&steelName(k,g.triMap?g.triMap[o.faceIndex]:o.faceIndex);if(sn)return sn;if(!g.pieces&&typeof hwKey==='function'&&HWCATS.includes(k)){const t=g.triMap?g.triMap[o.faceIndex]:o.faceIndex,C=g._hwc=g._hwc||new Map();let id=C.get(t);if(id===undefined){const p=compPiece(k,t);id=hwKey(k,p)||'';p.tris.forEach(u=>C.set(u,id))}if(id)return k+'　'+hwShort(id)}
-    if(g.visList){const p=pieceAt(g,o.faceIndex);if(p){if(k==='CLT 基礎鐵件')return k+'　'+(p.name||'');const d=(typeof LPI!=='undefined'&&LPI[p.id])||{};return k+(d.no?'　'+d.no:'')}}return k}
+    if(g.visList){const p=pieceAt(g,o.faceIndex);if(p){if(k==='CLT 基礎鐵件'||p.fx)return k+'　'+(p.name||'');const d=(typeof LPI!=='undefined'&&LPI[p.id])||{};return k+(d.no?'　'+d.no:'')}}return k}
   let tip=null,hov=null,hovT=0,hovE=null;
   function tipEl(){if(tip)return tip;tip=document.createElement('div');tip.id='hovtip';tip.hidden=true;canvas.parentNode.appendChild(tip);return tip}
   function hovClear(){if(hov){scene.remove(hov);hov.geometry.dispose();hov=null;requestRender()}if(tip)tip.hidden=true;canvas.style.cursor=''}
@@ -1261,7 +1288,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     for(const k in G){const g=G[k],m=g.mesh&&g.mesh.material;if(!m)continue;
       const e=g.edge;if(e){e.material.opacity=m.transparent?Math.min(.6,m.opacity*1.5):.6}}
     requestRender()};
-  const EDGE=['鋼柱','鋼梁','其他鋼件','開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭'];
+  const EDGE=['鋼柱','鋼梁','其他鋼件',FXK,'開槽鋼板','牆面鋼板','角托架','抗拉五金 Hold Down','CLT 基礎鐵件','基準板','化學毛栓','預埋彎鉤','接頭'];
   // 手機（觸控）記憶體有限：三角面超過 12 萬的類別不畫線框（全部畫約 124 萬段線）
   function edgesLater(){const q=EDGE.filter(k=>G[k]&&G[k].mesh&&!G[k].edge&&!(touch&&G[k].fullIdx.length/3>120000));
     const step=()=>{const k=q.shift();if(!k)return;const g=G[k];
@@ -2425,7 +2452,7 @@ const PLANSEQ=[[1,1,"8b31b35c 47ae493b 3a95d3d5 b78b8066 38b56e89 3f0be9c1 1c345
     const g=G[RC];if(g&&g.mesh){const m=mask[RC]=new Set(),X=g.fullIdx,P=g.mesh.geometry.attributes.position.array;for(let u=0;u<X.length/3;u++)if(Math.min(P[X[u*3]*3+2],P[X[u*3+1]*3+2],P[X[u*3+2]*3+2])>450)m.add(u)}}
   const _rb=rebuildGroup;rebuildGroup=function(k){const m=mask&&mask[k];if(!m){_rb(k);return}const H=HID[k],u=new Set(H||[]);m.forEach(t=>u.add(t));HID[k]=u;
     try{_rb(k)}finally{if(H)HID[k]=H;else delete HID[k]}};
-  const _ap=apply;apply=function(){_ap();if(live()&&hide)['牆面鋼板','角托架','接頭','無收縮砂漿'].forEach(k=>{if(G[k]&&G[k].mesh)G[k].mesh.visible=false})};
+  const _ap=apply;apply=function(){_ap();if(live()&&hide)[FXK,'牆面鋼板','角托架','接頭','無收縮砂漿'].forEach(k=>{if(G[k]&&G[k].mesh)G[k].mesh.visible=false})};
   let had=false;
   function paint(){if(!ready3d)return;if(live())calc();const a=live();if(!a&&!had)return;had=!!a;steelMask();recolor();refilter();[...STEEL,RC].forEach(k=>G[k]&&G[k].mesh&&rebuildGroup(k));apply()}
   const _st=showTab;showTab=function(t){_st(t);const o=t==='plan'||(on&&t==='props');if(t==='plan')draw();if(o!==on){on=o;if(!o&&selPiece)clearPick();paint()}};
@@ -2474,10 +2501,11 @@ const PLANSEQ=[[1,1,"8b31b35c 47ae493b 3a95d3d5 b78b8066 38b56e89 3f0be9c1 1c345
       D.mem.forEach((m,i)=>add([m[0]],m[0],`${m[1]}　${m[2]}${m[4]>1?'　'+m[4]+' 支':''}`,'鋼構構件',()=>goMem(m,i)));
       [...new Set([...Object.keys(D.parts),...Object.keys(at)])].forEach(n=>{const g=D.parts[n]||[''],L=at[n]||[],u=[...(use[n]||[])];
         add([n],n,`鋼構零件　${g[0]||''}${u.length?'　用在 '+u.slice(0,3).join('、')+(u.length>3?' 等 '+u.length+' 種構件':''):''}${L.length?'':'（模型裡沒有）'}`,'零件'+n+' '+u.join(' '),()=>goPart(n,L))})}
+    FX.forEach(f=>add([f.no],f.no+'（補正）',`${f.mem} 下層方管 ${f.tube} 的翼板`,ALIAS[FXK]+f.mem+f.tube,()=>goFx(f.no)));
     Object.entries(HWP).forEach(([id,d])=>{const k={HD01:'抗拉五金 Hold Down',HD02:'抗拉五金 Hold Down',HD03:'抗拉五金 Hold Down',PAD:'開槽鋼板',UVT60215:'接頭'}[id]||(HWSUB['角托架'].includes(id)?'角托架':'牆面鋼板');
       add([d.eu||d.ro||d.nm],hwName(d),`五金，${d.n} 件${d.spec?'　'+d.spec:''}`,ALIAS[k],()=>goHw(k,id))});
     if(sc)sc.types.forEach(t=>add([t.eu||t.ro||t.k,t.spec].filter(Boolean),(t.eu||t.ro?(t.eu?'Eurotec '+t.eu:'Rothoblaas '+t.ro)+' '+t.spec:(t.spec?t.spec+' ':'')+(t.hw?t.name+'（'+t.k+'）':t.k)),`${t.line}，${t.n.toLocaleString('en-US')} 支`,(t.plug||t.line===SCREW.LINES[5]?'':'螺絲')+t.name,()=>goScrew(t)))}
-  const ALIAS={'CLT 牆（2F 起）':'2F牆板|2F牆','CLT 牆（3F 起）':'3F牆板|3F牆','3F CLT 樓版':'3F樓板|樓板','屋頂 CLT 板':'屋頂板','梁／楣樑（GLT、CLT）':'木梁|楣梁','屋頂梁／其他木構':'屋頂梁','角托架':'角片|剪力角片','牆面鋼板':'拉力連接板|拉力板','抗拉五金 Hold Down':'抗拉L型件|抗拉件','開槽鋼板':'抗拉件墊板|墊板','CLT 基礎鐵件':'基礎鐵件','化學毛栓':'化學螺栓|化學錨栓','接頭':'隱藏式接頭'};
+  const ALIAS={'翼板（補正）':'翼板|補正|托板|下層托板','CLT 牆（2F 起）':'2F牆板|2F牆','CLT 牆（3F 起）':'3F牆板|3F牆','3F CLT 樓版':'3F樓板|樓板','屋頂 CLT 板':'屋頂板','梁／楣樑（GLT、CLT）':'木梁|楣梁','屋頂梁／其他木構':'屋頂梁','角托架':'角片|剪力角片','牆面鋼板':'拉力連接板|拉力板','抗拉五金 Hold Down':'抗拉L型件|抗拉件','開槽鋼板':'抗拉件墊板|墊板','CLT 基礎鐵件':'基礎鐵件','化學毛栓':'化學螺栓|化學錨栓','接頭':'隱藏式接頭'};
   // 排序：0 編號完全相同、1 編號其中一段相同（R38＝20DA_R38-87）、2 段落開頭相同、3 編號含這串字、4 名稱說明符合
   function search(q){build();const T=nz(q).split(/\s+/).map(tight).filter(Boolean),all=tight(q);if(!all)return [];const out=[];
     IDX.forEach((x,i)=>{let r=x.codes.includes(all)?0:x.seg.includes(all)?1:x.seg.some(s=>s.startsWith(all))||x.codes.some(c=>c.startsWith(all))?2:x.codes.some(c=>c.includes(all))?3:T.every(t=>x.hay.includes(t))||x.hay.includes(all)?4:9;if(r<9)out.push({x,r,i})});
@@ -2500,6 +2528,7 @@ const PLANSEQ=[[1,1,"8b31b35c 47ae493b 3a95d3d5 b78b8066 38b56e89 3f0be9c1 1c345
   function goWood(id){ready(true);const r=findPiece(id),n=LPI[id].no;if(!r){miss(n);return}
     const [k,p]=r;G[k].vis=true;if(p._hid)p._hid=false;refilter();syncEyes();pick(k,p,true);uncut();say('已縮放到 '+n+'（'+k+'）')}
   function goIron(n){ready(true);const r=findIron(n);if(!r){miss(n);return}const [k,p]=r;G[k].vis=true;if(p._hid){p._hid=false;rebuildGroup(k)}syncEyes();apply();pick(k,p,true);uncut();say('已縮放到基礎鐵件 '+n)}
+  function goFx(n){ready(true);const g=G[FXK],p=g.pieces.find(x=>x.name===n);g.vis=true;if(p._hid){p._hid=false;rebuildGroup(FXK)}syncEyes();apply();pick(FXK,p,true);uncut();say('已縮放到 '+n+' 翼板（補正）')}
   function goMem(m,mi){const S=window.__steel;ready(true);if(!S.pickMember(mi,null)){miss(m[0]);return}uncut();
     const at=[...new Set(STEEL.flatMap(k=>S.IX[k].e.filter(x=>x[1]===mi).map(x=>x[2])))].sort((a,b)=>a-b),N=at.length;
     if(N<2)say('已縮放到 '+m[0]+'（'+m[1]+'）');else say(`${m[0]}：共 ${N} 支，已全部標出`,{t:m[0],N,u:'支',i:-1,one:i=>S.pickMember(mi,at[i]),all:()=>goMem(m,mi)})}
