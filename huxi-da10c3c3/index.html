@@ -2035,13 +2035,13 @@ main.looking canvas{cursor:grab}main.looking.lookdrag canvas{cursor:grabbing!imp
   const T=window.__tour&&__tour.ST,i=T?T.findIndex(x=>x[0]==='回到整棟'):-1;
   if(i>=0)T.splice(i+1,0,['環視','按眼睛按鈕：鏡頭停在原地，像站著轉頭一樣左右上下看。'+(touch?'單指拖曳轉頭，雙指放大縮小，再按一次離開。':'按住左鍵拖曳轉頭，滾輪放大縮小，再按一次或按 Esc 離開。'),null,()=>b])
 })();
-// ==== 第一人稱按鈕（2027-01-01）：眼睛按鈕下方站立的人，等於「顯示」分頁的「步行」；兩顆按鈕同步亮燈 ====
+// ==== 第一人稱按鈕（2027-01-01）：縮放至所選下方站立的人，等於「顯示」分頁的「步行」；兩顆按鈕同步亮燈 ====
 (function walkBtn(){
   const w=$('tWalk');if(!w)return;
   const css=document.createElement('style');css.textContent=`
-#walkb{position:absolute;right:8px;top:196px;width:38px;height:38px;z-index:3;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
+#walkb{position:absolute;right:8px;top:242px;width:38px;height:38px;z-index:3;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
 #walkb:hover{background:rgba(255,255,255,.28)}#walkb.on{background:#2e7d4f;border-color:#8fd3ac}#walkb:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#walkb svg{width:26px;height:26px;display:block}
-#walkt{position:absolute;right:54px;top:201px;z-index:3;pointer-events:none;color:#fff;background:rgba(12,14,18,.72);border-radius:7px;padding:4px 10px;font-size:13px;line-height:20px;white-space:nowrap}#walkt[hidden]{display:none}`;document.head.appendChild(css);
+#walkt{position:absolute;right:54px;top:247px;z-index:3;pointer-events:none;color:#fff;background:rgba(12,14,18,.72);border-radius:7px;padding:4px 10px;font-size:13px;line-height:20px;white-space:nowrap}#walkt[hidden]{display:none}`;document.head.appendChild(css);
   const b=document.createElement('button');b.id='walkb';b.title='第一人稱：按下後點要站的位置，像走進房子一樣看（再按一次或 Esc 離開）';b.setAttribute('aria-label','第一人稱步行');b.setAttribute('aria-pressed','false');
   b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4" r="2.5"/><path d="M9.6 7.4h4.8a2 2 0 0 1 2 2v5.2a1 1 0 0 1-2 0V10.6h-.3V21.4a1.1 1.1 0 0 1-1.9.5V15h-.4v6.9a1.1 1.1 0 0 1-1.9-.5V10.6h-.3v4a1 1 0 0 1-2 0V9.4a2 2 0 0 1 2-2z"/></svg>';
   const tip=document.createElement('div');tip.id='walkt';tip.hidden=true;tip.textContent='點要站的位置';main.append(b,tip);
@@ -2051,6 +2051,18 @@ main.looking canvas{cursor:grab}main.looking.lookdrag canvas{cursor:grabbing!imp
   const s=window.__tour&&__tour.ST.find(x=>x[0]==='步行');if(s){s[0]='第一人稱步行';s[1]='按站立的人按鈕，再點要站的位置，像走進房子一樣看現場，可以上下樓。'+(touch?'用左下角搖桿走，拖曳畫面轉頭。':'用 W、A、S、D 走，點一下畫面後移動滑鼠就轉頭，Esc 離開。');s[2]=null;s[3]=()=>b;
     const T=__tour.ST,i=T.indexOf(s),j=T.findIndex(x=>x[0]==='環視');if(j>=0){T.splice(i,1);T.splice(T.findIndex(x=>x[0]==='環視')+1,0,s)}}
 })();
+// ==== 縮放至所選按鈕（2027-01-01）：眼睛與站立的人之間，方框框住黃球；等於「顯示」分頁的「縮放至所選」與 Z 鍵 ====
+(function zoomBtn(){
+  const css=document.createElement('style');css.textContent=`
+#zoomb{position:absolute;right:8px;top:196px;width:38px;height:38px;z-index:3;display:flex;align-items:center;justify-content:center;padding:0;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
+#zoomb:hover{background:rgba(64,70,80,.9);border-color:#fff}#zoomb:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#zoomb svg{width:26px;height:26px;display:block}`;document.head.appendChild(css);
+  const b=document.createElement('button');b.id='zoomb';b.title='縮放至所選：先點構件，再按這裡，鏡頭移到所選構件（Z）';b.setAttribute('aria-label','縮放至所選');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="5.6" fill="#ffd400"/></svg>';
+  main.append(b);b.onclick=()=>{b.blur();$('mzoom').click()};
+  const T=window.__tour&&__tour.ST,i=T?T.findIndex(x=>x[0]==='環視'):-1;
+  if(i>=0)T.splice(i+1,0,['縮放至所選','先點選構件，再按方框黃球按鈕，鏡頭會移到所選構件，觀看方向不變。'+(touch?'':'也可以按 Z。'),null,()=>b]);
+})();
+
 // ==== 上一步／下一步（2027-01-01）：指北針左邊兩顆按鈕。記「畫面」的每個動作：鏡頭、選取、圖層與單件顯示、半透明、剖切、量距、篩選 ====
 // 做法：動作停下來後把整個畫面狀態存一份，跟上一份不同就算一步。開網頁從零開始；按房子按鈕全部歸零。安裝紀錄（資料庫）不在範圍內
 (function history3d(){
@@ -2059,7 +2071,7 @@ main.looking canvas{cursor:grab}main.looking.lookdrag canvas{cursor:grabbing!imp
 #hist{position:absolute;right:114px;top:39px;z-index:3;display:flex;gap:8px}
 #hist button{width:38px;height:38px;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.4);border-radius:9px;cursor:pointer}
 #hist button:hover:not(:disabled){background:rgba(255,255,255,.28)}#hist button:disabled{opacity:.38;cursor:default}#hist button:focus-visible{outline:2px solid #ffb300;outline-offset:2px}#hist svg{width:22px;height:22px;display:block}
-main.narrow #hist{flex-direction:column;top:16px}main.touring.narrow #hist{right:8px;top:242px}
+main.narrow #hist{flex-direction:column;top:16px}main.touring.narrow #hist{right:8px;top:288px}
 @media (min-width:761px){main:not(.narrow) #tour.on{width:min(560px,calc(100% - 412px))}}
 @media (max-width:760px){main.narrow #hist{right:90px;top:6px;gap:6px}}`;document.head.appendChild(css);
   const box=document.createElement('div');box.id='hist';box.setAttribute('role','group');box.setAttribute('aria-label','上一步、下一步');
