@@ -187,7 +187,7 @@ main.narrow #hint{max-width:calc(100% - 84px);right:72px}main.narrow #hint .l{di
 <header>
   <h1>湖西鄉立圖書館｜木構工程現場資訊</h1>
   <p>3D 模型圖層、放樣、構件與裝載計畫。</p>
-  <span class="upd">最後更新：2026-12-31</span>
+  <span class="upd">最後更新：2027-01-01</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="layers" aria-selected="true">圖層</button>
@@ -1058,7 +1058,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     h+=`<dt${hs}>位置</dt><dd${hs}>X ${x}　Y ${y}　Z ${z}（mm）</dd></dl>`;
     if(r)h+='<div class="muted hide-s" style="font-size:11.5px;margin-top:4px">'+(t.hw||t.k==='975817'?'點位是鐵件的孔位':t.k==='945344'?'鎖在基礎鐵件上的，點位是鐵件的孔位；支數與間距依 BG&amp;E 模型':'間距取自 BG&amp;E REV09 模型逐支位置（同規格、同方向、相鄰中心距）')+'；亮綠色＝本區全部螺絲。</div>';
     h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${r?'<button class="btn" id="scfit">放大到本區</button>':''}<button class="btn" id="sconly">只顯示此規格</button><button class="btn${hs?' hide-s':''}" id="schide">隱藏此規格</button><button class="btn${hs?' hide-s':''}" id="scloc">逐區瀏覽此規格</button></div>`;
-    c.innerHTML=h;c.hidden=false;if(window.euCard)euCard(c,{eu:t.eu||t.ro,name:t.k,line:t.line});c.querySelector('.x').onclick=()=>{clearSel();c.hidden=true;requestRender()};
+    c.innerHTML=h;c.hidden=false;if(window.euCard)euCard(c,{eu:t.eu||t.ro,name:t.k,line:t.line});if(S.onCard)S.onCard();c.querySelector('.x').onclick=()=>{clearSel();c.hidden=true;if(S.onClose)S.onClose();requestRender()};
     if(r)$('scfit').onclick=()=>{const [a,b]=bbox(t.k,r.ids),pad=60;frame(new THREE.Vector3(toCm(a[0],0)-pad,toCm(a[1],1)-pad,a[2]/10-pad),new THREE.Vector3(toCm(b[0],0)+pad,toCm(b[1],1)+pad,b[2]/10+pad))};
     $('sconly').onclick=()=>{S.data.types.forEach(u=>S.on[u.k]=u.k===t.k);apply()};$('schide').onclick=()=>{S.on[t.k]=false;c.hidden=true;apply()};
     $('scloc').onclick=()=>{const cl=clusters(t.k,[t.k]),ci=cl.findIndex(g=>g.idx.some(e=>e[1]===i));c.hidden=true;clearSel();locate(t.k,ci<0?0:ci)}}
@@ -1069,7 +1069,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     if(S.nav){const rg=region(k,i),q=clusters(S.nav.id,S.nav.keys).findIndex(g=>g.k===k&&g.j===rg.j);if(q>=0){S.nav.i=q;navBar()}}   // 工具列跟著點選的區
     if(S.mode==='joint'){const r=region(k,i);if(r)regMesh(r.ids.map(x=>[k,x]))}else regMesh(Array.from({length:t.n},(_,x)=>[k,x]));
     card(t,i);requestRender()}
-  Object.assign(S,{region,regMesh,bbox,toCm,load,apply,gapText,LCOL,LINES,nearScrew});   // 給「安裝紀錄」用
+  Object.assign(S,{region,regMesh,bbox,toCm,load,apply,gapText,LCOL,LINES,nearScrew,select,clearSel});   // 給「安裝紀錄」用
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2();let down=null;
   // ---- 滑鼠懸停提示（2026-12-25）：移到可點的東西旁邊就顯示名稱，螺絲先亮起，避免點錯 ----
   function nearScrew(px,py,w,hh,tol){let best=null;const vv=new THREE.Vector3();
@@ -1111,7 +1111,7 @@ function setSetout(on){if(on===soOn)return;soOn=on;
     v2.set(px/w*2-1,-py/hh*2+1);ray.setFromCamera(v2,cam);const others=Object.keys(G).map(k=>G[k].mesh).filter(m=>m&&m.visible);const o=ray.intersectObjects(others,false)[0];
     if(o&&o.distance<best.dc-25&&!xray)return;   // 實體顯示時，被木構擋住超過 25 cm 的不選
     const h={object:{userData:{screw:best.k}},instanceId:best.i};
-    setTimeout(()=>{if(typeof clearPick==='function')clearPick();select(h.object.userData.screw,h.instanceId)},0)});
+    setTimeout(()=>{S.tap=true;if(typeof clearPick==='function')clearPick();S.tap=false;select(h.object.userData.screw,h.instanceId)},0)});
 })();
 </script>
 <script>
@@ -2053,12 +2053,13 @@ main.walking #tour{display:none}main.touring #mres,main.touring #say{top:auto;bo
     try{const r=await fetch(STEEL_FILE);if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
       for(const k of KS){const g=G[k];if(!g)throw new Error('模型沒有「'+k+'」');const e=d.g[k],nt=g.fullIdx.length/3;if(e.reduce((a,x)=>a+x[0],0)!==nt)throw new Error('「'+k+'」與模型版本不符');
         const own=new Int16Array(nt),t=[];let o=0;e.forEach((x,j)=>{t.push(o);own.fill(j,o,o+x[0]);o+=x[0]});IX[k]={e,t,own}}
-      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steel={D,IX};KS.forEach(rebuildGroup);window.__steelReady=true}
+      D=d;panel();todo();if(selPiece&&KS.includes(selPiece.k))showCard(selPiece.k,selPiece.p);window.__steel={D,IX,pickMember};KS.forEach(rebuildGroup);window.__steelReady=true}
     catch(e){KS.forEach(k=>delete IX[k]);if(n<2){setTimeout(()=>load(n+1),4000);return}console.warn('鋼構編號載入失敗：'+e.message);const b=$('stbox');if(b){b.hidden=false;b.textContent='鋼構編號資料下載失敗，重新整理再試。'}}})(0);
 })();
 </script>
 <script>
 // ==== 安裝紀錄（2026-12-29）：現場人員標記已安裝板片、寫註記；存 Firebase Realtime Database，所有人同步看得到 ====
+// 2027-01-01 改版：登入在最上方標題區；標記和註記寫在資料卡（在「圖層」等分頁點物件）；「安裝紀錄」分頁只顯示，不能改資料。
 // 下面兩個值是公開識別資訊，不是密碼。帳號由管理者在 Firebase 主控台逐一新增，已關閉自行註冊；寫入權限由資料庫安全規則把關（firebase-rules.json）。
 // url 留空時整個功能不出現。資料：huxi/live/pieces/{板片 id}＝{d 安裝日期, by 填寫人, at 登錄時間}（有這筆＝已安裝）、huxi/live/notes/{板片 id}/{編號}＝{t, by, at}、huxi/log＝異動紀錄（只能新增）
 const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatabase.app',key:'AIzaSyD3BcBJSIHZpNQrHZduLStmGce3AdiGWl4'};
@@ -2125,20 +2126,21 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
   const css=document.createElement('style');css.textContent=`
 #pane-inst .bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}#pane-inst .bar i{display:block;height:100%;background:${OK}}
 #pane-inst .ipg{display:grid;grid-template-columns:minmax(0,1fr) 72px 62px;gap:4px 10px;align-items:center;font-size:13px;margin-top:8px}#pane-inst .ipg span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
-#pane-inst .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#pane-inst .btn{min-height:36px;padding:5px 12px}#pane-inst .go{background:#24734a;border-color:#24734a;color:#fff;font-weight:600}
-#pane-inst input:not([type=checkbox]),#pane-inst textarea{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-width:0}
-#iMode{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}#iMode button{font:inherit;font-weight:600;min-height:52px;padding:4px 2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;line-height:1.35}#iMode button[aria-pressed="true"]{background:#24734a;border-color:#24734a;color:#fff}#iMode small{display:block;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}#pane-inst select{min-height:36px;max-width:100%;font-size:16px;flex:1 1 150px;min-width:0}
-#pane-inst textarea{width:100%;min-height:60px;resize:vertical;display:block;margin-top:8px}#pane-inst label{font-size:13.5px}#pane-inst .e{color:var(--warn);font-size:13px;margin-top:6px}
+#iHd{margin-top:8px;font-size:13.5px}#iHd .upd{margin:0}#iForm{margin:8px 0 10px;border-left:4px solid #24734a}#iForm h2{margin:0 0 6px;font-size:15px}.iw .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.iw .btn{min-height:36px;padding:5px 12px}.iw .go{background:#24734a;border-color:#24734a;color:#fff;font-weight:600}
+.iw input:not([type=checkbox]),.iw textarea{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-width:0}
+#iMode{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}#iMode button{font:inherit;font-weight:600;min-height:52px;padding:4px 2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;line-height:1.35}#iMode button[aria-pressed="true"]{background:#24734a;border-color:#24734a;color:#fff}#iMode small{display:block;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}.iw select{min-height:36px;max-width:100%;font-size:16px;flex:1 1 150px;min-width:0}
+.iw textarea{width:100%;min-height:60px;resize:vertical;display:block;margin-top:8px}.iw label{font-size:13.5px}.iw .e{color:var(--warn);font-size:13px;margin-top:6px}
 .inote{border-top:1px solid var(--line);padding:6px 0;font-size:13.5px;overflow-wrap:anywhere;white-space:pre-wrap}.inote small{display:block;color:var(--mute);font-size:12px;white-space:normal}
 #pane-inst .ilk{font:inherit;font-weight:600;border:0;background:none;padding:4px 0;color:var(--accent);cursor:pointer;text-align:left}
 .instag{position:absolute;transform:translate(-50%,-50%);background:#ffd24a;color:#3a2a00;font-size:12px;font-weight:700;line-height:20px;min-width:20px;text-align:center;border:0;border-radius:10px;padding:0 5px;cursor:pointer;font-family:inherit}`;
   document.head.appendChild(css);
   const tabs=document.querySelector('.tabs'),tb=document.createElement('button');tb.setAttribute('role','tab');tb.dataset.tab='inst';tb.setAttribute('aria-selected','false');tb.textContent='安裝紀錄';
   tb.onclick=()=>{showTab('inst');try{history.replaceState(null,'','#inst')}catch(e){}};tabs.querySelector('[data-tab="layers"]').after(tb);
-  const pane=document.createElement('div');pane.className='pane';pane.id='pane-inst';pane.setAttribute('role','tabpanel');pane.hidden=true;$('pane-layers').after(pane);
-  pane.innerHTML='<div id="iMode" role="group" aria-label="要標記的種類"></div><div class="box" id="iSel"></div><div class="box" id="iMe"></div><div class="box" id="iPg"></div><div class="box" id="iNt"></div>';
+  const pane=document.createElement('div');pane.className='pane iw';pane.id='pane-inst';pane.setAttribute('role','tabpanel');pane.hidden=true;$('pane-layers').after(pane);
+  pane.innerHTML='<div id="iMode" role="group" aria-label="要看的種類"></div><div class="box" id="iSel"></div><div class="box" id="iPg"></div><div class="box" id="iNt"></div>';
+  const hd=document.createElement('div');hd.id='iHd';hd.className='iw';document.querySelector('header').appendChild(hd);
   let color=true,multi=false,shown=false;const showCol=()=>shown&&color&&ready3d&&mode==='wood';
-  window.__instMulti=()=>shown&&multi;
+  window.__instMulti=()=>!shown&&multi;
 
   // ==== 鋼構、鐵件、螺絲（2026-12-31）：和板片共用同一個資料庫，編號補到 36 字元 ====
   // s-構件編號-第幾支、h-類別_中心座標cm（基礎鐵件用鐵件編號）、w-型號_該排中心座標mm。螺絲一排（或一片鐵件的孔位）算一筆
@@ -2154,7 +2156,7 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
     const by={};L.forEach(x=>by[x.key]=x);REG[m]={L,by,subs:[...new Set(L.map(x=>x.sub))].sort((p,q)=>ord(p)-ord(q)||p.localeCompare(q,'zh-Hant',{numeric:true}))}}
   const BUILD={
     steel(){const S=window.__steel,by={};STEEL.forEach(k=>{const {e,t}=S.IX[k],I=G[k].fullIdx,P=G[k].mesh.geometry.attributes.position.array;e.forEach((x,j)=>{if(x[1]<0||isRail(x))return;const m=S.D.mem[x[1]],key=skey(m[0],x[2]);
-        const o=by[key]=by[key]||{key,name:m[0]+(m[4]>1?`（第 ${x[2]+1} 支）`:''),sub:m[1],a:[1e9,1e9,1e9],b:[-1e9,-1e9,-1e9],tr:{}};(o.tr[k]=o.tr[k]||[]).push([t[j],t[j]+x[0]]);
+        const o=by[key]=by[key]||{key,mi:x[1],i:x[2],name:m[0]+(m[4]>1?`（第 ${x[2]+1} 支）`:''),sub:m[1],a:[1e9,1e9,1e9],b:[-1e9,-1e9,-1e9],tr:{}};(o.tr[k]=o.tr[k]||[]).push([t[j],t[j]+x[0]]);
         for(let u=t[j]*3;u<(t[j]+x[0])*3;u++)for(let q=0;q<3;q++){const v=P[I[u]*3+q];if(v<o.a[q])o.a[q]=v;if(v>o.b[q])o.b[q]=v}})});reg('steel',Object.values(by))},
     iron(){const L=[];IRON.forEach(([k,c])=>{if(!G[k]||!G[k].mesh)return;hwListOf(k).forEach(x=>{const p=x.p,m=[0,1,2].map(q=>Math.round((p.bmin[q]+p.bmax[q])/2)).join('_'),lab=ILAB[k]||k;
         L.push({key:pad('h-'+c+'_'+(p.name||m)),name:p.name?'基礎鐵件 '+p.name:(hwShort(x.id)||lab),sub:lab,a:p.bmin,b:p.bmax,p,tr:{[k]:p.tris?p.tris.map(t=>[t,t+1]):[[p.t0,p.t1]]}})})});reg('iron',L)},
@@ -2167,12 +2169,12 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
   async function setMode(m){want=m;try{await ensure(m)}catch(e){if(want===m){err=MODES.find(x=>x[0]===m)[1]+'資料還沒載入，請檢查網路後再試一次。';draw()}return}
     if(want!==m||mode===m)return;clearPick();mode=m;filt='';err='';sync3d();draw();tags()}
 
-  // ---- 3D：標記鋼構、鐵件、螺絲時，其他東西變淡，也只點得到這一類 ----
+  // ---- 3D：「安裝紀錄」看鋼構、鐵件、螺絲時，其他東西變淡，也只點得到這一類 ----
   const cats=()=>m3==='steel'?STEEL:m3==='iron'?IRON.map(x=>x[0]):[];
   window.__instMode=()=>m3!=='wood';window.__instCats=()=>m3==='wood'?null:cats();
   function sync3d(){if(!ready3d)return;const to=shown?mode:'wood';if(to===m3){if(to==='wood')recolor();else paint();return}
     if(m3==='screw'){scTint(false);SCREW.data.types.forEach(t=>SCREW.on[t.k]=!!(scOn&&scOn[t.k]));SCREW.apply()}
-    if(m3==='steel'&&frOn){frOn=false;frameShow(false)}   // 3F 樓版上的方管構架預設關閉，標記時自己打開的，離開要關回去
+    if(m3==='steel'&&frOn){frOn=false;frameShow(false)}   // 3F 樓版上的方管構架預設關閉，看紀錄時自己打開的，離開要關回去
     m3=to;
     if(m3==='screw'){scOn={...SCREW.on};SCREW.data.types.forEach(t=>SCREW.on[t.k]=t.line!==SCREW.LINES[5]);SCREW.apply()}
     recolor();refilter();for(const k in G){const e=G[k].edge;if(e)e.visible=true}apply();paint()}
@@ -2192,61 +2194,103 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
     if(m3==='screw'){scTint(true);const L=[...PICK].map(item).filter(Boolean);SCREW.regMesh(L.length?L.flatMap(x=>x.ids.map(i=>[x.k,i])):null,'#ff6a3d','#c93a10')}
     else{const L=REG[m3].L;if(color)dnM=meshOf(L.filter(x=>V.pieces[x.key]&&!(window.__frameOff&&isFr(x))),OK);hlM=meshOf([...PICK].map(item).filter(Boolean),'#e4572e',true)}
     requestRender()}
-  function toggle(key,add){if(add){if(!PICK.delete(key))PICK.add(key)}else PICK=new Set(PICK.has(key)&&PICK.size===1?[]:[key]);paint();draw()}
-  window.__instTap=(e,ray)=>{const add=multi||e.ctrlKey||e.shiftKey||e.metaKey,r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tol=e.pointerType==='mouse'?14:30;let key=null;
+  function toggle(key){const off=PICK.has(key);PICK=new Set(off?[]:[key]);paint();draw();const x=!off&&item(key);if(x)pivotTo(x.a,x.b)}   // 和一般點選一樣，點到的東西變成旋轉中心
+  window.__instTap=(e,ray)=>{const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tol=e.pointerType==='mouse'?14:30;let key=null;
     if(m3==='screw'){const s=SCREW.nearScrew(px,py,r.width,r.height,tol),R=s&&SCREW.region(s.k,s.i);if(R){const x=REG.screw.L.find(x=>x.k===s.k&&x.j===R.j);key=x&&x.key}}
     else{const T=cats().filter(k=>G[k].mesh),h=ray.intersectObjects(T.map(k=>G[k].mesh),false).find(h=>!window.secHidden||!secHidden(h.point));
       if(h){const k=T.find(x=>G[x].mesh===h.object),g=G[k];if(g.visList){const p=pieceAt(g,h.faceIndex),x=REG[m3].L.find(x=>x.p===p);key=x&&x.key}
         else{const t=g.triMap?g.triMap[h.faceIndex]:h.faceIndex,x=REG[m3].L.find(x=>x.tr[k]&&x.tr[k].some(q=>t>=q[0]&&t<q[1]));key=x&&x.key;if(!key){err=!window.__railOff&&isRail(window.__steel.IX[k].e.find((x,j)=>{const o=window.__steel.IX[k].t[j];return t>=o&&t<o+x[0]}))?'欄杆扶手不在合約內，不用標記。':'這是小零件，請點它旁邊的主構件。';draw();return}}}
       else{let best=tol;const v=new THREE.Vector3();REG[m3].L.forEach(x=>{v.set(...x.c).project(cam);if(v.z>1)return;const d=Math.hypot((v.x+1)/2*r.width-px,(1-v.y)/2*r.height-py);if(d<best){best=d;key=x.key}})}}
-    err='';if(key)toggle(key,add);else if(!add)clearPick()};
+    err='';if(key)toggle(key);else clearPick()};
   const isFr=x=>/^s-E2/.test(x.key),frame3=on=>{frOn=on;frameShow(on);paint();draw()};
   const zoomTo=x=>frame(new THREE.Vector3(...x.a).addScalar(-60),new THREE.Vector3(...x.b).addScalar(60));
   let at=-1;
   function step(d){const L=REG[mode].L,n=L.length;if(PICK.size===1)at=L.findIndex(x=>PICK.has(x.key));for(let i=1;i<=n;i++){const j=((at+d*i)%n+n)%n,x=L[j];if((!filt||x.sub===filt)&&!(window.__frameOff&&isFr(x))&&!V.pieces[x.key]){at=j;PICK=new Set([x.key]);paint();draw();zoomTo(x);return}}err='這個範圍都標記完成了。';draw()}
   const _pc=pieceColor;pieceColor=(k,p)=>showCol()?hexRgb(V.pieces[p.id]?OK:TODO):_pc(k,p);
-  const _st=showTab;showTab=function(t){_st(t);const on=t==='inst'||(shown&&t==='props');if(on!==shown){shown=on;if(!on&&PICK.size)PICK.clear();sync3d();tags()}if(t==='inst')draw()};
+  const _st=showTab;showTab=function(t){_st(t);const on=t==='inst';if(on!==shown){shown=on;if(!on&&PICK.size)PICK.clear();sync3d();tags()}if(t==='inst')draw()};
   const curIds=()=>mode!=='wood'?[...PICK]:(window.selList?selList():[]).filter(x=>x.p.id&&OKID.has(x.p.id)).map(x=>x.p.id);
 
-  function draw(){if(pane.hidden)return;drawMode();drawMe();drawSel();drawPg();drawNt()}
+  function draw(){drawMe();drawForm();if(pane.hidden)return;drawMode();drawPg();drawSel();drawNt()}
   // 輸入中的內容不可被別人的更新洗掉：內容沒變就不重畫，重畫時保留欄位值與游標
   function html(id,h){const b=$(id);if(b._h===h)return false;const keep={},f=document.activeElement;b.querySelectorAll('input[id],textarea[id]').forEach(i=>{if(i.type!=='checkbox')keep[i.id]=[i.value,i.dataset.for]});
     const fid=f&&b.contains(f)&&f.id,ss=fid&&f.selectionStart;b._h=h;b.innerHTML=h;for(const i in keep){const n=$(i);if(n&&n.dataset.for===keep[i][1])n.value=keep[i][0]}
     if(fid&&$(fid)){$(fid).focus({preventScroll:true});try{$(fid).setSelectionRange(ss,ss)}catch(e){}}return true}
   function drawMode(){const c=m=>{const L=m==='wood'?PCS.map(p=>p.id):REG[m]&&REG[m].L.map(x=>x.key);return L?L.filter(i=>V.pieces[i]).length+' / '+L.length:'&nbsp;'};
     if(html('iMode',MODES.map(([m,n])=>`<button data-m="${m}" aria-pressed="${mode===m}">${n}<small>${c(m)}</small></button>`).join('')))$('iMode').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m))}
+  let hdOpen=false,backTo=null;const formOn=()=>$('iForm')&&!$('iForm').hidden&&!$('card').hidden&&!$('pane-props').hidden;
+  function openLogin(){backTo=tabScroll();const a=document.querySelector('.app');if(a.classList.contains('sbcol'))$('sbt').click();hdOpen=true;err='';draw();tabScroll(0);const f=['iMail','iName','iPw'].find(i=>!$(i).value)||'iPw';$(f).focus({preventScroll:true})}
   function drawMe(){const st=Q.length?`<span class="b wait">${Q.length} 筆待上傳</span>`:live?'<span class="b ok">已同步</span>':loaded?'<span class="b wait">連線中斷，重新連線中</span>':'<span class="b wait">讀取中</span>';
     const h=(me?`<div class="r" style="margin-top:0"><span>填寫人：<b>${esc(me.name)}</b></span>${st}<button class="btn" id="iOut" style="margin-left:auto">換人／登出</button></div>`:
-      `<h2>登入後才能填寫　${st}</h2><form id="iLog"><div class="r"><input id="iMail" data-for="" type="email" placeholder="Email" aria-label="Email" autocomplete="username" style="flex:1 1 100%"><input id="iName" data-for="" placeholder="姓名" aria-label="姓名" maxlength="20" autocomplete="name" style="flex:1 1 110px"><input id="iPw" data-for="" type="password" placeholder="密碼" aria-label="密碼" autocomplete="current-password" style="flex:1 1 130px"><button class="btn go">登入</button></div></form><div class="muted" style="margin-top:6px">帳號由管理者開設。姓名和註記會公開顯示，任何有網址的人都看得到；Email 不會顯示。</div>`)+
-      (err?`<div class="e" role="alert">${esc(err)}</div>`:'');
-    if(!html('iMe',h))return;
+      `<div class="r" style="margin-top:0"><button class="btn${hdOpen?'':' go'}" id="iOpen" aria-expanded="${hdOpen}">${hdOpen?'先不登入':'登入填寫安裝紀錄'}</button>${st}</div>`+(hdOpen?`<form id="iLog"><div class="r"><input id="iMail" data-for="" type="email" placeholder="Email" aria-label="Email" autocomplete="username" style="flex:1 1 100%"><input id="iName" data-for="" placeholder="姓名" aria-label="姓名" maxlength="20" autocomplete="name" style="flex:1 1 110px"><input id="iPw" data-for="" type="password" placeholder="密碼" aria-label="密碼" autocomplete="current-password" style="flex:1 1 130px"><button class="btn go">登入</button></div></form><div class="muted" style="margin-top:6px">帳號由管理者開設。姓名和註記會公開顯示，任何有網址的人都看得到；Email 不會顯示。</div>`:''))+
+      (err&&(hdOpen||pane.hidden&&!formOn())?`<div class="e" role="alert">${esc(err)}</div>`:'');
+    if(!html('iHd',h))return;
     if(me)$('iOut').onclick=()=>{if(Q.length){err='還有紀錄沒上傳，連上網路傳完再登出。';draw();return}logout();err='';draw()};
-    else{if(!$('iName').value)$('iName').value=LS.get('huxiInstName')||'';if(!$('iMail').value)$('iMail').value=LS.get('huxiInstMail')||'';
+    else{$('iOpen').onclick=()=>{if(hdOpen){hdOpen=false;backTo=null;err='';draw()}else{openLogin();backTo=null}};if(!hdOpen)return;
+      if(!$('iName').value)$('iName').value=LS.get('huxiInstName')||'';if(!$('iMail').value)$('iMail').value=LS.get('huxiInstMail')||'';
       $('iLog').onsubmit=async e=>{e.preventDefault();const a=$('iMail').value.trim(),n=$('iName').value.trim(),w=$('iPw').value,b=e.target.querySelector('button');if(!a||!n||!w){err='Email、姓名和密碼都要填。';draw();return}
-        b.disabled=true;LS.set('huxiInstName',n);LS.set('huxiInstMail',a);const m=await login(a,n,w);if(m){b.disabled=false;err=m}draw();flush()}}}
-  function drawSel(){const all=window.selList?selList():[],ids=curIds(),b=$('iSel'),one=ids.length===1&&ids[0];b._for=ids.join();
-    const inn=ids.filter(i=>V.pieces[i]),out=ids.filter(i=>!V.pieces[i]);
-    let h=`<div class="r" style="margin:0 0 8px"><label><input type="checkbox" id="iMul"${multi?' checked':''}> 一次選多${UNIT[mode]}（點一下加入，再點一下取消）</label></div>`;
-    if(mode!=='wood')h+=`<div class="r" style="margin:0 0 8px"><select id="iFil" aria-label="只看哪一種"><option value="">全部種類</option>${REG[mode].subs.map(s=>`<option${s===filt?' selected':''}>${esc(s)}</option>`).join('')}</select><button class="btn" id="iPrev">◀ 上一${UNIT[mode]}</button><button class="btn" id="iNext">下一${UNIT[mode]} ▶</button></div><div class="muted" style="margin:-2px 0 8px">上一${UNIT[mode]}、下一${UNIT[mode]}會跳到還沒標記的地方。</div>`;
+        b.disabled=true;LS.set('huxiInstName',n);LS.set('huxiInstMail',a);const m=await login(a,n,w);if(m){b.disabled=false;err=m}else hdOpen=false;draw();if(!m&&backTo!=null){tabScroll(backTo);backTo=null}flush()}}}
+  // ---- 安裝紀錄分頁：只顯示點到的那一件，不能改 ----
+  function drawSel(){const ids=curIds(),one=ids.length===1&&ids[0],u=UNIT[mode];let h='';
+    if(mode!=='wood')h+=`<div class="r" style="margin:0 0 8px"><select id="iFil" aria-label="只看哪一種"><option value="">全部種類</option>${REG[mode].subs.map(s=>`<option${s===filt?' selected':''}>${esc(s)}</option>`).join('')}</select><button class="btn" id="iPrev">◀ 上一${u}</button><button class="btn" id="iNext">下一${u} ▶</button></div><div class="muted" style="margin:-2px 0 8px">上一${u}、下一${u}會跳到還沒標記的地方。</div>`;
     if(mode==='steel')h+=`<div style="margin:0 0 8px"><label><input type="checkbox" id="iFr"${window.__frameOff?'':' checked'}> 顯示 3F 樓版上的方管構架（${REG.steel.L.filter(isFr).length} 支）</label></div>`;
-    if(!ids.length)h+=`<div class="muted">${mode==='screw'?'在 3D 上點螺絲，會選到同一排（鎖在鐵件上的，一片鐵件算一排），再標記已鎖好。':mode!=='wood'?'在 3D 上點'+(mode==='steel'?'一支鋼構':'一件鐵件')+'，就可以標記已安裝或寫註記。':all.length?'選到的不是木構板片。要標記鋼構、鐵件或螺絲，請先按上面的按鈕。':'在 3D 上點一片板片，就可以標記已安裝或寫註記。'}</div>`;
-    else{h+=`<h2>${one?esc(nameOf(one)):'已選 '+ids.length+' '+UNIT[mode]+(mode==='screw'?'，共 '+ids.reduce((s,i)=>s+item(i).n,0)+' 支':'')}</h2>`;if(one&&mode!=='wood')h+=`<div class="muted" style="margin:-6px 0 4px">${esc(item(one).more||item(one).sub)}</div>`;
-      if(one){const r=V.pieces[one];h+=r?`<div><span class="b ok">${done()}</span> ${esc(r.d)}　<span class="muted">${esc(r.by)} 登錄於 ${when(r.at)}${r.wait?'（待上傳）':''}</span></div>`:'<div><span class="b wait">還沒標記</span></div>'}
-      else h+=`<div class="muted">${done()} ${inn.length} ${UNIT[mode]}，還沒標記 ${out.length} ${UNIT[mode]}</div>`;
-      if(me){if(out.length)h+=`<div class="r"><label>${mode==='screw'?'完成':'安裝'}日期 <input type="date" id="iDate" data-for="${esc(b._for)}" max="${today()}" value="${LS.get('huxiInstDate')||today()}"></label><button class="btn go" id="iGo">標記${one?'':' '+out.length+' '+UNIT[mode]}${done()}</button></div>`;
-        if(inn.length)h+=`<div class="r"><button class="btn" id="iUn">取消${one?'':' '+inn.length+' '+UNIT[mode]+'的'}${done()}標記</button></div>`}
-      else h+='<div class="muted" style="margin-top:6px">要標記或寫註記，請先在下面登入。</div>';
-      if(one){notesOf(one).forEach(([n,x])=>h+=`<div class="inote" style="margin-top:8px">${esc(x.t)}<small>${esc(x.by)}　${when(x.at)}${x.wait?'（待上傳）':''}${me?` <button class="btn" data-dn="${esc(n)}" style="min-height:26px;padding:0 8px;font-size:12px">刪除</button>`:''}</small></div>`);
-        if(me)h+=`<textarea id="iTx" data-for="${esc(b._for)}" maxlength="500" placeholder="寫註記，例如：板邊碰損、孔位不合" aria-label="註記"></textarea><div class="r"><button class="btn" id="iAdd">加入註記</button></div>`}
-      h+='<div class="r"><button class="btn" id="iClr">清除選取</button></div>'}
-    if(!html('iSel',h))return;
-    $('iMul').onchange=e=>{multi=e.target.checked};
-    const on=(i,f)=>{const x=$(i);if(x)x.onclick=f};
-    on('iClr',()=>clearPick());on('iPrev',()=>step(-1));on('iNext',()=>step(1));if($('iFr'))$('iFr').onchange=e=>{clearPick();frame3(e.target.checked)};if($('iFil'))$('iFil').onchange=e=>{filt=e.target.value;at=-1;step(1)};
-    on('iGo',()=>{const d=$('iDate').value;if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>today()){err='安裝日期不對，不能是未來的日期。';draw();return}LS.set('huxiInstDate',d===today()?null:d);mark(out,d);if(!one)clearPick()});
-    on('iUn',()=>unmark(inn));
-    on('iAdd',()=>{const t=$('iTx').value.trim();if(!t)return;$('iTx').value='';addNote(one,t)});
-    b.querySelectorAll('[data-dn]').forEach(x=>x.onclick=()=>delNote(one,x.dataset.dn))}
+    if(!ids.length)h+='<div class="muted">這一頁只顯示紀錄。在 3D 上點一'+u+'，這裡會顯示它的紀錄。<br>要標記或寫註記，請到「圖層」分頁點那個物件。</div>';
+    else{h+=`<h2>${one?esc(nameOf(one)):'已選 '+ids.length+' '+u}</h2>`;if(one&&mode!=='wood')h+=`<div class="muted" style="margin:-6px 0 4px">${esc(item(one).more||item(one).sub)}</div>`;
+      h+=one?stOf(one)+ntOf(one,false):`<div class="muted">${done()} ${ids.filter(i=>V.pieces[i]).length} ${u}，還沒標記 ${ids.filter(i=>!V.pieces[i]).length} ${u}</div>`;
+      h+=`<div class="r">${one?'<button class="btn" id="iCard">打開資料卡</button>':''}<button class="btn" id="iClr">清除選取</button></div>`}
+    if(err)h+=`<div class="e" role="alert">${esc(err)}</div>`;
+    if(!html('iSel',h))return;const on=(i,f)=>{const x=$(i);if(x)x.onclick=f};
+    on('iClr',()=>clearPick());on('iPrev',()=>step(-1));on('iNext',()=>step(1));on('iCard',()=>{const w=mode==='wood';showTab('props');if(!w)open3d(one,true)});
+    if($('iFr'))$('iFr').onchange=e=>{clearPick();frame3(e.target.checked)};if($('iFil'))$('iFil').onchange=e=>{filt=e.target.value;at=-1;step(1)}}
+  const doneOf=id=>ofKey(id)==='screw'?'已鎖好':'已安裝';
+  const stOf=id=>{const r=V.pieces[id];return r?`<div><span class="b ok">${doneOf(id)}</span> ${esc(r.d)}　<span class="muted">${esc(r.by)} 登錄於 ${when(r.at)}${r.wait?'（待上傳）':''}</span></div>`:'<div><span class="b wait">還沒標記</span></div>'};
+  const ntOf=(id,del)=>notesOf(id).map(([n,x])=>`<div class="inote" style="margin-top:8px">${esc(x.t)}<small>${esc(x.by)}　${when(x.at)}${x.wait?'（待上傳）':''}${del?` <button class="btn" data-dn="${esc(n)}" style="min-height:26px;padding:0 8px;font-size:12px">刪除</button>`:''}</small></div>`).join('');
+
+  // ==== 資料卡裡的標記（2027-01-01）：在「圖層」等分頁點到物件，直接在它的資料卡填安裝日期和註記 ====
+  let src='',SC=new Set();const triKey={};   // src＝目前資料卡是 solid（構件）還是 screw（螺絲）；SC＝選到的螺絲排
+  function keyOf({k,p}){   // 回傳編號；不能標記的回傳 {t:原因}（t 空白＝不顯示）
+    if(p.id)return OKID.has(p.id)?p.id:{t:''};
+    if(STEEL.includes(k)){const S=window.__steel;if(!S)return {t:'鋼構編號讀取中，請稍後再點一次。'};const x=S.IX[k].e[S.IX[k].own[p.comp?p.tris[0]:p.t0]];if(!x)return {t:''};
+      if(isRail(x))return {t:'欄杆扶手不在合約內，不用標記。'};return x[1]<0?{t:'這是小零件，請點它旁邊的主構件來標記。'}:skey(S.D.mem[x[1]][0],x[2])}
+    if(!IRON.some(x=>x[0]===k))return {t:''};
+    if(!REG.iron){ensure('iron').then(draw).catch(()=>{});return {t:'鐵件資料讀取中，請稍候。'}}
+    if(!p.comp){const x=REG.iron.L.find(x=>x.p===p);return x?x.key:{t:''}}
+    if(!triKey[k]){const M=triKey[k]=new Map();REG.iron.L.forEach(x=>x.tr[k]&&x.tr[k].forEach(r=>{for(let t=r[0];t<r[1];t++)M.set(t,x.key)}))}
+    return triKey[k].get(p.tris[0])||{t:''}}
+  function cardKeys(){if(src==='screw')return {ids:[...SC],why:SCREW.mode!=='joint'?'要標記螺絲，請先把圖層裡的「點螺絲時選取」改成「結合部」。':''};
+    const L=(window.selList?selList():[]).map(keyOf),ids=[...new Set(L.filter(x=>typeof x==='string'))];return {ids,why:ids.length?'':(L.find(x=>x.t)||{t:''}).t}}
+  function drawForm(){const b=$('iForm');if(!b||$('card').hidden)return;const {ids,why}=cardKeys(),one=ids.length===1&&ids[0];
+    b.hidden=!ids.length&&!why;if(b.hidden)return;if(why){html('iForm','<h2>安裝紀錄</h2><div class="muted">'+why+'</div>');return}
+    const ks=[...new Set(ids.map(ofKey))],m=ks[0],u=ks.length>1?'件':UNIT[m],w=m==='screw'?'已鎖好':'已安裝',inn=ids.filter(i=>V.pieces[i]),out=ids.filter(i=>!V.pieces[i]),f=esc(ids.join());
+    let h=`<h2>安裝紀錄${one?(m==='wood'?'':'：'+esc(nameOf(one))):'：已選 '+ids.length+' '+u+(m==='screw'?'，共 '+ids.reduce((s,i)=>s+(item(i)||{n:0}).n,0)+' 支':'')}</h2>`;
+    h+=one?stOf(one):`<div class="muted">${w} ${inn.length} ${u}，還沒標記 ${out.length} ${u}</div>`;
+    if(me){if(out.length)h+=`<div class="r"><label>${m==='screw'?'完成':'安裝'}日期 <input type="date" id="iDate" data-for="${f}" max="${today()}" value="${LS.get('huxiInstDate')||today()}"></label><button class="btn go" id="iGo">標記${one?'':' '+out.length+' '+u}${w}</button></div>`;
+      if(inn.length)h+=`<div class="r"><button class="btn" id="iUn">取消${one?'':' '+inn.length+' '+u+'的'}${w}標記</button></div>`}
+    if(one){h+=ntOf(one,!!me);if(me)h+=`<textarea id="iTx" data-for="${f}" maxlength="500" placeholder="寫註記，例如：板邊碰損、孔位不合" aria-label="註記"></textarea><div class="r"><button class="btn" id="iAdd">加入註記</button></div>`}
+    if(!me)h+='<div class="r"><button class="btn go" id="iAsk">登入後標記、寫註記</button></div>';
+    else h+=`<div class="r"><label><input type="checkbox" id="iMul"${multi?' checked':''}> 一次選多${u}（點一下加入，再點一下取消）</label></div>`;
+    if(one&&m!=='wood')h+=`<div class="r"><button class="btn" data-st="-1">◀ 上一${u}沒標記的</button><button class="btn" data-st="1">下一${u}沒標記的 ▶</button></div>`;
+    if(err)h+=`<div class="e" role="alert">${esc(err)}</div>`;
+    if(!html('iForm',h))return;const on=(i,g)=>{const x=$(i);if(x)x.onclick=g};
+    if($('iMul'))$('iMul').onchange=e=>{multi=e.target.checked;if(!multi&&ids.length>1)closeCard()};on('iAsk',openLogin);
+    on('iGo',()=>{const d=$('iDate').value;if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>today()){err='安裝日期不對，不能是未來的日期。';draw();return}LS.set('huxiInstDate',d===today()?null:d);mark(out,d);if(!one)closeCard()});
+    on('iUn',()=>unmark(inn));on('iAdd',()=>{const t=$('iTx').value.trim();if(!t)return;$('iTx').value='';addNote(one,t)});
+    b.querySelectorAll('[data-dn]').forEach(x=>x.onclick=()=>delNote(one,x.dataset.dn));b.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>stepCard(one,+x.dataset.st))}
+  function closeCard(){const k=src==='screw';clearPick();if(k){$('card').hidden=true;requestRender()}}
+  function putForm(){if($('iForm'))$('iForm').remove();const d=document.createElement('div');d.id='iForm';d.className='box iw';const h=$('card').querySelector('h4');if(!h)return;h.after(d);err='';draw()}
+  // 螺絲：一區（同一排或同一片鐵件）算一筆
+  SCREW.onCard=()=>{src='screw';const s=SCREW.sel,R=s&&SCREW.region(s.k,s.i),ty=SCREW.data.types.find(t=>t.k===s.k);if(!REG.screw)BUILD.screw();
+    const x=R&&ty.line!==SCREW.LINES[5]&&REG.screw.L.find(x=>x.k===s.k&&x.j===R.j);if(!x){SC.clear();const o=$('iForm');if(o)o.remove();return}
+    if(multi&&SCREW.mode==='joint'){if(!SC.delete(x.key))SC.add(x.key);const L=[...SC].map(item);SCREW.regMesh(L.length?L.flatMap(y=>y.ids.map(i=>[y.k,i])):null);if(!SC.size){setTimeout(closeCard,0);return}}else SC=new Set([x.key]);
+    putForm()};
+  SCREW.onClose=()=>{SC.clear()};
+  // 從清單或「下一支」打開某一件的資料卡，並放大到那裡
+  async function open3d(id,stay){if(!ready3d)return;const m=ofKey(id);if(m==='wood'){showWood(id);return}
+    try{await ensure(m)}catch(e){return}const x=item(id);if(!x)return;clearPick();
+    if(m==='steel')window.__steel.pickMember(x.mi,x.i);
+    else if(m==='iron'){const k=Object.keys(x.tr)[0];if(x.p._hid){x.p._hid=false;rebuildGroup(k)}G[k].vis=true;syncEyes();apply();pick(k,x.p,true)}
+    else{SCREW.mode='joint';document.querySelectorAll('input[data-scm]').forEach(r=>r.checked=r.value==='joint');SCREW.on[x.k]=true;SCREW.apply();const t=multi;multi=false;SCREW.select(x.k,x.ids[0]);multi=t;if(!stay)zoomTo(x)}}
+  function stepCard(id,d){const m=ofKey(id),L=REG[m]&&REG[m].L;if(!L)return;const n=L.length,i0=L.findIndex(x=>x.key===id),s=L[i0].sub;
+    for(let i=1;i<n;i++){const x=L[((i0+d*i)%n+n)%n];if(x.sub===s&&!(window.__frameOff&&isFr(x))&&!V.pieces[x.key]){open3d(x.key);return}}err='「'+s+'」都標記完成了。';draw()}
   function drawPg(){const all=mode==='wood'?PCS.map(p=>({key:p.id,sub:p.cat})):REG[mode].L,cats=(mode==='wood'?TIMBER:REG[mode].subs).map(k=>{const L=all.filter(p=>p.sub===k);return [k,L.filter(p=>V.pieces[p.key]).length,L.length]}).filter(x=>x[2]);
     const N=all.length,u=UNIT[mode],w=done(),q=mode==='screw'?all.filter(x=>V.pieces[x.key]).reduce((s,x)=>s+x.n,0).toLocaleString()+' / '+all.reduce((s,x)=>s+x.n,0).toLocaleString()+' 支':'',tc=mode==='wood'?TODO:mode==='screw'?'#ffc23d':'#c3c9d6',n=cats.reduce((s,x)=>s+x[1],0),pct=(a,b)=>b?(a/b*100).toFixed(1):0,bar=(a,b)=>`<div class="bar"><i style="width:${pct(a,b)}%"></i></div>`;
     const h=`<h2>${MODES.find(x=>x[0]===mode)[1]}進度：${w} ${n} / ${N} ${u}（${pct(n,N)}%）</h2>${q?`<div class="muted" style="margin:-6px 0 6px">${q}</div>`:''}${bar(n,N)}<div class="ipg">${cats.map(([k,a,b])=>`<span>${esc(k)}</span>${bar(a,b)}<span>${a} / ${b}</span>`).join('')}</div>
@@ -2256,7 +2300,8 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
   function drawNt(){const L=[];for(const id in V.notes)if(OKID.has(id)||ofKey(id)!=='wood')notesOf(id).forEach(([n,x])=>L.push([n,id,x]));L.sort((a,b)=>a[0]<b[0]?1:-1);
     const h=`<h2>註記（${L.length}）</h2>`+(L.length?L.map(([n,id,x])=>`<div class="inote"><button class="ilk" data-go="${esc(id)}">${esc(nameOf(id))}</button>\n${esc(x.t)}<small>${esc(x.by)}　${when(x.at)}</small></div>`).join(''):'<div class="muted">還沒有註記。</div>');
     if(html('iNt',h))$('iNt').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goTo(b.dataset.go))}
-  async function goTo(id){if(!ready3d)return;const m=ofKey(id);if(m!==mode)await setMode(m);if(mode!==m)return;if(m!=='wood'){const x=item(id);if(x){if(isFr(x)&&window.__frameOff)frame3(true);PICK=new Set([id]);paint();draw();zoomTo(x)}return}const r=findPiece(id);if(!r)return;if(!pieceVisible(r[1])){r[1]._hid=false;if(fBox||fPkg||seqMax<MOMAX)$('fclr').onclick();const q=$('seq');q.value=MOMAX;q.oninput()}G[r[0]].vis=true;syncEyes();pick(r[0],r[1],true)}
+  async function goTo(id){if(!ready3d)return;if(!shown){open3d(id);return}const m=ofKey(id);if(m!==mode)await setMode(m);if(mode!==m)return;if(m!=='wood'){const x=item(id);if(x){if(isFr(x)&&window.__frameOff)frame3(true);PICK=new Set([id]);paint();draw();zoomTo(x)}return}showWood(id)}
+  function showWood(id){const r=findPiece(id);if(!r)return;if(!pieceVisible(r[1])){r[1]._hid=false;if(fBox||fPkg||seqMax<MOMAX)$('fclr').onclick();const q=$('seq');q.value=MOMAX;q.oninput()}G[r[0]].vis=true;syncEyes();pick(r[0],r[1],true)}
   async function csv(){try{for(const m of ['steel','iron','screw'])await ensure(m)}catch(e){err='鋼構、鐵件或螺絲資料還沒載入，清單先不下載。請再試一次。';draw();return}
     const q=s=>{s=String(s==null?'':s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
     const rows=[['種類','編號或規格','類別','中心位置（網站座標 cm）','已完成','日期','填寫人','註記']].concat([...PCS.map(p=>({id:p.id,cat:p.cat,g:'板片',c:''})),...['steel','iron','screw'].flatMap(m=>REG[m].L.map(x=>({id:x.key,cat:x.more||x.sub,g:MODES.find(y=>y[0]===m)[1],c:'X '+Math.round(x.c[0])+' Y '+Math.round(x.c[1])+' Z '+Math.round(x.c[2])})))].map(p=>{const r=V.pieces[p.id];return [p.g,nameOf(p.id),p.cat,p.c,r?'是':'',r&&r.d,r&&r.by,notesOf(p.id).map(x=>x[1].by+'：'+x[1].t).join('；')]}));
@@ -2270,13 +2315,12 @@ const INSTDB={url:'https://huxi-47b8e-default-rtdb.asia-southeast1.firebasedatab
     requestRender()}
 
   // ---- 選取變動、屬性分頁的安裝狀態 ----
-  const _pick=pick;pick=function(k,p,f){_pick(k,p,f);draw()};
-  const _clr=clearPick;clearPick=function(){_clr();if(PICK.size){PICK.clear();if(m3!=='wood')paint()}draw()};
+  const _pick=pick;pick=function(k,p,f){if(src==='screw'){SCREW.clearSel()}src='solid';setTimeout(()=>{if(src==='solid')SC.clear()},50);_pick(k,p,f);draw()};
+  const _clr=clearPick;clearPick=function(){_clr();if(!SCREW.tap){if(src==='screw')SCREW.clearSel();SC.clear();src=''}if(PICK.size){PICK.clear();if(m3!=='wood')paint()}draw()};
   const _add=window.addPick;if(_add)window.addPick=function(k,p){_add(k,p);draw()};
-  const _show=showCard;showCard=function(k,p){_show(k,p);if(!p.id||!OKID.has(p.id))return;const r=V.pieces[p.id],n=notesOf(p.id),d=document.createElement('div');d.className='box';d.style.margin='10px 0 0';
-    d.innerHTML=`<b>安裝紀錄</b>　${r?`<span class="b ok">已安裝</span> ${esc(r.d)}　<span class="muted">${esc(r.by)}</span>`:'<span class="b wait">未標記安裝</span>'}${n.map(x=>`<div class="inote">${esc(x[1].t)}<small>${esc(x[1].by)}　${when(x[1].at)}</small></div>`).join('')}<div style="margin-top:8px"><button class="btn">標記或寫註記</button></div>`;
-    d.querySelector('button').onclick=()=>tb.onclick();$('card').querySelector('dl').before(d)};
-  if(window.__tour){const T=__tour.ST,i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['安裝紀錄','先選板片、鋼構、鐵件或螺絲，再到 3D 上點，標記已安裝或寫註記，大家同步看得到。螺絲是一排一排點。\n填寫前要先登入。綠色是已完成。','inst',()=>tabs.querySelector('[data-tab="inst"]')])}
+  const _show=showCard;showCard=function(k,p){_show(k,p);putForm()};
+  if(window.__tour){const T=__tour.ST,a=T.findIndex(x=>x[2]==='layers');T.splice(a<0?T.length:a,0,['登入填寫','要標記安裝或寫註記，先在這裡登入。只是看的話不用登入。',null,()=>hd],['標記已安裝','登入後，在 3D 上點板片、鋼構、鐵件或螺絲，資料卡最上面就可以填安裝日期、標記和寫註記。螺絲是一排一排點。','props',()=>$('card').hidden?$('noprop'):$('card')]);
+    const i=T.findIndex(x=>x[2]==='parts');T.splice(i<0?T.length:i,0,['安裝紀錄','看板片、鋼構、鐵件和螺絲裝到哪裡、有哪些註記。綠色是已完成。這一頁只顯示，不能改。','inst',()=>tabs.querySelector('[data-tab="inst"]')])}
   window.__inst={get V(){return V},get loaded(){return loaded},PCS,goTo,skey};   // 給「預定進度」分頁用
   merge();listen();
   if((location.hash||'').slice(1)==='inst')showTab('inst');
@@ -2361,7 +2405,7 @@ const PLANSEQ=[[1,1,"8b31b35c 47ae493b 3a95d3d5 b78b8066 38b56e89 3f0be9c1 1c345
       <div class="r" style="margin-bottom:10px"><label><input type="checkbox" id="pHide"${hide?' checked':''}> 隱藏這天以後才裝的</label></div>`;
     if(r.L.some(x=>x.s===4))h+='<div class="muted" style="margin:-4px 0 10px">3F 樓版上的方管構架，3D 預設不顯示。要看請到「圖層」打開。</div>';
     byStage(r.L).forEach(L=>{h+=`<b>${esc(STG[L[0].s])}</b>　<span class="muted">${L.length} ${L[0].st?'支':'片'}，${zones(L)}</span><div class="cp">`+(L[0].st?L.map(x=>{const [n,i]=x.id.split('|'),m=L.concat(SEQ).some(y=>y.st&&y.id!==x.id&&y.id.split('|')[0]===n);return `<button data-s="${I.skey(n,i)}"${rec(x)?' class="y" title="已安裝"':''}>${n}${m?'（第 '+(+i+1)+' 支）':''}</button>`}).join(''):L.map(x=>`<button data-p="${x.id}"${V[x.id]?' class="y" title="已安裝"':''}>${esc(LPI[x.id].no||'無編號（屋頂板）')}</button>`).join(''))+'</div>'});
-    if(!put('pDay',h))return;$('pHide').onchange=e=>{hide=e.target.checked;clearPick();paint()};$('pDay').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>I.goTo(b.dataset.p));$('pDay').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{showTab('inst');I.goTo(b.dataset.s)})}
+    if(!put('pDay',h))return;$('pHide').onchange=e=>{hide=e.target.checked;clearPick();paint()};$('pDay').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>I.goTo(b.dataset.p));$('pDay').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>I.goTo(b.dataset.s))}
   function drawCal(){const lead=(wd(ALL[0])+6)%7,t=today();
     let h='<h2>試算工作天</h2><div class="muted">綠色是有施工的日子。點日期可以切換，看少一天或多一天時每天要上幾片。</div><div class="dd">'+'一二三四五六日'.split('').map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(lead)+ALL.map(d=>`<button data-c="${d}" aria-pressed="${work.has(d)}" aria-label="${mdw(d)}${work.has(d)?'施工':'不施工'}"${d<t?' disabled':''}>${md(d)}</button>`).join('')+'</div>'+(trial()?'<div class="r"><button class="btn" id="pRst">回到原本的排程</button></div>':'');
     if(!put('pCal',h))return;$('pCal').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const d=b.dataset.c;work.has(d)?work.delete(d):work.add(d);draw();paint();const n=$('pCal').querySelector(`[data-c="${d}"]`);if(n)n.focus({preventScroll:true})});
